@@ -11,14 +11,14 @@
 
 | 目标 | 中文向导 | 安装说明 |
 | --- | --- | --- |
-| GR5331 | [flash-zh.bat](../../release/firmware/gr5331_zkel/tools/flash-zh.bat) | [版型与一行命令](../../release/firmware/gr5331_zkel/INSTALL.md) |
-| GR5513／GR5515 标准版 | [flash-zh.bat](../../release/firmware/gr551x_zkel/tools/flash-zh.bat) | [版型与一行命令](../../release/firmware/gr551x_zkel/INSTALL.md) |
-| GR5513 Internal | [flash-zh.bat](../../release/firmware/gr551x_zkel_internal/tools/flash-zh.bat) | [版型与一行命令](../../release/firmware/gr551x_zkel_internal/INSTALL.md) |
-| OM6626 ZKEL | [flash-zh.bat](../../release/firmware/om6626_zkel/tools/flash-zh.bat) | [版型与一行命令](../../release/firmware/om6626_zkel/INSTALL.md) |
-| TLSR8359 HSEL | [flash-zh.bat](../../release/firmware/tlsr8359_hsel/tools/flash-zh.bat) | [版型与一行命令](../../release/firmware/tlsr8359_hsel/INSTALL.md) |
-| nRF52811 AESL | [flash-zh.bat](../../release/firmware/nrf52811_aesl/tools/flash-zh.bat) | [版型与一行命令](../../release/firmware/nrf52811_aesl/INSTALL.md) |
-| nRF52832 PriceETag | [flash-zh.bat](../../release/firmware/nrf52832_priceetag/tools/flash-zh.bat) | [版型与一行命令](../../release/firmware/nrf52832_priceetag/INSTALL.md) |
-| DA14585 AESL | [flash-zh.bat](../../release/firmware/da14585_aesl/tools/flash-zh.bat) | [版型与一行命令](../../release/firmware/da14585_aesl/INSTALL.md) |
+| GR5331 | [flash-zh.bat](../../release/firmware/gr5331_zkel/tools/flash-zh.bat) | [版型与一行命令](../../release/firmware/gr5331_zkel/README.md) |
+| GR5513／GR5515 标准版 | [flash-zh.bat](../../release/firmware/gr551x_zkel/tools/flash-zh.bat) | [版型与一行命令](../../release/firmware/gr551x_zkel/README.md) |
+| GR5513 Internal | [flash-zh.bat](../../release/firmware/gr551x_zkel_internal/tools/flash-zh.bat) | [版型与一行命令](../../release/firmware/gr551x_zkel_internal/README.md) |
+| OM6626 ZKEL | [flash-zh.bat](../../release/firmware/om6626_zkel/tools/flash-zh.bat) | [版型与一行命令](../../release/firmware/om6626_zkel/README.md) |
+| TLSR8359 HSEL | [flash-zh.bat](../../release/firmware/tlsr8359_hsel/tools/flash-zh.bat) | [版型与一行命令](../../release/firmware/tlsr8359_hsel/README.md) |
+| nRF52811 AESL | [flash-zh.bat](../../release/firmware/nrf52811_aesl/tools/flash-zh.bat) | [版型与一行命令](../../release/firmware/nrf52811_aesl/README.md) |
+| nRF52832 PriceETag | [flash-zh.bat](../../release/firmware/nrf52832_priceetag/tools/flash-zh.bat) | [版型与一行命令](../../release/firmware/nrf52832_priceetag/README.md) |
+| DA14585 AESL | [flash-zh.bat](../../release/firmware/da14585_aesl/tools/flash-zh.bat) | [版型与一行命令](../../release/firmware/da14585_aesl/README.md) |
 
 ## 烧录前准备
 
@@ -62,7 +62,7 @@ GR、TLSR 和 nRF52832 的 `flash-images/` 存放可直接用于烧录工具的�
 
 - **OM6626** 使用 Full ZIP。BAT 会保留原厂启动区，再按所选主板配置安装 App 和 Recovery。单独的 App／Recovery 分段无法完成这套安装。
 - **nRF52811** 使用 Full ZIP。内部 Flash、外置设置和 GUI 资源需要分别写入，App 与 GUI 必须配对。BAT 会处理这三部分。需要分开烧录时，可用 `generate-hex.bat` 生成三份配套 HEX。
-- **DA14585** 使用 `full/` 中的 Full BIN。BAT 按板型准备外置 SPI Flash 写入数据，并跳过原厂区域 `0x39000–0x3AFFF`。有线写入所用的 SRAM helper 已随包提供，BAT 会自动查找和校验。`ota/` 中的 IMG 用于无线更新，无需 SRAM helper。
+- **DA14585** 运行 `flash-zh.bat`，从 `full/` 读取 Full BIN。工具在写入前备份前 256 KiB，跳过原厂区域 `0x39000–0x3AFFF`，完整回读比对后才启动设备。需要 Windows、Python 3.12+ 和 SEGGER J-Link 7.88j，SRAM helper 随包提供。`ota/` 中的 IMG 用于无线更新，无需 SRAM helper。
 
 ## 使用图形界面烧录工具
 

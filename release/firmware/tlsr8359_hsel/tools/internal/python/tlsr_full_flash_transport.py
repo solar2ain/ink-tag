@@ -13,7 +13,7 @@ from tlsr_full_flash_write_plan import execute, load_bound_plan
 
 def install(backend, source: Path, output: Path, plan_path: Path, image: bytes,
             expected_jedec: bytes, *, read_uid, confirmed_uid, progress,
-            skip_readback=False):
+            skip_readback=False, confirm_readback=None):
     plan=load_bound_plan(plan_path,image)  # Before backend.main/serial access.
     if plan.get('uid_available') is False:
         from tlsr_flash_jedec import confirmed_uid_samples
@@ -76,26 +76,25 @@ def install(backend, source: Path, output: Path, plan_path: Path, image: bytes,
         write_started=True
         if stream.read()!=image:raise ValueError('Prepared Full changed before erase')
         expected=image
-        print('FULL: one complete write then one complete readback; Full reinitializes OTA state, allows firmware downgrade, '
+        print('FULL: one complete write; Full reinitializes OTA state, allows firmware downgrade, '
               'and does not compare old epochs. New Recovery/Settings commit verification remains mandatory.',flush=True)
         all_written=False
-        def write_completed():
-            nonlocal all_written
+        readback_skipped=skip_readback
+        def write_completed(path):
+            nonlocal all_written, readback_skipped
             all_written=True
+            if not readback_skipped and confirm_readback is not None:
+                readback_skipped=not confirm_readback(serial_port,len(image))
+            return None if readback_skipped else path
         try:
-            if skip_readback:
-                ok=execute(backend,serial_port,original_write,image,plan,None,
-                           skip_readback=True,progress=progress,write_completed=write_completed)
-            else:
-                with output.open('xb') as readback:
-                    ok=execute(backend,serial_port,original_write,image,plan,readback,
-                               progress=progress,write_completed=write_completed)
+            ok=execute(backend,serial_port,original_write,image,plan,output,
+                       progress=progress,write_completed=write_completed)
         except KeyboardInterrupt:
             result=dict(schema='inktag-tlsr-full-linear-v1',
                 status='FULL-WRITTEN-VERIFY-INTERRUPTED' if all_written else 'FULL-WRITE-INTERRUPTED-UNKNOWN',
                 preparedSha256=sha(image),planSha256=sha(plan_path.read_bytes()),
                 writtenBytes=len(image) if all_written else None,writeCompleted=all_written,
-                verificationComplete=False,readbackSkipped=bool(skip_readback),
+                verificationComplete=False,readbackSkipped=readback_skipped,
                 applicationRunRequested=False,writeRetryAllowed=False)
             with receipt.open('x',encoding='utf-8') as handle:json.dump(result,handle,indent=2)
             print(result['status']+': cancelled; NOT VERIFIED. No automatic retry or application reset/run.',flush=True)
@@ -103,14 +102,14 @@ def install(backend, source: Path, output: Path, plan_path: Path, image: bytes,
         if not ok:
             print('FULL FAILED/UNKNOWN: no write replay or application run; keep all partial evidence.',flush=True)
             return False
-        if not skip_readback and output.read_bytes()!=expected:
+        if not readback_skipped and output.read_bytes()!=expected:
             raise ValueError('Complete linear readback mismatch; CPU must remain halted')
         result=dict(schema='inktag-tlsr-full-linear-v1',
-            status='FULL-WRITTEN-NOT-VERIFIED' if skip_readback else 'FULL-READBACK-MATCHED',
+            status='FULL-WRITTEN-NOT-VERIFIED' if readback_skipped else 'FULL-READBACK-MATCHED',
             preparedSha256=sha(image),planSha256=sha(plan_path.read_bytes()),
             writtenBytes=len(expected),writtenSha256=sha(expected),readbackOrder='linear-address',
-            readbackSha256=None if skip_readback else sha(output.read_bytes()),
-            readbackSkipped=bool(skip_readback),recoveryStateInitialized=True,recoveryStateVerified=True,
+            readbackSha256=None if readback_skipped else sha(output.read_bytes()),
+            readbackSkipped=readback_skipped,recoveryStateInitialized=True,recoveryStateVerified=True,
             settingsCommitVerified=any(row['kind']=='settings-generation' for row in plan['segments']),
             proPreservation=plan['retentionCapture']['proof'],
             retainedDiagnostics='No qualified TLSR persistent crash/reset mailbox; whole-chip reset remains required; App startup not observed',

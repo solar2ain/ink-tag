@@ -30,13 +30,7 @@ function Get-NordicNativeConfigured([string]$Firmware,[string]$Config,[string]$S
     [Buffer]::BlockCopy([InkTagNordicImage]::Fill(0x20000,255),0,$image,0x60000,0x20000)
     [Buffer]::BlockCopy([InkTagNordicImage]::EncodeJournal($records,1),0,$image,0x56000,8192)
     [InkTagNordicImage]::VerifyNative($image)
-    return @{image=$image;records=$records;ota=$f.ota;profile=$f.profile;appBytes=$f.appBytes;appCrc32=$f.appCrc32;firmwareSha256=$f.firmwareSha256;configurationSha256=[InkTagNordicImage]::Hash([IO.File]::ReadAllBytes($Config))}
-}
-function Get-NordicNeutralSource($Configured) {
-    $hex=[Text.Encoding]::ASCII.GetBytes([InkTagNordicImage]::TemplateHex($Configured.image))
-    $metadata=@{format_version=1;mcu='nrf52832';firmware_family='nrf52832_priceetag';backend_ids=@('nrf52832_priceetag');hw_version=56;compatibility_epoch=1;config_schema=1;baseline='inktag-release-v1';layout_version=1;layout_marker='N3V1';images=@{'full.hex'=@{bytes=$hex.Length;sha256=[InkTagNordicImage]::Hash($hex)};'app-ota.zip'=@{bytes=$Configured.ota.Length;sha256=[InkTagNordicImage]::Hash($Configured.ota)}}}
-    $json=[Text.Encoding]::UTF8.GetBytes(($metadata|ConvertTo-Json -Depth 8))
-    return ,([InkTagNordicImage]::FullZip($json,$hex,$Configured.ota))
+    return @{image=$image;records=$records;profile=$f.profile;appBytes=$f.appBytes;appCrc32=$f.appCrc32;firmwareSha256=$f.firmwareSha256;configurationSha256=[InkTagNordicImage]::Hash([IO.File]::ReadAllBytes($Config))}
 }
 function Get-NordicNativeRanges($Configured,[string]$Mode) {
     if($Mode -eq 'clean'){return @()}

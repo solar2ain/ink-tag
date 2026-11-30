@@ -20,16 +20,23 @@ def layout():
 
 AUX_CAPABILITY=b'INKTAG-TL-AUX3\0'
 PIN_CONFIG_CAPABILITY=b'INKTAG-TL-PINS2\0'
+PIN_ROUTING_CAPABILITY=b'INKTAG-TL-PINS3\0'
 
-def aux_record(wire, pins, backend):
+def protected_port_c(application, basic):
+    from tlsr_full_flash_config import LEGACY_C_GPIO, NFC_GPIO
+    if PIN_ROUTING_CAPABILITY not in application:
+        return LEGACY_C_GPIO
+    return frozenset() if basic else NFC_GPIO
+
+def aux_record(wire, pins, backend, protected_c=None):
     from tlsr_full_flash_config import validate_aux_wire
-    wire=validate_aux_wire(wire,pins,backend)
+    wire=validate_aux_wire(wire,pins,backend) if protected_c is None else validate_aux_wire(wire,pins,backend,protected_c)
     return wire+struct.pack('<I',fnv(wire))
 
-def validate_aux_record(data,pins,backend):
+def validate_aux_record(data,pins,backend,protected_c=None):
     if len(data)!=16:raise ValueError('Invalid aux Factory length')
     if data==b'\xff'*16:return None
-    if data!=aux_record(data[:12],pins,backend):raise ValueError('Damaged aux Factory checksum')
+    if data!=aux_record(data[:12],pins,backend,protected_c):raise ValueError('Damaged aux Factory checksum')
     return data[:12]
 
 def fnv(data):

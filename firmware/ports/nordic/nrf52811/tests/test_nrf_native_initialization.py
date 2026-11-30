@@ -4,7 +4,7 @@ Developer test runner may use Python. User programmer entries do not. No real
 J-Link executable is run; the temporary helper supplies an explicit fake.
 """
 from pathlib import Path
-import argparse,hashlib,importlib.util,io,json,os,shutil,struct,subprocess,sys,zipfile
+import argparse,hashlib,importlib.util,io,json,os,re,shutil,struct,subprocess,sys,zipfile
 from fixtures import nrf11_initialization_oracle as oracle
 from fixtures.jlink_close_model import CoreState
 
@@ -24,7 +24,7 @@ def main():
     subprocess.run([sys.executable,'-B',str(ROOT/'build-support/source/export-nrf52811-native-tools.py'),str(package)],check=True)
     tools=package/'tools'
     assert sorted(p.name for p in tools.glob('*.bat'))==['flash-hex.bat','flash-zh.bat','flash.bat','generate-hex.bat']
-    assert json.loads((tools/'native-tools.json').read_text())['toolsVersion']=='0.2.2.5'
+    assert json.loads((tools/'native-tools.json').read_text())['toolsVersion']=='0.2.2.6'
     helper=tools/'internal/initialization-jlink.ps1'
     helper.write_bytes(helper.read_bytes()+b'\n'+(ROOT/'tests/fixtures/nrf11_initialization_fake.ps1').read_bytes())
     # Replace only the native Windows dialog boundary in the temporary package.
@@ -61,23 +61,41 @@ def main():
     firmware=e/'synthetic full with spaces.zip';builder.write_package(codec,firmware,memory,ota,assets,manifest)
     env=dict(os.environ,PATH=os.environ['SystemRoot']+'/System32',PYTHONHOME=str(e/'NO-PYTHON'),PYTHONPATH=str(e/'NO-CLI'))
     rows=[]
-    def run(name,bat,arguments,expected=0,mode=None,input_text=None,entry_tools=None,selected_full=None):
+    def progress(stdout):
+        return [int(step) for step in re.findall(r'^\[[#-]{20}\] (\d+)/15\b',stdout,re.M)]
+    def run(name,bat,arguments,expected=0,mode=None,input_text=None,entry_tools=None,selected_full=None,no_color=False):
         caseenv=dict(env,INKTAG_NRF_TEST_CASE=mode or 'normal',INKTAG_NRF_TEST_TRACE=str(e/(name+'-trace.json')),INKTAG_NRF_TEST_OLD_JOURNAL=str(e/'old-settings.bin'))
         caseenv.update(INKTAG_NRF_TEST_SELECTED_FULL=str(firmware if selected_full is None else selected_full),INKTAG_NRF_TEST_DIALOG=str(e/(name+'-dialog.txt')))
         caseenv['INKTAG_JLINK_HOME']=str(native)
+        caseenv['LOCALAPPDATA']=str(e/(name+'-appdata'))
+        caseenv.pop('NO_COLOR',None)
+        for variable in ('INKTAG_FLASH_LOG','INKTAG_FLASH_STDERR'):
+            caseenv.pop(variable,None)
+        if no_color:caseenv['NO_COLOR']='1'
         caseenv['TEMP']=caseenv['TMP']=str(e/'temp')
         (e/'temp').mkdir(exist_ok=True)
         cmdline=subprocess.list2cmdline([str((entry_tools or tools)/bat),*map(str,arguments)])
         # cmd.exe /s /c has its own outer-quote grammar, not CRT argv parsing.
         command='"'+str(Path(os.environ['SystemRoot'])/'System32/cmd.exe')+'" /d /s /c "'+cmdline+'"'
         r=subprocess.run(command,cwd=e,env=caseenv,input=input_text,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=120)
-        (e/(name+'.stdout.log')).write_text(r.stdout);(e/(name+'.stderr.log')).write_text(r.stderr)
+        (e/(name+'.stdout.log')).write_text(r.stdout,encoding='utf-8')
+        (e/(name+'.stderr.log')).write_text(r.stderr,encoding='utf-8')
+        if bat != 'generate-hex.bat' and (entry_tools or tools).joinpath('internal/flash-log.bat').exists():
+            transcripts=list(Path(caseenv['LOCALAPPDATA']).rglob('flash.log'))
+            assert len(transcripts)==1,(name,transcripts)
+            transcript=transcripts[0].read_text(encoding='utf-8-sig',errors='replace')
+            # cmd.exe displays the signed representation of the Windows exit word.
+            logged_exit=(expected&0x7fffffff)-(expected&0x80000000)
+            assert '[start]' in transcript and f'exit code {logged_exit}' in transcript,(name,transcript[-500:])
+            if expected == 0 and 'Write and readback verified.' in r.stdout:
+                assert 'Write and readback verified.' in transcript
+        assert '\x1b[' not in r.stdout and '\x1b[' not in r.stderr, name
         row={'name':name,'argv':command,'exit':r.returncode,'expected':expected,'fakeMode':mode,'realVendorProcess':False}
         rows.append(row);(e/'running.json').write_text(json.dumps(rows,indent=2)+'\n')
         assert r.returncode==expected,(name,r.returncode,r.stdout[-1000:],r.stderr[-2000:])
         print('PASS '+name,flush=True)
         return r
-    config=tools/'native-configs/EL022HWRL.toml';materials=e/'generated materials with spaces'
+    config=tools/'configs/EL022HWRL.toml';materials=e/'generated materials with spaces'
     run('generate-original','generate-hex.bat',['-Firmware',firmware,'-Config',config,'-Output',materials])
     cfg=oracle.read_config(config)
     factory=b'N1P1'+bytes.fromhex(cfg['factory_pins_hex'])+bytes.fromhex(cfg['screen_wire_hex'])+struct.pack('<H',cfg['active_low']);factory+=struct.pack('<I',oracle.fnv(factory))
@@ -95,7 +113,7 @@ def main():
     assert_image('internal.hex',0,expected)
     assert_image('gui-assets.hex',8192,assets)
     for a in [0x2e000,0x2f000]:assert expected[a+0x323:a+4096]==b'\xff'*(4096-0x323)
-    run('generate-a0','generate-hex.bat',['-Firmware',firmware,'-Config',tools/'native-configs/EL022HWRL-A0.toml','-Output',e/'A0 materials'])
+    run('generate-a0','generate-hex.bat',['-Firmware',firmware,'-Config',tools/'configs/EL022HWRL-A0.toml','-Output',e/'A0 materials'])
     run('reject-existing-output','generate-hex.bat',['-Firmware',firmware,'-Config',config,'-Output',materials],1)
     for bat in ['generate-hex.bat','flash-hex.bat','flash.bat']:
         run('cancel-'+bat,bat,[],input_text='\n')
@@ -115,7 +133,7 @@ def main():
     assert json.loads((e/'guided-board-flash-trace.json').read_text())['flashWrites']==1
     r=run('guided-a0-config','flash.bat',['-Firmware',firmware,'-DryRun'],input_text='2\n')
     assert 'Full ZIP path with' not in r.stdout and not (e/'guided-a0-config-trace.json').exists()
-    assert hashlib.sha256((tools/'native-configs/EL022HWRL-A0.toml').read_bytes()).hexdigest() in r.stdout
+    assert hashlib.sha256((tools/'configs/EL022HWRL-A0.toml').read_bytes()).hexdigest() in r.stdout
     r=run('guided-supplied-config','flash.bat',['-Config',config,'-DryRun'],input_text=str(firmware)+'\n')
     assert 'Board configuration number' not in r.stdout and not (e/'guided-supplied-config-trace.json').exists()
     r=run('guided-final-cancel','flash.bat',['-Firmware',firmware,'-Config',config],input_text='\n')
@@ -123,9 +141,10 @@ def main():
     run('guided-empty-firmware','flash.bat',['-Config',config],input_text='\n')
     assert not (e/'guided-empty-firmware-trace.json').exists()
     r=run('guided-invalid-selection','flash.bat',[],1,input_text='0\n')
-    assert 'Invalid board number' in r.stderr and not (e/'guided-invalid-selection-trace.json').exists()
-    generated=e/'guided generation with spaces'
-    run('guided-generate','generate-hex.bat',[],input_text='1\n'+str(firmware)+'\n'+str(generated)+'\n')
+    assert 'Invalid board number' in r.stdout and not (e/'guided-invalid-selection-trace.json').exists()
+    generated=e/'EL022HWRL'
+    r=run('guided-generate','generate-hex.bat',[],input_text='1\n'+str(firmware)+'\n')
+    assert 'HEX generated in: '+str(generated) in r.stdout and 'Press any key to close' in r.stdout
     assert (generated/'settings.hex').read_bytes()==(materials/'settings.hex').read_bytes()
     assert not (e/'guided-generate-trace.json').exists()
     r=run('guided-materials-cancel','flash-hex.bat',[],input_text=str(materials)+'\n\n')
@@ -140,7 +159,7 @@ def main():
     assert not (e/'dialog-invalid-trace.json').exists()
     ota_only=e/'only-ota.zip';ota_only.write_bytes(ota)
     run('dialog-reject-ota','flash.bat',[],1,input_text='',selected_full=ota_only)
-    supplied=package/'firmware';supplied.mkdir()
+    supplied=package/'full';supplied.mkdir()
     shutil.copyfile(firmware,supplied/'full.zip')
     second_full=supplied/'second-full.zip';shutil.copyfile(firmware,second_full)
     run('interactive-invalid-firmware-number','flash.bat',[],1,input_text='9\n')
@@ -167,9 +186,12 @@ def main():
     r=run('interactive-cancel-wait','flash.bat',[],130,mode='cancel-wait',input_text='1\ny\n')
     assert 'Waiting for' in r.stdout and 'Cancelled; no programming' in r.stdout and 'Exit code: 130.' in r.stdout
     assert json.loads((e/'interactive-cancel-wait-trace.json').read_text())['flashWrites']==0
-    for mode in ['multiple-probes','wrong-chip','low-supply','write-fail']:
+    for mode in ['wrong-chip','low-supply','write-fail']:
         r=run('interactive-'+mode,'flash.bat',[],1,mode=mode,input_text='1\ny\n')
         assert 'Press any key to close' in r.stdout and 'Exit code: 1.' in r.stdout
+    r=run('interactive-multiple-probes-cancel','flash.bat',[],130,mode='multiple-probes',input_text='1\ny\n\n')
+    assert '2. J-Link 67890' in r.stdout and 'Target verified:' not in r.stdout
+    assert json.loads((e/'interactive-multiple-probes-cancel-trace.json').read_text())['flashWrites']==0
     r=run('automation-zh-dryrun','flash-zh.bat',['-Firmware',firmware,'-Config',config,'-DryRun'])
     assert 'validated-no-probe' in r.stdout and '\u6309\u4efb\u610f\u952e' not in r.stdout and not (e/'automation-zh-dryrun-trace.json').exists()
     assert 'Press any key' not in run('automation-en-dryrun','flash.bat',['-Firmware',firmware,'-Config',config,'-DryRun']).stdout
@@ -179,19 +201,19 @@ def main():
     missing_script=e/'missing launcher dependency';missing_script.mkdir()
     for entry in ['flash.bat','flash-zh.bat']:shutil.copyfile(tools/entry,missing_script/entry)
     (missing_script/'internal').mkdir()
-    shutil.copyfile(tools/'internal/initialization-close-zh.txt',missing_script/'internal/initialization-close-zh.txt')
+    for item in ('initialization-close-zh.txt','flash-log.bat'):shutil.copyfile(tools/'internal'/item,missing_script/'internal'/item)
     powershell=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
-    missing_code=subprocess.run([str(powershell),'-NoProfile','-STA','-File',str(missing_script/'initialization.ps1')],capture_output=True).returncode
+    missing_code=subprocess.run([str(powershell),'-NoProfile','-STA','-File',str(missing_script/'internal/initialization.ps1')],capture_output=True).returncode
     for entry in ['flash.bat','flash-zh.bat']:
         run('missing-script-'+entry,entry,[],missing_code,input_text='',entry_tools=missing_script)
-    for missing in ['native-configs','initialization-dependencies.json']:
+    for missing in ['configs','initialization-dependencies.json']:
         incomplete=e/('missing '+missing)
         shutil.copytree(tools,incomplete,ignore=shutil.ignore_patterns(missing))
         r=run('missing-'+missing,'flash.bat',[],1,input_text='',entry_tools=incomplete)
         assert 'Press any key to close' in r.stdout and not (e/('missing-'+missing+'-trace.json')).exists()
     no_powershell=e/'missing powershell';no_powershell.mkdir()
     (no_powershell/'internal').mkdir()
-    shutil.copyfile(tools/'internal/initialization-close-zh.txt',no_powershell/'internal/initialization-close-zh.txt')
+    for item in ('initialization-close-zh.txt','flash-log.bat'):shutil.copyfile(tools/'internal'/item,no_powershell/'internal'/item)
     for entry in ['flash.bat','flash-zh.bat']:
         launcher=(tools/entry).read_text(encoding='ascii')
         launcher=launcher.replace('"%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"','"'+str(no_powershell/'not-installed.exe')+'"')
@@ -199,17 +221,26 @@ def main():
         run('missing-powershell-'+entry,entry,[],9009,input_text='',entry_tools=no_powershell)
     r=run('automation-error-no-pause','flash.bat',['-Firmware',bad_dialog,'-Config',config,'-Yes'],1)
     assert 'Press any key' not in r.stdout
-    for mode in ['normal','valid-old','corrupt-old','missing-old','short-old','blank-old','opaque-pro','wrong-chip','connect-fail','target-changed','write-fail','late-write-fail','worker-write-fail','readback-fail']:
+    for mode in ['normal','valid-old','corrupt-old','missing-old','short-old','blank-old','opaque-pro','wrong-chip','connect-fail','target-changed','write-fail','late-write-fail','worker-write-fail','readback-fail','reset-fail']:
         good=mode in ['normal','valid-old','corrupt-old','missing-old','short-old','blank-old','opaque-pro']
         output=e/('run-'+mode)
         options = ['-Firmware',firmware,'-Config',config,'-JLinkExe',native/'JLink.exe',
                    '-Snr','12345','-Output',output,'-Yes']
         if mode == 'connect-fail':
             options.append('-NoWait')
-        run('preserve-'+mode,'flash.bat',options,0 if good else 1,mode)
+        r=run('preserve-'+mode,'flash.bat',options,0 if good else 1,mode)
         trace=json.loads((e/('preserve-'+mode+'-trace.json')).read_text())
         assert trace['factoryUnchanged'] and trace['flashWrites']<=1
+        assert '100%' not in r.stdout
         if good:
+            assert progress(r.stdout)==list(range(16))
+            assert '-------------------- Flashing result --------------------' in r.stdout
+            assert 'Verified internal Flash SHA-256: '+hashlib.sha256(expected).hexdigest() in r.stdout
+            assert 'Flashing result:' in r.stdout and '"programmingSucceeded"' not in r.stdout
+            stages=('J-Link USB probe detected:', 'Target verified:', 'Write internal Flash',
+                    'External sector write confirmed: 5/5', 'Read back internal Flash',
+                    'Write and readback verified.')
+            assert list(map(r.stdout.index,stages))==sorted(map(r.stdout.index,stages))
             assert (trace['flashWrites'],trace['externalWrites'],trace['resets'],trace['appStarts'])==(1,5,1,1),trace
             result=json.loads((output/'result.json').read_text());assert result['readbackMatched'] and not result['pythonRequired']
             core=CoreState()
@@ -219,11 +250,31 @@ def main():
                     for line in call['script']:core.observe(line)
             assert (core.implicit_go,core.app_starts,core.resets,core.interrupted_refresh)==(0,1,1,0)
         else:
+            steps=progress(r.stdout)
+            assert steps==list(range(len(steps))) and 15 not in steps
+            if mode=='readback-fail':assert steps[-1]==7
+            if mode=='reset-fail':assert steps[-1]==14
+            assert 'Write and readback verified.' not in r.stdout and 'Diagnostic files:' in r.stdout
+            if mode in ('wrong-chip','connect-fail'):assert 'Target verified:' not in r.stdout
+            if mode in ('wrong-chip','connect-fail','write-fail','late-write-fail'):
+                assert 'Internal Flash write command completed' not in r.stdout
+            if mode=='worker-write-fail':assert 'External sector write confirmed: 5/5' not in r.stdout
             assert trace['resets']==trace['appStarts']==0
             assert (output/'failure.json').is_file() and not (output/'result.json').exists()
             failure=json.loads((output/'failure.json').read_text())
             if mode=='readback-fail':assert failure['programmingSucceeded'] and not failure['readbackMatched']
-    run('clean-direct','flash-hex.bat',['-Materials',materials,'-JLinkExe',native/'JLink.exe','-Snr','12345','-Output',e/'clean run','-Yes'])
+    r=run('clean-direct','flash-hex.bat',['-Materials',materials,'-JLinkExe',native/'JLink.exe','-Snr','12345','-Output',e/'clean run','-Yes'],no_color=True)
+    assert progress(r.stdout)==list(range(16))
+    assert 'Flashing result:' in r.stdout and 'External sector write confirmed: 5/5' in r.stdout
+    r=run('clean-json','flash-hex.bat',['-Materials',materials,'-JLinkExe',native/'JLink.exe','-Snr','12345','-Output',e/'clean json','-Yes','-Json'])
+    assert json.loads(r.stdout)['readbackMatched']
+    r=run('preserve-zh-json','flash-zh.bat',['-Firmware',firmware,'-Config',config,'-JLinkExe',native/'JLink.exe','-NoWait','-Snr','12345','-Output',e/'zh json','-Yes','-Json'])
+    assert json.loads(r.stdout)['readbackMatched']
+    r=run('clean-zh','flash-hex.bat',['-Language','zh','-Materials',materials,'-JLinkExe',native/'JLink.exe','-Snr','12345','-Output',e/'clean zh','-Yes'])
+    assert progress(r.stdout)==list(range(16)) and '独立回读校验通过：7/7' in r.stdout
+    assert '已核对目标' in r.stdout and '刷机结果' in r.stdout and '已确认外置扇区写入：5/5' in r.stdout
+    r=run('clean-readback-fail','flash-hex.bat',['-Materials',materials,'-JLinkExe',native/'JLink.exe','-Snr','12345','-Output',e/'clean failure','-Yes'],1,mode='readback-fail')
+    assert 'Read back internal Flash' in r.stdout and 'Write and readback verified.' not in r.stdout and '100%' not in r.stdout
     for name, args in [
         ('flash.bat', ['-Firmware',firmware,'-Config',config]),
         ('flash-hex.bat', ['-Materials',materials]),

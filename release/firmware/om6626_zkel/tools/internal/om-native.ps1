@@ -58,31 +58,33 @@ function Invoke-OmNativeFlash($PackageInfo,$BoardConfig,[hashtable]$Options) {
     try {
         if($env:OS -ne 'Windows_NT'){throw 'OM native writer requires Windows'}
         if($JLinkSerial -and $JLinkSerial -notmatch '^[0-9]{4,16}$'){throw 'An exact numeric J-Link serial is required'}
+        Write-InkTagTerminalStage (Get-OmFlashText 'Check the programmer tools' '检查烧录工具')
         $JLinkExe=Resolve-InkTagJLinkTool -ToolName JLink.exe -ExplicitPath $JLinkExe -RepoRoot $root;Assert-InkTagJLink788j -JLinkExe $JLinkExe
         $jflashExe=Resolve-InkTagJLinkTool -ToolName JFlash.exe -ExplicitPath (Join-Path (Split-Path -Parent $JLinkExe) 'JFlash.exe') -RepoRoot $root
         $pack=Join-Path $PSScriptRoot 'device-pack';$rawLoader=Join-Path $pack 'Devices/Onmicro/OM662XX_nombr.elf'
         $logRoot=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'InkTag/flash-logs/om6626';$operation=Join-Path $logRoot ([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ')+'-'+[Guid]::NewGuid().ToString('N'));$null=New-Item -ItemType Directory -Path $operation
-        if($Options.InteractiveFlash){
-            Write-InkTagTerminalMessage ((Get-OmFlashText 'Log directory: ' '日志目录：')+$operation)
-        }
+        Write-InkTagTerminalMessage ((Get-OmFlashText 'Native logs: ' '原始烧录日志：')+$operation)
         $loaderInfo=New-OmNativeLoaders $pack (Join-Path $operation 'loaders');Register-ControlledLoaders
-        if($Options.RetryDetect){
-            Write-InkTagTerminalMessage (Get-OmFlashText 'Waiting for USB J-Link and OM6626 SWD target. Power-cycle the board if needed. Press Esc to cancel.' '正在等待 USB J-Link 和 OM6626 主板。必要时重新给主板上电，按 Esc 取消。')
-        }
+        Write-InkTagTerminalMessage (Get-OmFlashText 'J-Link validated, J-Flash located, and OM6626 device pack checked.' 'J-Link 已校验，已找到 J-Flash，OM6626 设备包已核验。') -Level SUCCESS
+        Write-InkTagTerminalStage (Get-OmFlashText 'Wait for the programmer and board' '等待探针与主板')
         $readDeviceXml=Join-Path $pack 'JLinkDevices.xml';$readProject=Join-Path $operation 'readonly.jflash';$readInputs=New-ControlledReadProject -ToolsDirectory $tools;$readInputs[$readDeviceXml]=$loaderInfo.sourceXMLSHA256.ToUpperInvariant();$readInputs[$rawLoader]=$loaderInfo.originalNoMBRSHA256.ToUpperInvariant()
-        $JLinkSerial=Resolve-ControlledProbe $JLinkSerial
+        $JLinkSerial=Resolve-ControlledProbe $JLinkSerial -Interactive:($Options.InteractiveFlash)
         if(!$JLinkSerial){return}
         $lock=[Threading.Mutex]::new($false,('Local\InkTagOMControlled-'+$JLinkSerial));$locked=$lock.WaitOne(0);if(!$locked){throw 'Exact probe is busy'}
         $targetAccessStarted=$true;$detected=Get-ControlledDetection
         if(!$detected){return}
-        $null=Get-ControlledBootState $detected
+        $bootState=Get-ControlledBootState $detected
+        Write-InkTagTerminalMessage (Get-OmFlashText 'OM6626 detected and halted over SWD.' '已检测到 OM6626，SWD 已暂停目标。') -Level SUCCESS
+        if($bootState -eq 'rom-isp'){
+            Write-InkTagTerminalMessage (Get-OmFlashText 'Detected OM6626 in ROM ISP. Release GPIO4/BOOT if held; leave the board powered and do not reset.' '已在 ROM ISP 检测到 OM6626。若已拉低 GPIO4/BOOT，请松开 BOOT，保持供电，不要复位。') -Level WARNING
+        }
         if($Options.RetryDetect){
             if(Test-ControlledWaitCanceled){
                 Write-InkTagTerminalMessage (Get-OmFlashText 'Canceled after SWD contact. Power-cycle the board to resume normal operation.' '已在 SWD 连上后取消。请重新给主板上电以恢复正常运行。')
                 return
             }
-            Write-InkTagTerminalMessage (Get-OmFlashText 'OM6626 detected. Checking the target before programming.' '已识别 OM6626，正在核验目标设备。')
         }
+        Write-InkTagTerminalStage (Get-OmFlashText 'Verify the target and prepare the images' '核验目标与准备写入')
         $maintenanceStarted=$true
         if($Options.RetryDetect){Enter-ControlledMaintenance $detected}else{Enter-ControlledMaintenance}
         $ramCaptureStarted=$true;$capture=Join-Path $operation 'capture';New-OmIdentityReader $capture $rawLoader;Read-ControlledIdentity $capture 'source-capture' 'before'
@@ -113,23 +115,52 @@ function Invoke-OmNativeFlash($PackageInfo,$BoardConfig,[hashtable]$Options) {
         $settings=New-OmSettings $BoardConfig $selected.records $link -SeedNfc:(!$PackageInfo.baseProfile)
         $stages=New-OmStageImages $PackageInfo $BoardConfig $settings (Join-Path $operation 'prepared')
         $expectedBoot=[InkTag.OmCodec]::ExpectedBoot($beforeBoot,$PackageInfo.recovery,$PackageInfo.application)
+        Write-InkTagTerminalStage (Get-OmFlashText 'Write main Flash' '写入主闪存')
         $latch=Join-Path $operation 'WRITE-STARTED-NO-REPLAY.json';$stream=[IO.File]::Open($latch,'CreateNew','Write');try{$b=[Text.Encoding]::UTF8.GetBytes('{"status":"unknown","automaticReplay":false}');$stream.Write($b,0,$b.Length);$stream.Flush($true)}finally{$stream.Dispose()};$writeStarted=$true
         $names=@('factory-state','factory-code','factory-device-info')
-        for($i=0;$i -lt 3;$i++){$name=$names[$i];$stage=$stages[$name];if([InkTag.OmCodec]::Sha([IO.File]::ReadAllBytes($stage.path)) -cne $stage.sha256){throw 'Prepared stage changed; no replay'};foreach($v in $loaderInfo.files.PSObject.Properties){if((Get-FileHash -LiteralPath $v.Name -Algorithm SHA256).Hash -ne $v.Value){throw 'Native loader changed; no replay'}};$commands=@(Get-ControlledConnection $loaderInfo.devices[$i]);$commands+='speed '+[int]($FrequencyHz/1000);if($i -eq 1){$commands+='erase 0x00404000 0x00477FFF'};$commands+='loadfile "'+$stage.path+'"';$written=Invoke-ControlledNative $name $commands $loaderInfo.devices[$i] -Programming;if($written -notmatch '(?im)^J-Link: Flash download:|flash contents already match'){throw 'Missing native programming completion; no success/replay'}}
+        for($i=0;$i -lt $names.Count;$i++){
+            $name=$names[$i]
+            $stage=$stages[$name]
+            if([InkTag.OmCodec]::Sha([IO.File]::ReadAllBytes($stage.path)) -cne $stage.sha256){throw 'Prepared stage changed; no replay'}
+            foreach($v in $loaderInfo.files.PSObject.Properties){
+                if((Get-FileHash -LiteralPath $v.Name -Algorithm SHA256).Hash -ne $v.Value){throw 'Native loader changed; no replay'}
+            }
+            $commands=@(Get-ControlledConnection $loaderInfo.devices[$i])
+            $commands+='speed '+[int]($FrequencyHz/1000)
+            if($i -eq 1){$commands+='erase 0x00404000 0x00477FFF'}
+            $commands+='loadfile "'+$stage.path+'"'
+            $written=Invoke-ControlledNative $name $commands $loaderInfo.devices[$i] -Programming
+            if($written -notmatch '(?im)^J-Link: Flash download:|flash contents already match'){throw 'Missing native programming completion; no success/replay'}
+            $message=Get-OmFlashText 'Programmer confirmed section {0}/3 ({1}).' '烧录器已确认第 {0}/3 段（{1}）。'
+            Write-InkTagTerminalMessage ($message -f ($i+1),$name)
+        }
+        Write-InkTagTerminalStage (Get-OmFlashText 'Verify independent readback' '独立回读校验')
         $expectedCode=[InkTag.OmCodec]::Fill(0x74000);[Array]::Copy($PackageInfo.recovery,0,$expectedCode,0,$PackageInfo.recovery.Length);[Array]::Copy($PackageInfo.application,0,$expectedCode,0x26000,$PackageInfo.application.Length)
         $expectedState=[InkTag.OmCodec]::Fill($base+8192-0x82000);[Array]::Copy([InkTag.OmCodec]::NativeMarker($PackageInfo.layout),0,$expectedState,0,32);[Array]::Copy($settings,0,$expectedState,$base-0x82000,8192)
         $checks=@(@('code',0x404000,$expectedCode),@('fonts',0x478000,[InkTag.OmCodec]::Fill(32768)),@('state',0x482000,$expectedState),@('protected-boot',0x400000,$expectedBoot),@('runtime-mbr',0x480000,$beforeMbr))
-        foreach($check in $checks){$actual=Join-Path $operation ('verify-'+$check[0]+'.bin');Read-ControlledRange ('verify-'+$check[0]) $check[1] ($check[1]+$check[2].Length-1) $actual -WholeRead;if(![InkTag.OmCodec]::Equal([IO.File]::ReadAllBytes($actual),$check[2])){throw ('Readback mismatch: '+$check[0]+'; no success/replay')}}
+        foreach($check in $checks){
+            $actual=Join-Path $operation ('verify-'+$check[0]+'.bin')
+            Read-ControlledRange ('verify-'+$check[0]) $check[1] ($check[1]+$check[2].Length-1) $actual -WholeRead
+            if(![InkTag.OmCodec]::Equal([IO.File]::ReadAllBytes($actual),$check[2])){throw ('Readback mismatch: '+$check[0]+'; no success/replay')}
+            Write-InkTagTerminalMessage ((Get-OmFlashText 'Readback matched: ' '已核对回读：')+$check[0])
+        }
         Clear-ControlledHistoryMailbox ([pscustomobject]@{address=0x20001fc0;bytes=44})
         $result=@{status='write-verified';generated=$true;written=$true;readbackMatched=$true;mode='preserve';firmwareSha256=$PackageInfo.sha256;board=$BoardConfig.marking;scope='mcu/main-flash';protectedConfSkipped=($base -eq 0xfd000);externalFlashAccessed=$false;externalImagesRetained=($BoardConfig.board.boardId -eq 2);proPreserved=$selected.proPreserved;addressPreserved=$selected.addressPreserved;oldOptionalWarnings=$selected.warnings;managedLink=$link;nfcLinkInitialized=(!$PackageInfo.baseProfile);automaticReplay=$false;opticalQualified=$false;operation=$operation}
-        $result|ConvertTo-Json -Depth 6|Set-Content -LiteralPath (Join-Path $operation 'WRITE-VERIFIED.json') -Encoding UTF8
+        $report=Join-Path $operation 'WRITE-VERIFIED.json'
+        $result|ConvertTo-Json -Depth 6|Set-Content -LiteralPath $report -Encoding UTF8
         if($selected.proPreserved){
             Write-InkTagTerminalMessage (Get-OmFlashText 'Saved Pro record retained. The Pro App verifies activation at startup.' '已保留原 Pro 授权记录。Pro 固件会在启动后验证授权。')
         }
-        Write-InkTagTerminalMessage (Get-OmFlashText 'Flash verified. Fully power-cycle the board.' '刷机和回读校验完成，请将主板完全断电后重新上电。') -Level SUCCESS
+        Write-InkTagTerminalStage (Get-OmFlashText 'Write and readback verified' '写入和回读已通过') -Level SUCCESS
+        Write-InkTagTerminalMessage ((Get-OmFlashText 'Result: ' '结果记录：')+$report) -Level SUCCESS
+        Write-InkTagTerminalMessage (Get-OmFlashText 'Fully power-cycle the board to start the new firmware.' '请将主板完全断电后重新上电，启动新固件。')
         return [pscustomobject]$result
     } catch {
-        if($operation){@{status='failed';written=$writeStarted;readbackMatched=$false;automaticReplay=$false;error=$_.Exception.Message}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $operation 'FAILED.json') -Encoding UTF8}
+        if($operation){
+            $report=Join-Path $operation 'FAILED.json'
+            @{status='failed';written=$writeStarted;readbackMatched=$false;automaticReplay=$false;error=$_.Exception.Message}|ConvertTo-Json|Set-Content -LiteralPath $report -Encoding UTF8
+            Write-InkTagTerminalMessage ((Get-OmFlashText 'Failure record: ' '失败记录：')+$report) -Level WARNING
+        }
         if($writeStarted){Write-InkTagTerminalMessage 'A write was attempted; outcome may be partial. No automatic replay, resume or rollback.' -Level WARNING}
         throw
     } finally {Remove-ControlledRegistration;if($locked){$lock.ReleaseMutex()};if($lock){$lock.Dispose()};Restore-InkTagTerminalColour $terminalState}

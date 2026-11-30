@@ -13,7 +13,8 @@ import tempfile
 import zipfile
 
 from tlsr_full_flash_config import ROOT, PCB_BACKENDS, read_board_config
-from tlsr_factory_config import layout as factory_layout, pin_record, screen_record, aux_record, AUX_CAPABILITY, PIN_CONFIG_CAPABILITY
+from tlsr_factory_config import (layout as factory_layout, pin_record, screen_record, aux_record,
+                                 AUX_CAPABILITY, PIN_CONFIG_CAPABILITY, PIN_ROUTING_CAPABILITY, protected_port_c)
 from tlsr_full_flash_address import typed_pair
 import tlsr_full_flash_format as package
 
@@ -108,7 +109,7 @@ def verify_bundle(path: Path) -> tuple[dict, bytes]:
     if ('stage0.bin' in data) != (profile['start'] != 0):
         raise ValueError('Full ZIP signed entry context/stage0 mismatch; no layout reinterpretation')
     application = transfer if base_profile else transfer[:-96]
-    if PIN_CONFIG_CAPABILITY not in application:
+    if PIN_CONFIG_CAPABILITY not in application and PIN_ROUTING_CAPABILITY not in application:
         raise ValueError('Config schema1 requires the signed current recipe-derived GPIO App')
     if ota_manifest.get('requiredBaseline') != 'inktag-release-v1':
         raise ValueError('Signed OTA producer must declare the fixed v1 baseline')
@@ -137,6 +138,7 @@ def verify_bundle(path: Path) -> tuple[dict, bytes]:
                     font_protocol_status=package.FONT_PROTOCOL_STATUS,
                     artifact_integrity_verified=True, application_start=profile['start'],
                     application_profile='base' if base_profile else 'pro',
+                    protected_port_c=sorted(protected_port_c(application, base_profile)),
                     release_version=ota_manifest['releaseVersion'],
                     application_crc32=ota_manifest['application']['crc32'],
                     application_bytes=len(application))
@@ -153,8 +155,9 @@ def verify_base(directory: Path) -> tuple[dict, bytes]:
 
 
 def configure(base_directory: Path, config_path: Path) -> tuple[bytes, dict]:
-    config = read_board_config(config_path)
     manifest, neutral = verify_base(base_directory)
+    protected_c = manifest['protected_port_c']
+    config = read_board_config(config_path, protected_c=protected_c)
     if (manifest.get('package_verified') and config['board_id'] not in manifest['backend_ids']):
         raise ValueError('backend ID not included in the Full ZIP')
     if config['board_id'] in (5,8) and config['board_id'] not in manifest.get('peripheral_backend_ids', []):
@@ -191,7 +194,7 @@ def configure(base_directory: Path, config_path: Path) -> tuple[bytes, dict]:
     if not base_profile:
         at=factory['AUX_FACTORY_ADDRESS']
         image[at:at+16]=aux_record(aux,
-            bytes.fromhex(config['pin_wire_hex']),config['board_id'])
+            bytes.fromhex(config['pin_wire_hex']),config['board_id'],protected_c)
     # Settings and identity are NEVER supplied by this template. The writer
     # must capture this unit and use the maintained preservation/default codec.
     assert image[:0x7F100] == neutral[:0x7F100] and image[0x7F160:] == neutral[0x7F160:]
@@ -206,6 +209,7 @@ def configure(base_directory: Path, config_path: Path) -> tuple[bytes, dict]:
         "layout": manifest['layout'],
         "application_start": manifest['application_start'],
         "application_profile": manifest['application_profile'],
+        "protected_port_c": protected_c,
         "release_version": manifest['release_version'],
         "application_crc32": manifest['application_crc32'],
         "application_bytes": manifest['application_bytes'],

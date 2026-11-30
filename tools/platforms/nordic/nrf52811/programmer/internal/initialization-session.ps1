@@ -24,7 +24,8 @@ function Invoke-InitNative([string]$Label,[string[]]$Commands,[switch]$Optional)
     $record=[ordered]@{label=$Label;argv=$arguments;startUtc=[DateTime]::UtcNow.ToString('o');optionalOldRead=[bool]$Optional;exitCode=$null;failure=$null;noReplay=$true}
     $text=$null
     try {
-        $result=Invoke-InkTagJLinkProcess -FilePath $s.JLink -Arguments $arguments -StdoutPath $stdout -StderrPath $stderr -Label $Label -OperationTimeoutSeconds $s.Timeout
+        $showProgress = $Label -in @('program-mcu','internal-readback','clear-volatile-state')
+        $result=Invoke-InkTagJLinkProcess -FilePath $s.JLink -Arguments $arguments -StdoutPath $stdout -StderrPath $stderr -Label $Label -OperationTimeoutSeconds $s.Timeout -ShowProgress:$showProgress
         $record.exitCode=$result.ExitCode
         Assert-InitCondition ($result.ExitCode -eq 0 -and $result.Text -notmatch '(?i)cannot|could not|\bfailed\b|error while|\berror:|unknown (?:command|register)|invalid register|syntax error|timeout|timed out') "J-Link $Label failed/unknown; no write replay"
         $volts=@([regex]::Matches($result.Text,'(?i)(?:VTref|VTarget)\s*[=:]\s*(\d+(?:\.\d+)?)\s*V') | ForEach-Object {[double]::Parse($_.Groups[1].Value,[Globalization.CultureInfo]::InvariantCulture)})
@@ -97,14 +98,22 @@ function Clear-InitVolatile([byte[]]$ExpectedFlash) {
     Assert-InitCondition ([NrfInitBytes]::Equal((Read-InitExact $boot 8192),[NrfInitBytes]::Slice($ExpectedFlash,0x2e000,8192))) 'Boot metadata changed during RAM cleanup'
 }
 
-function Invoke-InitFlash($Materials,[string]$Mode,[string]$JLinkExe,[string]$Serial,[string]$OutputDirectory,[int]$FrequencyHz=500000,[int]$TimeoutSeconds=180,[switch]$RetryDetect) {
+function Write-InitFlashProgress([int]$Completed,[int]$Total,[string]$Text='') {
+    $filled=[int][Math]::Floor(20 * $Completed / $Total)
+    $line='[{0}{1}] {2}/{3} {4}' -f ('#' * $filled),('-' * (20-$filled)),$Completed,$Total,$Text
+    Write-InitMessage ($line.TrimEnd()) Cyan
+}
+
+function Invoke-InitFlash($Materials,[string]$Mode,[string]$JLinkExe,[string]$Serial,[string]$OutputDirectory,[int]$FrequencyHz=500000,[int]$TimeoutSeconds=180,[switch]$RetryDetect,[switch]$Interactive) {
     Assert-InitCondition ($Mode -in @('Clean','Preserve') -and $FrequencyHz -ge 1000 -and $FrequencyHz%1000 -eq 0) 'Invalid programmer mode/frequency'
     $root=[IO.Path]::GetFullPath($OutputDirectory);Assert-InitCondition (-not (Test-Path -LiteralPath $root)) 'Log directory exists'
     $null=[IO.Directory]::CreateDirectory($root)
+    $script:InitResultDirectory=$root
     $script:InitSession=@{Root=$root;Counter=0;Anchors=[Collections.Generic.List[object]]::new();Optional=[Collections.Generic.List[object]]::new();JLink=$null;Serial=$null;Frequency=$FrequencyHz;Timeout=$TimeoutSeconds;Worker=$null;McuAttempted=$false;McuConfirmed=$false;ExternalConfirmed=0;ProgrammingSucceeded=$false;ReadbackMatched=$false;ResetRequested=$false}
     $s=$script:InitSession
     $s.WaitingForDevice=[bool]$RetryDetect
     try {
+        Write-InitMessage $script:InitMessages.detectionStage Cyan -Section
         $s.JLink=Resolve-InkTagJLinkTool -ExplicitPath $JLinkExe
         Assert-InitCondition ([IO.Path]::GetFileName($s.JLink) -ieq 'JLink.exe') 'Pinned Windows JLink.exe required'
         $lock=ConvertFrom-InitJson (Read-InitFile (Join-Path $PSScriptRoot 'initialization-dependencies.json') 16384)
@@ -113,7 +122,7 @@ function Invoke-InitFlash($Materials,[string]$Mode,[string]$JLinkExe,[string]$Se
             Assert-InitCondition ([NrfInitBytes]::Hash($actual) -ceq $file.sha256) 'Install pinned J-Link7.88j; native dependency differs'
         }
         Assert-InkTagJLink788j -JLinkExe $s.JLink -LogDir $root
-        $s.Serial=Resolve-InkTagJLinkSerial -Snr $Serial -JLinkExe $s.JLink -LogDir $root -WaitForDevice:$RetryDetect
+        $s.Serial=Resolve-InkTagJLinkSerial -Snr $Serial -JLinkExe $s.JLink -LogDir $root -WaitForDevice:$RetryDetect -Interactive:$Interactive
         $worker=Read-InitFile (Join-Path (Split-Path -Parent $PSScriptRoot) 'assets/full-writer.bin') 4096
         Assert-InitCondition ($worker.Length -eq 1176 -and [NrfInitBytes]::Hash($worker) -ceq 'd3e34c2be735e84c484198b95c9b10c92798a20c1abacfbb8af3e3a26b854acf') 'RAM worker integrity mismatch'
         $s.Worker=Join-Path $root 'worker.bin';Write-InitNewFile $s.Worker $worker
@@ -144,30 +153,56 @@ function Invoke-InitFlash($Materials,[string]$Mode,[string]$JLinkExe,[string]$Se
         # Verify the fitted A14013 external Flash through the existing worker;
         # contents (including blank/corrupt old settings) are not admission data.
         $null=Invoke-InitExternal 1 0 4096
+        Write-InitMessage $script:InitMessages.targetDetected Green
+        # Count completed operations, including independent readback and finalization.
+        # J-Link does not provide a confirmed byte count during its internal write.
+        # Retire the old journal generation before committing the new first page.
+        $order=@(@(4096,'settings.bin',4096),@(0,'settings.bin',0),@(8192,'gui-assets.bin',0),@(12288,'gui-assets.bin',4096),@(16384,'gui-assets.bin',8192))
+        $checks=$order.Count+2
+        $total=2*$checks+1
+        $completed=0
+        Write-InitMessage $script:InitMessages.writeStage Cyan -Section
+        Write-InitFlashProgress $completed $total
         $main=Join-Path $root 'internal.bin';Write-InitNewFile $main $Materials.Data['internal.bin']
         $s.McuAttempted=$true
         $text=Invoke-InitNative 'program-mcu' @('loadbin "{0}", 0x0' -f $main)
         Assert-InitCondition ($text -match '(?i)Downloading file|Flash contents already match') 'MCU write was not confirmed; no replay'
         $s.McuConfirmed=$true
-        # Retire old journal generation before committing the new first page.
-        $order=@(@(4096,'settings.bin',4096),@(0,'settings.bin',0),@(8192,'gui-assets.bin',0),@(12288,'gui-assets.bin',4096),@(16384,'gui-assets.bin',8192))
-        foreach($entry in $order){$null=Invoke-InitExternal 2 $entry[0] 4096 ([NrfInitBytes]::Slice($Materials.Data[$entry[1]],$entry[2],4096));$s.ExternalConfirmed++}
+        $completed++
+        Write-InitFlashProgress $completed $total $script:InitMessages.mcuWritten
+        foreach($entry in $order) {
+            $null=Invoke-InitExternal 2 $entry[0] 4096 ([NrfInitBytes]::Slice($Materials.Data[$entry[1]],$entry[2],4096))
+            $s.ExternalConfirmed++
+            $completed++
+            Write-InitFlashProgress $completed $total ($script:InitMessages.externalWritten -f $s.ExternalConfirmed,$order.Count)
+        }
         $null=Invoke-InitExternal 3 0xa000 0x76000
         $s.ProgrammingSucceeded=$true
+        $completed++
+        Write-InitFlashProgress $completed $total $script:InitMessages.headsCleared
+        Write-InitMessage $script:InitMessages.verifyStage Cyan -Section
         $readback=Read-InitTarget 'internal-readback' 0 196608
         Assert-InitCondition ([NrfInitBytes]::Equal($readback,$Materials.Data['internal.bin'])) 'Whole internal Flash readback differs; no reset'
+        $completed++
+        Write-InitFlashProgress $completed $total ($script:InitMessages.readbackProgress -f ($completed-$checks),$checks)
         foreach($entry in $order) {
             $data=Invoke-InitExternal 1 $entry[0] 4096
             Assert-InitCondition ([NrfInitBytes]::Equal($data,[NrfInitBytes]::Slice($Materials.Data[$entry[1]],$entry[2],4096))) 'Independent external readback differs; no reset'
+            $completed++
+            Write-InitFlashProgress $completed $total ($script:InitMessages.readbackProgress -f ($completed-$checks),$checks)
         }
         $heads=Invoke-InitExternal 4 0xa000 0x76000
         Assert-InitCondition ([NrfInitBytes]::Equal($heads,(New-Object byte[] 472))) 'Independent image-head readback differs'
         $s.ReadbackMatched=$true
+        $completed++
+        Write-InitFlashProgress $completed $total ($script:InitMessages.readbackProgress -f ($completed-$checks),$checks)
+        Write-InitMessage $script:InitMessages.resetStage Cyan -Section
         Clear-InitVolatile $Materials.Data['internal.bin']
         $s.ResetRequested=$true
         $null=Invoke-InitNative 'verified-reset' @('Reset','Go')
         $result=[ordered]@{status='verified-initialization-write';mode=$Mode;generationSucceeded=$true;programmingSucceeded=$true;readbackMatched=$true;ordinaryUserData='reset defaults; old image heads invalidated, pixel payload not securely erased';identity='Manufactured FICR/SoftDevice address untouched; no host MAC/UID/QR generated';factory='FICR/UICR and external0x5000..0x9FFF skipped by every write command';pro='not-applicable: independent Free-only target';optionalOldReads=@($s.Optional);appRuntimeTested=$false;automaticWriteRetries=0;bleOperations=0;pythonRequired=$false}
         Save-InitJson (Join-Path $root 'result.json') $result
+        Write-InitFlashProgress ($completed+1) $total
         return $result
     } catch {
         Save-InitJson (Join-Path $root 'failure.json') @{error=$_.Exception.Message;generationSucceeded=$true;automaticRetry=$false;automaticReset=$false;resetRequested=$s.ResetRequested;optionalOldReads=@($s.Optional);mcuWriteAttempted=$s.McuAttempted;mcuWriteConfirmed=$s.McuConfirmed;externalWritesConfirmed=$s.ExternalConfirmed;programmingSucceeded=$s.ProgrammingSucceeded;readbackMatched=$s.ReadbackMatched}

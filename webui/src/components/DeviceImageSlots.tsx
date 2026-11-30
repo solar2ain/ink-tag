@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { adjacentPlayableImage } from '../imageSlotNavigation'
 import { canRunManualImageOperation } from '../image/manualOperation'
 import { inktagClient } from '../protocol/client'
+import { useShallow } from 'zustand/react/shallow'
 import { useDeviceStore } from '../store/device'
 import { imageSlotContentTypeLabels } from '../types'
 import { SlideshowDialog } from './SlideshowDialog'
@@ -13,7 +14,12 @@ import { unavailableImageStorageMessage } from '../image/storageAvailability'
 
 export function DeviceImageSlots() {
   const confirmation = useConfirmationDialog()
-  const { connection, capabilities, deviceId, imageStoreInfo, imageStoreItems, resourceReadState, resourceReadError, action, activation, screen } = useDeviceStore()
+  const { connection, capabilities, deviceId, imageStoreInfo, imageStoreItems, resourceReadState, resourceReadError, action, activation, screen } = useDeviceStore(useShallow(device => ({
+    connection: device.connection, capabilities: device.capabilities, deviceId: device.deviceId,
+    imageStoreInfo: device.imageStoreInfo, imageStoreItems: device.imageStoreItems, resourceReadState: device.resourceReadState,
+    resourceReadError: device.resourceReadError, action: device.action, activation: device.activation,
+    screen: device.screen,
+  })))
   const connected = connection === 'connected'
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [previews, setPreviews] = useState<Record<number, string>>({})

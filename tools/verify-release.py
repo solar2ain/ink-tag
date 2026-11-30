@@ -189,7 +189,7 @@ def public_basic_source(name: str) -> bool:
                              'tools/emulator/')))
 
 
-def validate_manifest(repo: Path) -> tuple[dict, list[str]]:
+def validate_manifest(repo: Path, *, repository_only: bool = False) -> tuple[dict, list[str]]:
     failures: list[str] = []
     path = repo / "firmware" / "manifest.json"
     if not path.is_file():
@@ -315,7 +315,7 @@ def validate_manifest(repo: Path) -> tuple[dict, list[str]]:
         try:
             record = json.loads((repo/'releases/record.json').read_text('utf-8'))
             release, = [r for r in record['releases'] if r['releaseTag'] == release_tag]
-            firmware_binding(repo, record, release, manifest)
+            firmware_binding(repo, record, release, manifest, repository_only=repository_only)
         except (ValueError, OSError, KeyError) as error:
             failures.append(f'BASIC record validation: {error}')
     return manifest, failures
@@ -443,13 +443,20 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Include untracked, non-ignored files from an uncommitted release candidate.",
     )
-    return parser.parse_args()
+    parser.add_argument(
+        "--repository-only", action="store_true",
+        help="Validate the current checkout against its own inventory and use the tagged inventory for the published BASIC record.",
+    )
+    args = parser.parse_args()
+    if args.repository_only and (args.assets or args.public or args.source_materials_dir or args.download_source_materials):
+        parser.error("--repository-only is for source checkout verification")
+    return args
 
 
 def main() -> int:
     args = parse_args()
     repo = args.repo.resolve()
-    manifest, failures = validate_manifest(repo)
+    manifest, failures = validate_manifest(repo, repository_only=args.repository_only)
     failures.extend(validate_public_tree(repo, include_untracked=args.candidate))
     if "webui" in manifest.get("components", []) and not (repo / "webui" / "index.html").is_file():
         failures.append("webui/index.html is missing")

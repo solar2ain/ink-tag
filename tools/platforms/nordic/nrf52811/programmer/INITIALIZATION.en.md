@@ -8,7 +8,7 @@ Double-click `flash.bat` for English or `flash-zh.bat` for Chinese; the launcher
 
 After firmware and board validation, the tool explains the complete-flashing scope and asks whether to proceed, defaulting to No. Answering No or leaving it blank exits without probe enumeration, port or target access. Only after consent does it poll indefinitely for a USB probe and powered SWD target, display waiting status and accept Q or Esc to cancel. Target chip, capacity and all existing write checks still run before programming. Empty menu input cancels; an invalid number, missing dependency, validation error or programming failure remains visible until a key is pressed. Complete flashing resets ordinary settings and invalidates old image slots. Only pre-write discovery retries; failed writes are never replayed automatically.
 
-CMD calls with parameters retain their existing behavior. Supplied inputs skip their prompts. BAT calls with parameters, including `-Yes` automation and `-DryRun`, never pause on exit. Provide complete paths with `-Yes`; that path fails immediately when a probe or target is missing. One J-Link is selected automatically; multiple probes require `-Snr` with a serial listed by the existing backend. `generate-hex.bat` asks for configuration, Full and a new output directory; `flash-hex.bat` asks for an existing materials directory.
+BAT calls with parameters never pause on exit. Supply complete paths for unattended calls with `-Yes`. One USB J-Link is selected automatically. If several are connected, choose one interactively or pass `-Snr SERIAL` for automation. Use `-NoWait` for one probe/target detection attempt.
 
 The normal, recommended complete-flashing entry is `flash.bat`. It first attempts to preserve usable original information and uses defaults when it is absent. Complete flashing resets ordinary settings and invalidates old image slots; see the preservation scope below.
 
@@ -23,7 +23,13 @@ generate-hex.bat -Firmware "D:\Firmware\app-full.zip" -Config ".\configs\EL022HW
 flash-hex.bat -Materials "D:\Firmware\new initialization" -Yes
 ```
 
+Omit `-Output` to make a new folder in your launch directory named after the config, such as `EL022HWRL`. Use `-Output` to choose a different new folder. Existing materials are preserved.
+
 `-Firmware` selects an external Full ZIP with matching App, Recovery, SoftDevice / MBR and GUI. An OTA ZIP or App.bin is insufficient. Tools do not contain or download firmware. Use `-Help` for parameters or `-DryRun` to validate without opening a probe. Select a probe with `-Snr SERIAL`, or a vendor installation with `-JLinkExe "C:\...\JLink.exe"`.
+
+The terminal separates device detection, confirmed external sector writes, independent readback and reset. Flashing prints the result file path. With a failure after detection starts, it prints the diagnostic directory. The BAT also prints the startup transcript path. Detailed Commander output stays in the native logs. Pass `-Verbose` to show it in the terminal.
+
+For scripts that parse stdout, pass `-Json -Yes` with complete inputs to either flash entry. Calls to `generate-hex.bat` with arguments and `-DryRun` still return JSON without a probe. Set `NO_COLOR` to disable terminal colors.
 
 ## Generated materials
 

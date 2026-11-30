@@ -80,6 +80,47 @@ function Assert-InkTagJLink788j {
     }
 }
 
+function Select-InkTagJLinkNumber {
+    param([string[]]$Serials)
+    if ($Serials.Count -eq 1) { return $Serials[0] }
+    for ($i=0; $i -lt $Serials.Count; $i++) { Write-Host ('{0}. J-Link {1}' -f ($i + 1), $Serials[$i]) }
+    $answer = Read-Host 'Select J-Link number (Enter cancels)'
+    if (!$answer) { throw [OperationCanceledException]::new('Cancelled before target access.') }
+    $number = 0
+    if (![int]::TryParse($answer, [ref]$number) -or $number -lt 1 -or $number -gt $Serials.Count) {
+        throw 'Select a listed J-Link number. No target accessed.'
+    }
+    return $Serials[$number - 1]
+}
+
+function Select-InkTagUsbJLink {
+    param([string]$JLinkExe, [switch]$WaitForDevice, [int]$TimeoutSeconds=0)
+    $commandFile = [IO.Path]::GetTempFileName()
+    try {
+        Set-Content -LiteralPath $commandFile -Encoding ASCII -Value @('ShowEmuList USB','exit')
+        $watch = [Diagnostics.Stopwatch]::StartNew()
+        while ($true) {
+            $output = & $JLinkExe -NoGui 1 -AutoConnect 0 -CommanderScript $commandFile 2>&1
+            if ($LASTEXITCODE -ne 0) { throw 'Could not list USB J-Link probes. No target accessed.' }
+            $serials = @([regex]::Matches(($output -join [Environment]::NewLine),
+                '(?im)^\s*J-Link\[\d+\]:\s*Connection:\s*USB,\s*Serial number:\s*([0-9]{4,16})(?=\s|,|$)') |
+                ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+            if ($serials.Count) { return Select-InkTagJLinkNumber -Serials $serials }
+            if (!$WaitForDevice -or ($TimeoutSeconds -gt 0 -and $watch.Elapsed.TotalSeconds -ge $TimeoutSeconds)) {
+                throw 'No USB J-Link detected. No target accessed.'
+            }
+            if (![Console]::IsInputRedirected -and [Console]::KeyAvailable -and
+                [Console]::ReadKey($true).Key -in @([ConsoleKey]::Escape,[ConsoleKey]::Q)) {
+                throw [OperationCanceledException]::new('Cancelled before target access.')
+            }
+            Write-Host 'Waiting for USB J-Link (Esc/Q cancels).'
+            Start-Sleep -Seconds 1
+        }
+    } finally {
+        Remove-Item -LiteralPath $commandFile -ErrorAction SilentlyContinue
+    }
+}
+
 function Get-InkTagJLinkDeviceRoot {
     $isLinuxValue = Get-Variable -Name IsLinux -ErrorAction SilentlyContinue
     $isMacValue = Get-Variable -Name IsMacOS -ErrorAction SilentlyContinue

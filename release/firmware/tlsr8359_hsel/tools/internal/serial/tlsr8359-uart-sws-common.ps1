@@ -1,4 +1,4 @@
-function Get-Tlsr8359RepoRoot {
+﻿function Get-Tlsr8359RepoRoot {
     return (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..\..\..")).Path
 }
 
@@ -201,6 +201,26 @@ function Get-TlsrSerialPortNames {
     return @($ports | Sort-Object -Unique | Sort-Object {
         if ($_ -match '^COM([0-9]+)$') { [int]$Matches[1] } else { [int]::MaxValue }
     }, { $_ })
+}
+
+function Select-TlsrSerialPort {
+    while ($true) {
+        $ports = @(Get-TlsrSerialPortNames)
+        for ($i=0; $i -lt $ports.Count; $i++) {
+            Write-Host ('{0}. {1}' -f ($i + 1), $ports[$i])
+        }
+        if (!$ports.Count) {
+            Write-Host (Get-InkTagFlashText 'No serial ports found. Connect the CH340 and rescan.' '未发现串口，请接入 CH340 后重新扫描。')
+        }
+        $choice = (Read-Host (Get-InkTagFlashText 'Select a COM port by number (R to rescan, Enter cancels)' '输入串口序号（R 重搜，回车取消）')).Trim()
+        if (!$choice) { throw (Get-InkTagFlashText 'Cancelled; no device accessed.' '已取消，未访问设备。') }
+        if ($choice -eq 'r') { continue }
+        $number = 0
+        if ([int]::TryParse($choice, [ref]$number) -and $number -ge 1 -and $number -le $ports.Count) {
+            return $ports[$number - 1]
+        }
+        Write-Host (Get-InkTagFlashText 'Select one of the listed port numbers.' '请输入列表中的序号。')
+    }
 }
 
 function Resolve-TlsrSerialPort {

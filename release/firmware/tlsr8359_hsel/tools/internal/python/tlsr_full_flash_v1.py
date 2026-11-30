@@ -104,7 +104,8 @@ def prepare(base: Path, config: Path, factory_file: Path,
     activation, retention = authority(settings, bytes.fromhex(uid_hex), source,allow_missing_uid=missing_uid,
         application=template[review['application_start']:review['application_start']+review['application_bytes']],application_profile=review['application_profile'])
     seeds,links=defaults(bytes.fromhex(identity['legacy_hex']) if identity['legacy_hex'] else None,bytes.fromhex(review['screen_wire_hex']),
-        bytes.fromhex(review['pin_wire_hex']),bytes.fromhex(review['aux_wire_hex']),review['board_id'])
+        bytes.fromhex(review['pin_wire_hex']),bytes.fromhex(review['aux_wire_hex']),review['board_id'],
+        review.get('protected_port_c'))
     state=initialize_full_state(seeds,review['compatibility_epoch'],confirmed=destructive_confirmed,
                                 activation=activation)
     # Only exact Nebular420's independently qualified upper extent, with its

@@ -3,10 +3,10 @@ param(
     [ValidateSet('generate','flash','preserve')][string]$Action,
     [ValidateSet('gr5331','gr551x')][string]$Port,
     [string]$Firmware='', [string]$Config='', [string]$Output='',
-    [string]$Materials='', [string]$Evidence='',
+    [string]$Materials='', [string]$Bin='', [string]$Evidence='',
     [string]$ConsoleExe='', [string]$JLinkExe='', [string]$Snr='',
-    [switch]$Yes, [switch]$Help, [switch]$DryRun, [switch]$RetryDetect=$true,
-    [switch]$InteractiveMenu, [ValidateSet('en','zh')][string]$Language='en',
+    [switch]$Yes, [switch]$Help, [switch]$DryRun, [switch]$Json, [switch]$RetryDetect=$true,
+    [switch]$InteractiveMenu, [ValidateSet('en','zh')][string]$Language=$(if($env:INKTAG_GR_FLASH_LANGUAGE -ceq 'zh'){'zh'}else{'en'}),
     [string]$ToolDirectory=''
 )
 $ErrorActionPreference='Stop'
@@ -15,20 +15,22 @@ if($Help) {
 GR clean initialization / preservation (Windows PowerShell 5.1, no Python).
 Recommended normal programming: flash.bat (preserve usable original data first).
 generate-bin.bat -Firmware FULL.zip -Config BOARD.toml -Output NEW_DIRECTORY
-flash-bin.bat -Materials DIRECTORY -ConsoleExe GR5xxx_console.exe [-Snr SERIAL] [-Yes]
-flash.bat -Firmware FULL.zip -Config BOARD.toml -ConsoleExe GR5xxx_console.exe [-Snr SERIAL] [-Yes]
-Optional: -JLinkExe PATH, -Evidence NEW_DIRECTORY, -DryRun. Paths may contain spaces.
+flash-bin.bat [-Bin FILE | -Materials DIRECTORY] [-ConsoleExe PATH] [-Snr SERIAL] [-Yes]
+flash.bat -Firmware FULL.zip -Config BOARD.toml [-ConsoleExe PATH] [-Snr SERIAL] [-Yes]
+Optional: -JLinkExe PATH, -Evidence NEW_DIRECTORY, -DryRun, -Json. Paths may contain spaces.
 Double-click flash.bat for the English guide or flash-zh.bat for Chinese.
+Use flash-bin.bat or flash-bin-zh.bat to pick or enter a complete MCU BIN.
 The guide uses a single verified local Full ZIP automatically, then asks for
 the board. It lists multiple candidates and opens a file picker if none qualify.
-Full flashing requires FLASH confirmation before device access, unless -Yes
-was supplied. Connect the device when prompted. Esc cancels waiting.
+Flashing requires typing y before device access, unless -Yes
+was supplied. Press RESET or power-cycle when capture starts. Esc cancels waiting.
 Supplied arguments skip their prompts; Enter cancels a prompt.
 Multiple probes require an explicit choice. GUI is already inside mcu.bin.
 generate-bin and flash-bin prompt only for their own required inputs.
 Firmware is always an explicit external Full
 package, never an App-only BIN. Probe/write dependencies are the existing
 Goodix GProgrammer installation (native loaders/DLLs) and J-Link 7.88j.
+The guide looks for GProgrammer automatically. Use -ConsoleExe to override.
 Preserve keeps usable address, readable native overrides and verified same-unit
 Pro; absent/unreadable optional records initialize defaults/unactivated.
 MCU user data is cleared. OTP/eFuse/security spaces and external SPI image
@@ -40,15 +42,17 @@ entry has host fake-device coverage; it does not claim new physical Full tests.
 }
 try {
     . (Join-Path $PSScriptRoot 'goodix-clean-programmer.ps1')
-    if($RetryDetect -or $InteractiveMenu -or ($Action -ceq 'preserve' -and !$Yes -and !$DryRun)) {
-        . (Join-Path $PSScriptRoot 'goodix-clean-guide.ps1')
+    . (Join-Path $PSScriptRoot 'goodix-clean-guide.ps1')
+    if($InteractiveMenu -or $Language -ceq 'zh') {
+        [Console]::InputEncoding = [Text.Encoding]::UTF8
+        [Console]::OutputEncoding = [Text.Encoding]::UTF8
     }
     if($InteractiveMenu) {
         Assert-Gr ($Action -ceq 'preserve' -and !$Yes -and !$DryRun -and $ToolDirectory) 'Invalid interactive flash entry'
-        [Console]::InputEncoding = [Text.Encoding]::UTF8
-        [Console]::OutputEncoding = [Text.Encoding]::UTF8
         $ToolDirectory = [IO.Path]::GetFullPath($ToolDirectory)
-        foreach($line in @('intro','wiring','procedure','cancel')) { Write-Host $script:GrGuideText[$line] }
+        Write-GrStage $script:GrGuideText.intro
+        foreach($line in @('wiring','procedure','cancel')) { Write-Host $script:GrGuideText[$line] }
+        Write-GrStage $script:GrGuideText.chooseFull
     }
     function Read-GrPath {
         param([string]$Prompt)
@@ -82,7 +86,7 @@ try {
         for($i=0;$i -lt $presets.Count;$i++) {
             $board=Read-GrConfig $presets[$i].FullName
             Assert-Gr (($Port -ceq 'gr5331') -eq ($board.chip -ceq 'GR5331')) 'Bundled preset is for another MCU'
-            Write-Host ('{0}. {1} / {2} ({3})' -f ($i+1),$presets[$i].BaseName,$board.facts.board_marking,$board.chip)
+            Write-InkTagTerminalMessage ('  {0}. {1} ({2})' -f ($i+1),$presets[$i].BaseName,$board.chip) -Bare
         }
         $prompt=if($InteractiveMenu){$script:GrGuideText.board}else{'Step 1: select exact board number (Enter cancels)'}
         $invalid=if($InteractiveMenu){$script:GrGuideText.boardInvalid}else{'Invalid board number'}
@@ -92,9 +96,34 @@ try {
         return $presets[$number-1].FullName
     }
     Assert-Gr ($Action -cin @('generate','flash','preserve') -and $Port -cin @('gr5331','gr551x')) 'Use the board generate-bin/flash-bin/flash BAT entry'
+    Assert-Gr ($Action -ceq 'flash' -or (!$Bin -and !$Materials)) 'Use -Bin or -Materials with flash-bin.bat'
     if($Action -ceq 'flash') {
-        if(!$Materials){$Materials=Read-GrPath 'Initialization materials directory'}
-        $materialReview=Read-GrCleanMaterials $Materials $Port;$package=$materialReview.firmware;$selected=$materialReview.config
+        Assert-Gr (!$Bin -or !$Materials) 'Specify -Bin or -Materials, not both'
+        if(!$Bin -and !$Materials) {
+            Write-GrStage $script:GrGuideText.binIntro
+            Write-Host $script:GrGuideText.binExplanation
+            Write-InkTagTerminalMessage ('  1. '+$script:GrGuideText.binPicker) -Bare
+            Write-InkTagTerminalMessage ('  2. '+$script:GrGuideText.binPath) -Bare
+            $answer=(Read-GrText $script:GrGuideText.binChoice).Trim()
+            switch($answer) {
+                '1' { $Bin=Show-GrFileDialog $script:GrGuideText.binPicker 'MCU BIN (*.bin)|*.bin' }
+                '2' { $Bin=(Read-GrText $script:GrGuideText.binFile).Trim().Trim('"') }
+                '' { }
+                default { throw $script:GrGuideText.binInvalid }
+            }
+            if(!$Bin) {
+                Write-GrStage $script:GrGuideText.binCancelled WARNING
+                exit 1
+            }
+        }
+        $binName=''
+        if($Bin) {
+            $resolvedBin=[IO.Path]::GetFullPath($Bin)
+            Assert-Gr ([IO.Path]::GetExtension($resolvedBin) -ieq '.bin' -and (Test-Path -LiteralPath $resolvedBin -PathType Leaf)) $script:GrGuideText.binMissing
+            $Materials=[IO.Path]::GetDirectoryName($resolvedBin)
+            $binName=[IO.Path]::GetFileName($resolvedBin)
+        }
+        $materialReview=Read-GrCleanMaterials $Materials $Port $binName;$package=$materialReview.firmware;$selected=$materialReview.config
         $sourceFirmware=$materialReview.firmwarePath
     } else {
         if($InteractiveMenu -and !$Firmware){$Firmware=Select-GrFirmware $ToolDirectory $Port}
@@ -105,8 +134,13 @@ try {
         Assert-Gr (($Port -ceq 'gr5331') -eq ($selected.chip -ceq 'GR5331')) 'Wrong board tool directory'
         if($Action -ceq 'generate') {
             if(!$Output){$Output=Read-GrPath 'New output directory'}
+            if(!$Json){Write-GrStage $script:GrGuideText.generateStage}
             $result=New-GrCleanMaterials $Firmware $Config $Output $Port
-            $result|ConvertTo-Json -Depth 20;exit 0
+            if($Json){$result|ConvertTo-Json -Depth 20}
+            else {
+                Write-InkTagTerminalMessage ($script:GrGuideText.generated -f (Join-Path ([IO.Path]::GetFullPath($Output)) 'mcu.bin')) -Level SUCCESS
+            }
+            exit 0
         }
         $package=Read-GrFirmware $Firmware $selected.chip
         $sourceFirmware=$Firmware
@@ -117,21 +151,27 @@ try {
         @{dryRun=$true;firmware=[IO.Path]::GetFullPath($sourceFirmware);chip=$selected.chip;family=$package.family;hardwareAccessed=$false}|ConvertTo-Json
         exit 0
     }
-    if($Action -ceq 'preserve' -and !$Yes) {
-        Write-Host ($script:GrGuideText.selection -f $selected.facts.board_marking,$selected.chip,[IO.Path]::GetFullPath($sourceFirmware))
-        Write-Host $script:GrGuideText.fullImpact
-        Assert-Gr ((Read-GrText $script:GrGuideText.confirmation) -ceq 'FLASH') $script:GrGuideText.fullCancelled
-    } elseif($Action -ceq 'flash' -and !$Yes) {
-        Assert-Gr ((Read-GrText 'This initializes MCU user data. Type FLASH to continue') -ceq 'FLASH') 'Cancelled before device access'
-    }
-    if(!$ConsoleExe){
-        $ConsoleExe=Join-Path $script:GrCleanRoot '.tools/gprogrammer/_._/GR5xxx_console.exe'
-        if(!(Test-Path -LiteralPath $ConsoleExe) -and !$Yes){
-            $prompt=if($InteractiveMenu){$script:GrGuideText.console}else{'Installed GR5xxx_console.exe path (keep its native loader/DLL directory)'}
-            $ConsoleExe=Read-GrPath $prompt
+    if(!$Yes) {
+        Write-GrStage $script:GrGuideText.confirmStage WARNING
+        if($Action -ceq 'preserve') {
+            Write-Host ($script:GrGuideText.selection -f $selected.facts.board_marking,$selected.chip,[IO.Path]::GetFullPath($sourceFirmware))
+            Write-InkTagTerminalMessage $script:GrGuideText.fullImpact -Level WARNING -Bare
+        } else {
+            Write-Host ($script:GrGuideText.binSelection -f $selected.facts.board_marking,$selected.chip,$materialReview.imagePath)
+            Write-InkTagTerminalMessage $script:GrGuideText.binImpact -Level WARNING -Bare
+        }
+        if((Read-GrText $script:GrGuideText.confirmation).Trim() -ine 'y') {
+            Write-GrStage $script:GrGuideText.fullCancelled WARNING
+            exit 1
         }
     }
-    Assert-Gr (Test-Path -LiteralPath $ConsoleExe -PathType Leaf) 'Install native GProgrammer and pass -ConsoleExe; no automatic download'
+    if(!$ConsoleExe){
+        $ConsoleExe=Find-GrConsoleExe
+        if(!$ConsoleExe -and !$Yes){
+            $ConsoleExe=Read-GrPath $script:GrGuideText.console
+        }
+    }
+    Assert-Gr ($ConsoleExe -and (Test-Path -LiteralPath $ConsoleExe -PathType Leaf)) 'Install GProgrammer or pass -ConsoleExe with its installed path'
     . (Join-Path $script:GrCleanRoot 'tools/jlink-tools.ps1')
     $JLinkExe=Resolve-InkTagJLinkTool -ToolName 'JLink.exe' -ExplicitPath $JLinkExe -RepoRoot $script:GrCleanRoot
     Assert-Gr (!$Snr -or $Snr -cmatch '^\d+$') 'Invalid exact J-Link serial'
@@ -141,10 +181,19 @@ try {
     $options=@{console=[IO.Path]::GetFullPath($ConsoleExe);jlink=$JLinkExe;snr=$Snr;evidence=[IO.Path]::GetFullPath($Evidence);powershell=(Join-Path $PSHOME 'powershell.exe');counter=0;yes=[bool]$Yes;firmwarePath=[IO.Path]::GetFullPath($sourceFirmware);guide=$script:GrGuideText;retryDetect=[bool]$RetryDetect}
     if(!(Test-Path -LiteralPath $options.powershell)){$options.powershell=(Join-Path $PSHOME 'pwsh.exe')}
     $result=Invoke-GrCleanFlash $options $package $selected -Preserve:($Action -ceq 'preserve')
-    $result|ConvertTo-Json -Depth 25
+    if($Json){$result|ConvertTo-Json -Depth 25}
+    else { Write-InkTagTerminalMessage ($script:GrGuideText.receipt -f (Join-Path $options.evidence 'result.json')) -Bare }
     exit 0
 } catch {
-    if($InteractiveMenu -and $script:GrGuideText){[Console]::Error.WriteLine($script:GrGuideText.errorPrefix)}
-    [Console]::Error.WriteLine($_.Exception.Message)
+    $message=$_.Exception.Message
+    if($script:GrGuideText -and $message -ceq $script:GrGuideText.waitCancelled) {
+        Write-GrStage $message WARNING
+    } else {
+        if(!$DryRun -and $script:GrGuideText){
+            Write-GrStage $script:GrGuideText.errorPrefix ERROR
+            if(Test-InkTagInteractiveTerminal){Write-InkTagTerminalMessage $message -Level ERROR}
+        }
+        [Console]::Error.WriteLine($message)
+    }
     exit 1
 }

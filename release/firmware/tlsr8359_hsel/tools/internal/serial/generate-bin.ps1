@@ -4,7 +4,7 @@ param(
     [Parameter(HelpMessage='Required board TOML/YAML/JSON preset.')][string]$Config = '',
     [Parameter(HelpMessage='Optional unique MAC. Omitting it requires the actual App/Recovery pair to support automatic persistent addresses.')][string]$Mac = '',
     [Parameter(HelpMessage='Explicit MAC type: Public or StaticRandom. Generic bins always initialize StaticRandom.')][ValidateSet('Public', 'StaticRandom')][string]$AddressType = 'Public',
-    [Parameter(HelpMessage='Required new .bin path. Creates a512-KiB initialization image and companion .json; upper Flash is outside the image. Refuses overwrite.')][string]$Output = '',
+    [Parameter(HelpMessage='Optional new .bin path. Defaults to <config>.bin and its companion .json in the current directory. Refuses overwrite.')][string]$Output = '',
     [Parameter(HelpMessage='Python executable with the tools setup dependencies installed.')][string]$Python = 'python',
     [Parameter(HelpMessage='Validate and print the offline image report without creating output files.')][switch]$DryRun,
     [Parameter(HelpMessage='Require explicit inputs; never open dialogs or prompt for missing values.')][switch]$NonInteractive,
@@ -30,11 +30,9 @@ try {
         if ([string]::IsNullOrWhiteSpace($Firmware)) {
             $Firmware = Select-InkTagToolFile -Title 'Select InkTag complete firmware ZIP' -Filter 'InkTag complete firmware (*.zip)|*.zip' -Directory $PSScriptRoot
         }
-        if ([string]::IsNullOrWhiteSpace($Output)) {
-            $Output = Select-InkTagToolFile -Title 'Save new initialization BIN' -Filter 'Initialization BIN (*.bin)|*.bin' -Directory $PSScriptRoot -Save
-        }
     }
-    if (!$Firmware -or !$Config -or !$Output) { throw '-Firmware, -Config and -Output are required. No device accessed.' }
+    if (!$Firmware -or !$Config) { throw '-Firmware and -Config are required. No device accessed.' }
+    if (!$Output) { $Output = Join-Path $PWD.Path ([IO.Path]::GetFileNameWithoutExtension($Config) + '.bin') }
     $pythonCommand = Get-Command -Name $Python -CommandType Application -ErrorAction Stop | Select-Object -First 1
     $canonicalType = if ($AddressType -eq 'Public') { 'Public' } else { 'StaticRandom' }
     $options = @('--firmware', $Firmware, '--config', $Config, '--address-type', $canonicalType, '--output', $Output)

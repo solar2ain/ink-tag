@@ -31,12 +31,27 @@ describe('board routing uses connection readback and section saves', () => {
       useDeviceStore.setState({ reportedPinConfig: applied }); return applied
     })
     useDeviceStore.getState().resetDevice()
-    useDeviceStore.setState({ connection: 'connected', deviceId: 'fixture-A', boardId: 'tlsr8359_hsel', reportedPinConfig: report(),
+    useDeviceStore.setState({ connection: 'connected', deviceId: 'fixture-A', boardId: 'gr551x_zkel', reportedPinConfig: report(),
       settingsCapabilities: { ...emptyDeviceSettingsCapabilities, runtimePinConfig: true } })
     host = document.createElement('div'); document.body.append(host); root = createRoot(host)
   })
   afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals() })
   const mount = async () => act(async () => root.render(<RuntimePinSettings />))
+
+  it('labels TLSR pins by bank and stores the corresponding numeric GPIOs', async () => {
+    useDeviceStore.setState({ boardId: 'tlsr8359_hsel' })
+    await mount()
+    const roles = ['MOSI', 'SCLK', 'CS']
+    for (const [index, role] of roles.entries()) {
+      const field = host.querySelector<HTMLSelectElement>(`[aria-label="屏幕引脚 ${role}"]`)!
+      const value = 20 + index
+      expect(field.querySelector(`[value="${value}"]`)?.textContent).toBe(`PC${4 + index} (${value})`)
+      expect(field.querySelector('[value="8"]')?.textContent).toBe('PB0 (8)')
+      await act(async () => { field.value = String(value); field.dispatchEvent(new Event('change', { bubbles: true })) })
+    }
+    await click('保存屏幕引脚'); await confirm()
+    expect(client.setRuntimePinConfig).toHaveBeenCalledExactlyOnceWith({ ...pins(), pins: { ...pins().pins, mosi: 20, clock: 21, cs: 22 } })
+  })
 
   it('uses auto-read state, with no tab-entry request or dedicated read button', async () => {
     await mount()

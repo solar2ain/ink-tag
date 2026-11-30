@@ -1,8 +1,8 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [Parameter(HelpMessage='Complete512-KiB or qualified1-MiB bin from generate-bin.ps1. Written unchanged at address0. Signed Pro needs only BIN; unsigned Base also requires the matching same-name JSON beside it.')][Alias('Firmware','File')][string]$Bin = '',
     [Parameter(HelpMessage='Required exact CH340 serial port, e.g. COM13.')][string]$Port = '',
-    [Parameter(HelpMessage='Opt in to complete post-write readback on the same halted connection. Default writes only.')][switch]$Verify,
+    [Parameter(HelpMessage='Always verify complete readback on the same halted connection. Otherwise interactive runs ask after writing; -NonInteractive defaults to write only.')][switch]$Verify,
     [Parameter(HelpMessage='Confirm replacing identity/calibration, Pro, credentials and data inside the complete bin extent without prompting.')][switch]$Yes,
     [Parameter(HelpMessage='UART/SWS baud; 0 uses the selected board registered write baud. Explicit overrides still require a representable hardware divider.')][ValidateSet(0,460800,576000,921600)][int]$Baud = 0,
     [Parameter(HelpMessage='Repair mode: capture at921600, use maintained exact-UID/JEDEC checks to prepare a halted24MHz/460800 programming link. Reads no old Flash array; firmware still starts at its normal clock.')][switch]$PrepareClock24,
@@ -37,11 +37,32 @@ try {
     . (Join-Path $PSScriptRoot 'file-selection.ps1')
     if (!$DryRun -and !$NonInteractive) {
         if ([string]::IsNullOrWhiteSpace($Bin)) {
-            $Bin = Select-InkTagToolFile -Title 'Select generated initialization BIN' -Filter 'Initialization BIN (*.bin)|*.bin' -Directory $PSScriptRoot
+            Write-InkTagTerminalStage (Get-InkTagFlashText 'TLSR BIN FLASHING GUIDE' 'TLSR BIN 烧录说明')
+            Write-Host (Get-InkTagFlashText 'Use the BIN for your exact board and screen. Connect the CH340 to the tag via SWS and common ground.' '请使用与主板和屏幕匹配的 BIN，并连接 CH340 的 SWS 和地线。')
+            Write-Host (Get-InkTagFlashText 'Direct BIN flashing replaces data in the main Flash range. To preserve device data, use flash.bat.' '直接刷 BIN 会覆盖主 Flash 写入范围内的数据。需要保留设备资料时，请用 flash.bat。')
+            Write-Host ''
+            Write-Host (Get-InkTagFlashText '1. Choose a BIN file' '1. 选择 BIN 文件')
+            Write-Host (Get-InkTagFlashText '2. Enter the BIN path' '2. 输入 BIN 路径')
+            switch (([string](Read-Host (Get-InkTagFlashText 'Select 1 or 2' '请输入 1 或 2'))).Trim()) {
+                '1' {
+                    $binDirectory = Join-Path $repoRoot 'flash-images'
+                    if (!(Test-Path -LiteralPath $binDirectory -PathType Container)) { $binDirectory = $PSScriptRoot }
+                    $Bin = Select-InkTagToolFile -Title (Get-InkTagFlashText 'Select generated initialization BIN' '选择初始化 BIN 文件') -Filter 'Initialization BIN (*.bin)|*.bin' -Directory $binDirectory
+                }
+                '2' {
+                    $Bin = ([string](Read-Host (Get-InkTagFlashText 'BIN path' 'BIN 文件路径'))).Trim().Trim('"')
+                    if (!$Bin) { throw (Get-InkTagFlashText 'Cancelled; no device accessed.' '已取消，未访问设备。') }
+                    if (!(Test-Path -LiteralPath $Bin -PathType Leaf)) {
+                        throw (Get-InkTagFlashText 'BIN file not found; no device accessed.' '找不到 BIN 文件，未访问设备。')
+                    }
+                }
+                '' { throw (Get-InkTagFlashText 'Cancelled; no device accessed.' '已取消，未访问设备。') }
+                default { throw (Get-InkTagFlashText 'Select 1 or 2; no device accessed.' '请选择 1 或 2，未访问设备。') }
+            }
         }
         if ([string]::IsNullOrWhiteSpace($Port) -or $Port -eq 'auto') {
-            $Port = (Read-Host 'Exact CH340 port, for example COM13 (empty cancels)').Trim()
-            if (!$Port) { throw 'Cancelled; no device accessed.' }
+            Write-InkTagTerminalStage (Get-InkTagFlashText 'SELECT SERIAL PORT' '选择串口')
+            $Port = Select-TlsrSerialPort
         }
     }
     if (!$Bin) { throw '-Bin <generated.bin> is required; no device accessed.' }
@@ -50,23 +71,37 @@ try {
     $reviewJson=& $pythonExe (Join-Path $repoRoot 'tools/internal/python/tlsr_bin_flash.py') --bin $Bin
     if ($LASTEXITCODE -ne 0) { throw 'Bin validation failed; no device accessed.' }
     $review=($reviewJson -join "`n") | ConvertFrom-Json
-    if (!$Baud) { $Baud=[int]$review.flash_contract.uartSws.writeBaud }
+    $autoNebularLink=$review.board -eq 'hs_nebular420' -and !$PSBoundParameters['Baud'] -and
+        !$PSBoundParameters.ContainsKey('PrepareClock24')
+    if ($autoNebularLink) { $Baud=576000 }
+    elseif (!$Baud) { $Baud=[int]$review.flash_contract.uartSws.writeBaud }
+    if (!$PSBoundParameters.ContainsKey('ActivationMs')) { $ActivationMs=[int]$review.flash_contract.uartSws.activationMs }
+    if (!$PSBoundParameters.ContainsKey('PrepareClock24') -and $review.board -eq 'hs_nebular420' -and $Baud -eq 460800) {
+        $PrepareClock24 = $true
+    }
     if ($PrepareClock24 -and $Baud -ne 460800) { throw '-PrepareClock24 requires -Baud 460800; no device accessed.' }
     $review | Add-Member -MemberType NoteProperty -Name selected_uart_baud -Value $Baud
+    $review | Add-Member -MemberType NoteProperty -Name selected_activation_ms -Value $ActivationMs
+    $review | Add-Member -MemberType NoteProperty -Name prepare_clock24 -Value ([bool]$PrepareClock24)
     if ($DryRun) { $review | ConvertTo-Json -Depth 8; exit 0 }
     if (!$FlashJedec) { $FlashJedec=[string]$review.flash_contract.flashJedecId }
     if (!$FlashJedec) { throw 'No registered Flash model; supply the actual supported -FlashJedec. No device accessed.' }
     $source=(Resolve-Path -LiteralPath $Bin).Path
-    Write-InkTagTerminalStage 'DIRECT BIN WRITE'
+    Write-InkTagTerminalStage (Get-InkTagFlashText 'DIRECT BIN WRITE' '直接刷入 BIN')
     $macHint=if ($review.automatic_mac) { 'automatic at first boot' } else { $review.mac }
     Write-InkTagTerminalMessage ('PCB: {0}; bin MAC: {1}; bytes: {2}; SHA256: {3}' -f $review.board_marking,$macHint,$review.image_bytes,$review.image_sha256)
     Write-InkTagTerminalMessage ('UART/SWS baud: {0}; automatic clock/divider validation remains mandatory.' -f $Baud)
-    Write-InkTagTerminalMessage ('Writes this bin unchanged to {0}. Replaces identity/calibration, Pro, passwords, settings, fonts and images inside that extent. No UID/Factory/Settings retention. Separate NFC EEPROM is untouched.' -f $review.write_range) -Level WARNING
-    if ($Verify) { Write-InkTagTerminalMessage 'Write once, then compare the entire bin extent before final reset.' }
+    $impact=Get-InkTagFlashText 'Writes this BIN unchanged to {0}. Replaces identity/calibration, Pro, passwords, settings, fonts and images inside that range. Separate NFC EEPROM is untouched.' '将 BIN 原样写入 {0}，覆盖该范围内的设备身份、校准、授权、密码、设置、字库和图片。独立 NFC EEPROM 不受影响。'
+    Write-InkTagTerminalMessage ($impact -f $review.write_range) -Level WARNING
+    $askReadback = !$NonInteractive -and !$PSBoundParameters.ContainsKey('Verify')
+    if ($askReadback) {
+        Write-InkTagTerminalMessage (Get-InkTagFlashText 'You can choose complete readback after writing.' '写入完成后可选择是否完整回读。')
+    } elseif ($Verify) { Write-InkTagTerminalMessage 'Write once, then compare the entire bin extent before final reset.' }
     else { Write-InkTagTerminalMessage 'Write only; no readback. Result will be WRITTEN-NOT-VERIFIED.' -Level WARNING }
     if (!$Yes) {
-        $answer=Read-Host -Prompt 'Continue? [y/N]'
-        if (!$answer -or $answer.Trim().ToLowerInvariant() -ne 'y') { throw 'Cancelled; no device accessed.' }
+        Write-Host ''
+        $answer=Read-Host -Prompt (Get-InkTagFlashText 'Continue? [y/N]' '确认继续？[y/N]')
+        if (!$answer -or $answer.Trim().ToLowerInvariant() -ne 'y') { throw (Get-InkTagFlashText 'Cancelled; no device accessed.' '已取消，未访问设备。') }
     }
     $resolvedPort=Resolve-TlsrSerialPort -RequestedPort $Port -RequireQualifiedCh340
     $backend=Resolve-Tlsr825xComFlasher -RequestedPath $ToolPath
@@ -78,11 +113,15 @@ try {
     $null=New-Item -ItemType Directory -Path $OutputDirectory
     $directory=(Resolve-Path -LiteralPath $OutputDirectory).Path
     $receipt=Join-Path $directory 'result.json'
+    Write-InkTagTerminalStage (Get-InkTagFlashText 'CONNECT AND VERIFY THE TAG' '连接并核对标签')
     $writeActivationMs=$ActivationMs
     if ($PrepareClock24) {
         $uidFile=Join-Path $directory 'programming-link.json'
-        Write-InkTagTerminalMessage 'Repair link: read-only UID/JEDEC checks, then qualified stopped-clock preparation. No Factory/Settings/App pre-read or Flash erase/program.'
-        $identifyOptions=@($backend,'--port',$resolvedPort,'--baud','921600','--activation-ms',"$ActivationMs",'--reset-pulse-ms',"$ResetPulseMs",'--clock-mhz','0','--samples','3','--uid-output',$uidFile,'--expected-jedec',$FlashJedec.ToUpperInvariant(),'--halted-program-clock24','--hold-cpu')
+        $allow32mLink=$review.board -eq 'hs_nebular420' -and !$PSBoundParameters['Baud']
+        Write-InkTagTerminalMessage 'Preparing a stopped UART/SWS link and checking UID/JEDEC. No Factory/Settings/App pre-read or Flash erase/program.'
+        $captureBaud=if ($allow32mLink) { '576000' } else { '921600' }
+        $identifyOptions=@($backend,'--port',$resolvedPort,'--baud',$captureBaud,'--activation-ms',"$ActivationMs",'--reset-pulse-ms',"$ResetPulseMs",'--clock-mhz','0','--samples','3','--uid-output',$uidFile,'--expected-jedec',$FlashJedec.ToUpperInvariant(),'--halted-program-clock24','--hold-cpu')
+        if ($allow32mLink) { $identifyOptions+='--allow-32m-program-link' }
         if ($RetryDetect) { $identifyOptions+=@('--retry-detect','--detect-timeout',"$DetectTimeoutSeconds") }
         $identifyPreference=$ErrorActionPreference
         try {
@@ -92,17 +131,26 @@ try {
         } finally { $ErrorActionPreference=$identifyPreference }
         if ($identifyExit -ne 0) { throw 'Programming link not confirmed; no Flash write or reset.' }
         $link=Get-Content -LiteralPath $uidFile -Raw | ConvertFrom-Json
+        $linkBaud=[int]$link.clockPreparation.uartBaud
+        $allowedLink=$linkBaud -eq 460800 -or ($allow32mLink -and $linkBaud -eq 576000 -and
+            $link.clockPreparation.mode -eq 'captured-576')
         if ($link.schema -ne 'inktag-tlsr-live-flash-uid-v1' -or !$link.cpuHeld -or
-            $link.jedec -ne $FlashJedec.ToUpperInvariant() -or $link.flashWrites -ne 0 -or
-            !$link.clockPreparation.cpuHalted -or $link.clockPreparation.uartBaud -ne 460800 -or
+            $link.port -ne $resolvedPort -or $link.jedec -ne $FlashJedec.ToUpperInvariant() -or
+            $link.flashWrites -ne 0 -or !$link.clockPreparation.cpuHalted -or !$allowedLink -or
+            $link.uidHex -notmatch '^[0-9A-F]{32}$' -or
             @($link.samples).Count -ne 3 -or @($link.samples | Where-Object { $_ -ne $link.uidHex }).Count -ne 0) {
             throw 'Programming-link receipt incomplete; no Flash write.'
         }
+        $Baud=$linkBaud
+        Write-InkTagTerminalMessage ("Prepared UART/SWS rate: $Baud baud. Rechecking the same unit before Flash unlock.")
         $writeActivationMs=0 # Preserve held CPU/link; do not reset between preparation and write.
     }
     $options=@($backend,'-p',$resolvedPort,'-b',"$Baud",'-t',"$writeActivationMs",'--inktag-reset-pulse-ms',"$ResetPulseMs",'--inktag-flash-jedec',$FlashJedec.ToUpperInvariant(),'--inktag-bin-receipt',$receipt,'--inktag-bin-sha256',$review.image_sha256)
+    if ($PrepareClock24) { $options+=@('--inktag-bin-link-receipt',$uidFile) }
+    if ($autoNebularLink) { $options+='--inktag-nebular-bin-link' }
     if ($review.application_profile -eq 'base') { $options+=@('--inktag-bin-context-sha256',$review.companion_sha256) }
-    if ($Verify) { $options+=@('--inktag-post-write-verify-file',(Join-Path $directory 'readback.bin')) }
+    if ($Verify -or $askReadback) { $options+=@('--inktag-post-write-verify-file',(Join-Path $directory 'readback.bin')) }
+    if ($askReadback) { $options+='--inktag-ask-post-write-readback' }
     if ($RetryDetect -and !$PrepareClock24) { $options+=@('--inktag-retry-detect','--inktag-detect-timeout',"$DetectTimeoutSeconds") }
     $options+=@('-r','wf','0',$source)
     $nativePreference=$ErrorActionPreference
@@ -113,11 +161,16 @@ try {
     } finally { $ErrorActionPreference=$nativePreference }
     if ($transportExit -ne 0) { throw 'Bin write failed/unknown; no automatic write retry. Retain this evidence directory.' }
     $result=Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
-    $expected=if ($Verify) { 'BIN-READBACK-MATCHED' } else { 'BIN-WRITTEN-NOT-VERIFIED' }
+    if ($result.readbackRequested -isnot [bool] -or (!$askReadback -and $result.readbackRequested -ne [bool]$Verify)) { throw 'Readback policy in the transport receipt differs from the requested policy.' }
+    $expected=if ($result.readbackRequested) { 'BIN-READBACK-MATCHED' } else { 'BIN-WRITTEN-NOT-VERIFIED' }
     if ($result.status -ne $expected -or $result.imageSha256 -ne $review.image_sha256 -or $result.writtenBytes -ne $review.image_bytes -or !$result.wholeChipResetRequested) { throw 'Incomplete/mismatched bin receipt; installation unconfirmed.' }
-    if ($Verify -and $result.readbackSha256 -ne $review.image_sha256) { throw 'Readback mismatch; installation unconfirmed.' }
-    Write-InkTagTerminalMessage ($result.status+'; evidence: '+$receipt)
+    if ($result.readbackRequested -and $result.readbackSha256 -ne $review.image_sha256) { throw 'Readback mismatch; installation unconfirmed.' }
+    Write-Host ''
+    $resultLevel=if ($result.readbackRequested) { 'SUCCESS' } else { 'WARNING' }
+    Write-InkTagTerminalMessage ($result.status+'; evidence: '+$receipt) -Level $resultLevel
 } catch {
-    Write-InkTagTerminalMessage $_.Exception.Message -Level ERROR
+    $message=$_.Exception.Message
+    $level=if ($message -in @('Cancelled; no device accessed.','已取消，未访问设备。')) { 'WARNING' } else { 'ERROR' }
+    Write-InkTagTerminalMessage $message -Level $level
     exit 1
 } finally { Restore-InkTagTerminalColour $terminalColour }

@@ -2,6 +2,9 @@
 # TLSR-style stages, live progress and scoped English terminal messages.
 # Keep OM vendor-log parsing separate from the TLSR SWS parser.
 $script:InkTagTerminalProgressActive = $false
+if ($null -eq (Get-Variable InkTagTerminalQuiet -Scope Script -ErrorAction SilentlyContinue)) {
+    $script:InkTagTerminalQuiet = $false
+}
 function Get-InkTagTerminalColour {
     $state = @{ UICulture = [Threading.Thread]::CurrentThread.CurrentUICulture }
     try { $state.Foreground = [Console]::ForegroundColor; $state.Background = [Console]::BackgroundColor } catch {}
@@ -25,11 +28,12 @@ function Restore-InkTagTerminalColour {
     if ($State.ContainsKey('UICulture')) { [Threading.Thread]::CurrentThread.CurrentUICulture = $State.UICulture }
 }
 function Test-InkTagInteractiveTerminal {
-    try { return ($Host.Name -eq 'ConsoleHost' -and ![Console]::IsOutputRedirected -and ![Console]::IsErrorRedirected) } catch { return $false }
+    # The launcher redirects stderr to the run log. Display uses stdout.
+    try { return ($Host.Name -eq 'ConsoleHost' -and ![Console]::IsOutputRedirected) } catch { return $false }
 }
 function Write-InkTagTerminalMessage {
     param([string]$Message, [ValidateSet('INFO','DEBUG','WARNING','ERROR','SUCCESS')][string]$Level = 'INFO')
-    if ($Level -eq 'DEBUG' -and $VerbosePreference -ne 'Continue') { return }
+    if ($script:InkTagTerminalQuiet -or ($Level -eq 'DEBUG' -and $VerbosePreference -ne 'Continue')) { return }
     Complete-InkTagTerminalProgress
     $prefix = '[{0}] [{1}]' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:sszzz'), $Level
     $colour = switch ($Level) { 'ERROR' { 'Red' }; 'SUCCESS' { 'Green' }; 'WARNING' { 'Yellow' }; 'DEBUG' { 'DarkGray' }; default { 'Cyan' } }
@@ -61,6 +65,7 @@ function Get-InkTagTerminalColumns {
 }
 function Write-InkTagTerminalProgress {
     param([string]$Message, [string[]]$CompactMessages = @())
+    if ($script:InkTagTerminalQuiet) { return }
     $plain = [regex]::Replace($Message, '[\x00-\x1F\x7F]', ' ')
     $columns = if (Test-InkTagInteractiveTerminal) { Get-InkTagTerminalColumns } else { 0 }
     if ($columns -lt 40) { Write-InkTagTerminalMessage $plain; return }
@@ -80,8 +85,11 @@ function Write-InkTagTerminalProgress {
     } finally { Restore-InkTagTerminalColour $state }
 }
 function Write-InkTagTerminalStage {
-    param([string]$Name)
-    Write-InkTagTerminalMessage ("-------------------- {0} --------------------" -f $Name)
+    param([string]$Name, [string]$Level = 'INFO')
+    if ($script:InkTagTerminalQuiet) { return }
+    Complete-InkTagTerminalProgress
+    Write-Host ''
+    Write-InkTagTerminalMessage ("-------------------- {0} --------------------" -f $Name) -Level $Level
 }
 function Show-OmProbeMessage {
     param([string]$Message)
@@ -279,14 +287,10 @@ function Write-OmFullProgress {
         $bar=('#'*$filled)+('.'*(20-$filled))
         $detail="$action $percent%"
     }else{
-        $position=$seconds%34;if($position -gt 17){$position=34-$position}
-        $bar=('.'*$position)+'###'+('.'*(17-$position))
-        $detail='Preparing; percentage unavailable'
+        Write-InkTagTerminalProgress "$stage : waiting for programmer progress | elapsed ${seconds}s" -CompactMessages @("$short : working | ${seconds}s")
+        return
     }
-    Write-InkTagTerminalProgress "$stage : [$bar] $detail | elapsed ${seconds}s" -CompactMessages @(
-        "$short [$bar] $detail | ${seconds}s",
-        "$short [$bar] $(if($State.ContainsKey('percent')){$detail}else{'Preparing ?'}) | ${seconds}s"
-    )
+    Write-InkTagTerminalProgress "$stage : [$bar] $detail | elapsed ${seconds}s" -CompactMessages @("$short [$bar] $detail | ${seconds}s")
 }
 
 function Show-OmFullHeartbeat {
@@ -318,7 +322,9 @@ function Show-OmFullLine {
         Write-InkTagTerminalStage $State['stage']
     } elseif ($line -match '(?i)^(Comparing|Erasing|Programming|Verifying) flash\s*\[(\d{1,3})%\]') {
         $action = $Matches[1]; $percent = [int]$Matches[2]
-        if ($percent -gt 100) { return }
+        # A native phase can report 100 before failing. Only the main
+        # workflow can announce verified completion after independent readback.
+        if ($percent -ge 100) { return }
         $stage = if ($State.ContainsKey('stage')) { $State['stage'] } else { 'Complete Flash' }
         $key = "$stage/$action/$percent"
         if (!$State.ContainsKey('progress') -or $State['progress'] -ne $key) {

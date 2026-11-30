@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 
@@ -42,7 +43,8 @@ def generate(firmware: Path, config: Path, mac: str | None = None, address_type:
         if selected.get('automatic_addresses',False):image[INIT_MARKER]=0
     records, links = defaults(legacy, bytes.fromhex(selected['screen_wire_hex']),
                              bytes.fromhex(selected['pin_wire_hex']),
-                             bytes.fromhex(selected['aux_wire_hex']), selected['board_id'])
+                             bytes.fromhex(selected['aux_wire_hex']), selected['board_id'],
+                             selected.get('protected_port_c'))
     state = initialize_full_state(records, selected['compatibility_epoch'], confirmed=True)
     for offset, data, _ in state['writes']:
         image[offset:offset + len(data)] = data
@@ -114,7 +116,10 @@ def main() -> None:
         report.update(output=str(args.output.resolve()), dry_run=args.dry_run)
         if not args.dry_run:
             write_output(args.output, image, report)
-        print(json.dumps(report, indent=2, ensure_ascii=False))
+        if not args.dry_run and os.environ.get('INKTAG_GENERATE_INTERACTIVE') == '1':
+            print(f"BIN generated: {report['output']}")
+        else:
+            print(json.dumps(report, indent=2, ensure_ascii=False))
     except (ValueError, OSError, KeyError) as error:
         parser.error(str(error))
 

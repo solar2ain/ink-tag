@@ -1,6 +1,31 @@
 # GR orchestration over the existing native Goodix/J-Link backends.
 # No probe is touched when this module is imported or materials are generated.
 . (Join-Path $PSScriptRoot 'goodix-clean-format.ps1')
+function Find-GrConsoleExe {
+    $exe='GR5xxx_console.exe'
+    # The packaged runtime can be nested under a checkout with local tools.
+    for($folder=[IO.DirectoryInfo]$script:GrCleanRoot; $folder; $folder=$folder.Parent) {
+        $candidate=Join-Path $folder.FullName ".tools/gprogrammer/_._/$exe"
+        if(Test-Path -LiteralPath $candidate -PathType Leaf){return $candidate}
+    }
+    $uninstallKeys=@(
+        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\GProgrammer'
+        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\GProgrammer'
+        'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\GProgrammer'
+    )
+    foreach($entry in (Get-ItemProperty -LiteralPath $uninstallKeys -ErrorAction SilentlyContinue)) {
+        $directory=$entry.InstallLocation
+        # The Goodix installer can record only the uninstaller path.
+        if(!$directory -and $entry.UninstallString -match '^\s*"?([a-z]:\\[^"]*\\)uninstall\.exe(?:"|\s|$)') {
+            $directory=$Matches[1]
+        }
+        if($directory) {
+            $candidate=Join-Path $directory $exe
+            if(Test-Path -LiteralPath $candidate -PathType Leaf){return $candidate}
+        }
+    }
+    (Get-Command $exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+}
 function Read-GrText {
     param([string]$Prompt)
     if([Console]::IsInputRedirected){Write-Host ($Prompt+':');$value=[Console]::ReadLine();Assert-Gr ($null -ne $value) 'Input ended before required answer';return $value}
@@ -27,7 +52,7 @@ function New-GrCleanMaterials {
     return $prepared.report
 }
 function Read-GrCleanMaterials {
-    param([string]$Path,[string]$Port)
+    param([string]$Path,[string]$Port,[string]$BinName='')
     $folder=[IO.Path]::GetFullPath($Path);$m=Get-GrJson ([InkTag.GoodixBytes]::ReadFile((Join-Path $folder 'flash-map.json'),65536))
     Assert-Gr ($m.schema -ceq 'inktag-gr-clean-bin-v1' -and (!$m.files.gui -or $m.files.gui -ceq 'gui-font.bin') -and $m.files.config -cin @('board.toml','board.json') -and !$m.addressRetained -and !$m.proRetained -and $m.vendorRecordsRetained -eq 0) 'Not generic clean-initialization materials'
     $c=Read-GrConfig (Join-Path $folder $m.files.config);Assert-Gr (($Port -ceq 'gr5331') -eq ($c.chip -ceq 'GR5331')) 'Wrong tool directory for PCB'
@@ -38,18 +63,21 @@ function Read-GrCleanMaterials {
         Assert-Gr ($m.files.firmware -cmatch '^InkTag-(BASIC|PRO)-[0-9.]+-gr[A-Za-z0-9_]+-full\.zip$' -and $m.files.image -cmatch '^InkTag-(BASIC|PRO)-[0-9.]+-gr[A-Za-z0-9_]+-[A-Za-z0-9_.-]+-flash\.bin$') 'Invalid release firmware or BIN filename'
         $firmwareDir=[IO.Path]::GetFullPath((Join-Path $folder '../../full'))
     }
+    Assert-Gr (!$BinName -or $BinName -ieq $m.files.image) 'The selected BIN is not the image listed in its flash-map.json'
     $firmwarePath=Join-Path $firmwareDir $m.files.firmware
     $f=Read-GrFirmware $firmwarePath $c.chip;$gui=$f.gui
     # New materials use the already-bound component resource. Read historical
     # v1 materials without changing their GUI/input bindings or bytes.
     if($m.files.gui){$gui=[InkTag.GoodixBytes]::ReadFile((Join-Path $folder 'gui-font.bin'),32768)}
     Assert-GrRecord $f.raw $m.package;Assert-GrRecord $c.raw $m.config;Assert-GrRecord $gui $m.gui
-    $prepared=New-GrCleanImage $f $c -Gui $gui;$image=[InkTag.GoodixBytes]::ReadFile((Join-Path $folder $m.files.image),1048576)
+    $imagePath=Join-Path $folder $m.files.image
+    $prepared=New-GrCleanImage $f $c -Gui $gui;$image=[InkTag.GoodixBytes]::ReadFile($imagePath,1048576)
     Assert-GrRecord $image $m.image;Assert-Gr ([InkTag.GoodixBytes]::Equal($image,$prepared.image) -and $m.chip -ceq $c.chip -and $m.family -ceq $f.family -and $m.backend -ceq $c.backend) 'BIN differs from verified components/configuration'
-    @{firmware=$f;config=$c;prepared=$prepared;firmwarePath=$firmwarePath}
+    @{firmware=$f;config=$c;prepared=$prepared;firmwarePath=$firmwarePath;imagePath=$imagePath}
 }
 function Invoke-GrNative {
-    param([string]$File,[string[]]$Arguments,[string]$Folder,[string]$Label,[int]$Timeout=300,[switch]$OptionalRead,[switch]$CancelWait)
+    param([string]$File,[string[]]$Arguments,[string]$Folder,[string]$Label,[int]$Timeout=300,
+          [switch]$OptionalRead,[switch]$CancelWait,[switch]$ShowProgress)
     $out=Join-Path $Folder ($Label+'.stdout.log');$err=Join-Path $Folder ($Label+'.stderr.log')
     Assert-Gr (!(Test-Path -LiteralPath $out) -and !(Test-Path -LiteralPath $err)) 'Native log collision; never replay a prior operation'
     # Standard Windows argv quoting, including trailing backslashes/spaces.
@@ -59,14 +87,19 @@ function Invoke-GrNative {
     # Windows PowerShell5.1 a detached Process may otherwise lose ExitCode.
     $null=$process.Handle
     $cancelled=$false
-    if($CancelWait) {
+    $lastPercent=-1
+    $poll=$CancelWait -or $ShowProgress
+    if($poll) {
         $elapsed=[Diagnostics.Stopwatch]::StartNew()
         while(!$process.WaitForExit(100)) {
-            $cancelled=Test-GrWaitCancelled
+            if($ShowProgress) {
+                $lastPercent=Show-GrTransferProgress ([string](Get-Content -LiteralPath $out -Raw -ErrorAction SilentlyContinue)) $lastPercent
+            }
+            if($CancelWait){$cancelled=Test-GrWaitCancelled}
             if($cancelled -or $elapsed.Elapsed.TotalSeconds -ge $Timeout){break}
         }
     }
-    if(!$process.WaitForExit($(if($CancelWait){0}else{$Timeout*1000}))) {
+    if(!$process.WaitForExit($(if($poll){0}else{$Timeout*1000}))) {
         if($CancelWait) {
             # Detection runs inside a J-Link child of the PowerShell adapter.
             & (Join-Path $env:SystemRoot 'System32/taskkill.exe') /PID $process.Id /T /F 2>$null | Out-Null
@@ -77,6 +110,10 @@ function Invoke-GrNative {
     }
     if($cancelled){throw $script:GrGuideText.waitCancelled}
     $process.WaitForExit();$text=[IO.File]::ReadAllText($out)+"`n"+[IO.File]::ReadAllText($err);$code=$process.ExitCode;$process.Dispose()
+    if($ShowProgress) {
+        $null=Show-GrTransferProgress $text $lastPercent
+        Complete-InkTagTerminalProgress
+    }
     $failed=$code -ne 0 -or $text -match '(?im)\bfailed(?:[.:]|\s*$)|failed to (?:connect|read|write|erase|program)\b|could not read|syntax error|unknown command|not_supported|cannot connect|could not connect|no target|no (?:J-Link|probe) (?:found|connected)'
     if($failed) {
         # A failed physical connection is never optional-data absence.
@@ -96,7 +133,9 @@ function Get-GrProbeIndex {
         if($rows.Count -eq 1){$Options.snr=$rows[0].Groups[2].Value}
         else {
             Assert-Gr (!$Options.yes) 'Multiple probes; pass -Snr for unattended execution'
-            for($i=0;$i -lt $rows.Count;$i++){Write-Host ('{0}. J-Link {1}' -f ($i+1),$rows[$i].Groups[2].Value)}
+            for($i=0;$i -lt $rows.Count;$i++){
+                Write-InkTagTerminalMessage ('  {0}. J-Link {1}' -f ($i+1),$rows[$i].Groups[2].Value) -Bare
+            }
             $prompt=if($Options.guide){$Options.guide.probe}else{'Select probe number (Enter cancels)'}
             $answer=Read-GrText $prompt;$number=0
             Assert-Gr (![string]::IsNullOrWhiteSpace($answer)) 'Cancelled before probe attachment'
@@ -113,10 +152,11 @@ function Get-GrLiveIdentity {
     param($Options,$Config,$Firmware)
     $script=Join-Path $script:GrCleanRoot 'tools/platforms/goodix/common/programmer/internal/goodix-stock-entry.ps1'
     $waiting=$Options.retryDetect
+    if($waiting){Write-GrStage $Options.guide.waitStage}
     while($true) {
         if($waiting){
             if(Test-GrWaitCancelled){throw $Options.guide.waitCancelled}
-            Write-Host $Options.guide.waiting
+            Write-InkTagTerminalMessage $Options.guide.waiting -Level WARNING
         }
         try {
             $null=Get-GrProbeIndex $Options -CancelWait:$waiting
@@ -143,6 +183,7 @@ function Get-GrLiveIdentity {
     $voltages=[regex]::Matches($native,'VTref\s*=\s*(\d+(?:\.\d+)?)V')
     Assert-Gr ($voltages.Count -gt 0) 'No live target voltage; no write';$voltage=[double]::Parse($voltages[$voltages.Count-1].Groups[1].Value,[Globalization.CultureInfo]::InvariantCulture)
     Assert-Gr ($voltage -ge 2.7 -and $voltage -le 3.6) 'Unsafe live target voltage; no write'
+    Write-InkTagTerminalMessage ($Options.guide.deviceDetected -f $Config.chip,$voltage) -Level SUCCESS
     $uid=$null;$firstUid=$null;$secondUid=$null
     if($Config.chip -cne 'GR5331') {
         $one=Join-Path $Options.evidence 'optional-uid-first.bin';$two=Join-Path $Options.evidence 'optional-uid-second.bin'
@@ -170,10 +211,10 @@ function Get-GrLiveIdentity {
     @{identity=$identity;uid=$uid;voltage=$voltage}
 }
 function Read-GrNativeFlash {
-    param($Options,$Identity,[int]$Address,[int]$Bytes,[string]$Label,[switch]$Optional)
+    param($Options,$Identity,[int]$Address,[int]$Bytes,[string]$Label,[switch]$Optional,[switch]$ShowProgress)
     $index=Get-GrProbeIndex $Options;$Options.counter++;$file=Join-Path $Options.evidence ($Label+'-'+$Options.counter+'.bin')
     $nativeArgs=@('readFlash','--chip',$Identity.chip.ToUpperInvariant(),'--flashSize',[string]($Identity.flashBytes/1024),'--address',('0x{0:X8}' -f $Address),'--size',[string]$Bytes,'--save',$file,'--jlink',$index)
-    $r=Invoke-GrNative $Options.console $nativeArgs $Options.evidence ($Label+'-'+$Options.counter) -OptionalRead:$Optional
+    $r=Invoke-GrNative $Options.console $nativeArgs $Options.evidence ($Label+'-'+$Options.counter) -OptionalRead:$Optional -ShowProgress:$ShowProgress
     if(!$r.available){return $null}
     if(!(Test-Path -LiteralPath $file) -or (Get-Item -LiteralPath $file).Length -ne $Bytes){if($Optional){return $null};throw 'Incomplete mandatory Flash readback'}
     return ,([IO.File]::ReadAllBytes($file))
@@ -208,6 +249,7 @@ function Invoke-GrCleanFlash {
     $started=$false;$report=@{writeSucceeded=$false;readbackMatched=$false;applicationStartResetRequested=$false;automaticWriteRetry=$false;hardwareQualified=$false}
     try {
         $live=Get-GrLiveIdentity $Options $Config $Firmware;$g=$Firmware.geometry;$old=$null
+        Write-GrStage $Options.guide.prepareStage
         if($Preserve) {
             $size=if($Firmware.family -ceq 'gr5513_zkel_internal'){16384}else{$g.nvdsBytes};$address=$g.base+$g.capacity-$size
             $first=Read-GrNativeFlash $Options $live.identity $address $size 'optional-nvds-first' -Optional
@@ -218,22 +260,27 @@ function Invoke-GrCleanFlash {
         $prepared.report['hardwareAccessed']=$true;$prepared.report['probeSerial']=$Options.snr;$prepared.report['targetVoltage']=$live.voltage
         $image=Join-Path $Options.evidence 'prepared-mcu.bin';[IO.File]::WriteAllBytes($image,$prepared.image)
         Write-GrJson (Join-Path $Options.evidence 'prepared-flash-map.json') $prepared.report
-        Write-Host ('Board: {0} ({1}); firmware: {2}' -f $Config.facts.board_marking,$Config.chip,$Options.firmwarePath)
-        Write-Host ('Retained after verification: address={0}, Pro={1}, SDK overrides={2}' -f $prepared.report.addressRetained,$prepared.report.proRetained,$prepared.report.vendorRecordsRetained)
-        Write-Host 'Clear: ordinary settings, password, Find, image index and health history. External image Flash is skipped.'
-        Write-Host 'MCU image includes GUI resources; no separate GUI write.'
+        Write-Host ($Options.guide.detected -f $Config.facts.board_marking,$Config.chip,$Options.firmwarePath)
+        Write-Host ($Options.guide.retained -f $prepared.report.addressRetained,$prepared.report.proRetained,$prepared.report.vendorRecordsRetained)
+        Write-InkTagTerminalMessage $Options.guide.clear -Level WARNING -Bare
+        Write-Host $Options.guide.gui
+        Write-GrStage $Options.guide.writeStage
         $null=Get-GrProbeIndex $Options
         $nativeScript=Join-Path $script:GrCleanRoot 'tools/platforms/goodix/common/programmer/internal/flash-goodix-gprogrammer.ps1'
         $nativeArgs=@('-NoProfile','-ExecutionPolicy','Bypass','-File',$nativeScript,'-Target',$(if($Config.chip -ceq 'GR5331'){'gr5331'}else{'gr5515'}),'-Mode','download','-Layout','ota','-Firmware',$image,'-Snr',$Options.snr,'-ConsoleExe',$Options.console,'-GProgrammerDir',[IO.Path]::GetDirectoryName($Options.console),'-FlashStart',('0x{0:X8}' -f $g.base),'-DownloadAddress',('0x{0:X8}' -f $g.base),'-FlashSizeKB',[string]($g.capacity/1024),'-ProductType',$(if($Config.chip -ceq 'GR5331'){'2'}else{'0'}),'-NoRunImmediately')
         # No erase-all command: OTP/security/other address spaces are excluded.
         # Untrimmed MCU BIN includes erased user tail and has explicit capacity.
-        $started=$true;$null=Invoke-GrNative $Options.powershell $nativeArgs $Options.evidence 'single-mcu-write'
-        $report.writeSucceeded=$true;$back=Read-GrNativeFlash $Options $live.identity $g.base $g.capacity 'mandatory-full-readback'
+        $started=$true;$null=Invoke-GrNative $Options.powershell $nativeArgs $Options.evidence 'single-mcu-write' -ShowProgress
+        $report.writeSucceeded=$true
+        Write-GrStage $Options.guide.verifyStage
+        $back=Read-GrNativeFlash $Options $live.identity $g.base $g.capacity 'mandatory-full-readback' -ShowProgress
         Assert-Gr ([InkTag.GoodixBytes]::Equal($back,$prepared.image)) 'Complete readback mismatch; no reset or write replay'
         $report.readbackMatched=$true;$report['resetBoundary']=Clear-GrStaleResetCause $Options $Config.chip
+        Write-GrStage $Options.guide.resetStage
         $index=Get-GrProbeIndex $Options;$null=Invoke-GrNative $Options.console @('reset','--chip',$Config.chip,'--jlink',$index) $Options.evidence 'start-verified-app'
         $report.applicationStartResetRequested=$true;$report['preparation']=$prepared.report;$report['displayObserved']=$false;$report['bleConnected']=$false;$report['clockSynchronized']=$false
         Write-GrJson (Join-Path $Options.evidence 'result.json') $report
+        Write-GrStage $Options.guide.doneStage SUCCESS
         return $report
     } catch {
         $report['writeStarted']=$started;$report['error']=$_.Exception.Message

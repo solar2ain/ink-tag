@@ -22,6 +22,7 @@ import { imageCompareLabel, resolveImagePreviewLayer, type ImagePreviewMode } fr
 import { supportsWarmColors } from '../image/warmColors'
 import { paletteForColor } from '../image/processing'
 import { canvasSizeForScreen, colorCode, resolutions } from '../protocol/screen'
+import { useShallow } from 'zustand/react/shallow'
 import { useDeviceStore } from '../store/device'
 import { createEditionBadgeBitmap, editionBadgePlacement } from '../device-gui/editionBadgeBitmap'
 import { isProActivation } from '../access/imageQuota'
@@ -51,7 +52,10 @@ function copyCanvas(source: HTMLCanvasElement, destination: HTMLCanvasElement) {
 }
 
 export function ImagePage() {
-  const state = useDeviceStore()
+  const state = useDeviceStore(useShallow(device => ({
+    connection: device.connection, screen: device.screen, activation: device.activation,
+    brandVisible: device.brandVisible, action: device.action,
+  })))
   const location = useLocation()
   const connected = state.connection === 'connected'
   const showEmptySlideshowNotice = new URLSearchParams(location.search).get('notice') === 'slideshow-empty'

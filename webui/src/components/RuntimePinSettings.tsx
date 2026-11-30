@@ -2,7 +2,7 @@ import { FeedbackNotice, useFeedbackMessage } from './FeedbackNotice'
 import { useEffect, useRef, useState } from 'react'
 import { Save } from 'lucide-react'
 import { inktagClient } from '../protocol/client'
-import { activeLowMask, encodePinBlock, gpioLabel, pinRoles, PinWriteUnconfirmedError, type PinConfig, type PinReport, type PinRole } from '../protocol/pinConfig'
+import { activeLowMask, encodePinBlock, gpioLabel, isTlsrPinFamily, pinRoles, PinWriteUnconfirmedError, type PinConfig, type PinReport, type PinRole } from '../protocol/pinConfig'
 import { useDeviceStore } from '../store/device'
 import { useConfirmationDialog } from './ConfirmationDialog'
 
@@ -11,6 +11,7 @@ const groups = [
   { title: 'LED 引脚', roles: pinRoles.slice(7, 10) },
 ] as const
 const labels: Record<PinRole, string> = { mosi: 'MOSI', clock: 'SCLK', cs: 'CS', dc: 'DC', reset: 'RESET', busy: 'BUSY', enable: '供电 EN', red: '红', green: '绿', blue: '蓝', txd: '', rxd: '' }
+const tlsrPins = [255, ...Array.from({ length: 32 }, (_, pin) => pin)]
 
 export function RuntimePinSettings() {
   const { connection, deviceId, boardId, settingsCapabilities, reportedPinConfig, ioWriteUnconfirmed } = useDeviceStore()
@@ -82,13 +83,18 @@ export function RuntimePinSettings() {
         <div className={`pin-grid${group.roles.length === 3 ? ' pin-grid-led' : ''}`}>{group.roles.map(role => {
           const index = pinRoles.indexOf(role), editable = Boolean(report?.editableRoles && (report.editableRoles & (1 << index)))
           const pin = form?.pins[role]
+          const fieldId = `board-pin-${role}`, label = `${group.title} ${labels[role]}`
+          const disabled = !editable || !report?.defaultValid || saving || uncertain
+          const setPin = (value: number) => {
+            if (!form) return
+            setForm({ pins: { ...form.pins, [role]: value }, activeLow: value === 255 ? form.activeLow & ~(1 << index) : form.activeLow })
+          }
           return <div className="pin-field" key={role}><label htmlFor={`board-pin-${role}`}>{labels[role]}</label>
-            <input id={`board-pin-${role}`} aria-label={`${group.title} ${labels[role]}`} type="number" min="0" max="254" placeholder={report ? '未连接' : '--'} value={pin === undefined || pin === 255 || Number.isNaN(pin) ? '' : pin}
-              disabled={!editable || !report?.defaultValid || saving || uncertain} onChange={event => {
-                if (!form) return
-                const value = event.target.value === '' ? 255 : Number(event.target.value)
-                setForm({ pins: { ...form.pins, [role]: value }, activeLow: value === 255 ? form.activeLow & ~(1 << index) : form.activeLow })
-              }} />
+            {report && isTlsrPinFamily(boardId) ? <select id={fieldId} aria-label={label} value={pin ?? 255} disabled={disabled}
+              onChange={event => setPin(Number(event.target.value))}>
+              {tlsrPins.map(value => <option key={value} value={value}>{gpioLabel(value, boardId)}</option>)}
+            </select> : <input id={fieldId} aria-label={label} type="number" min="0" max="254" placeholder={report ? '未连接' : '--'} value={pin === undefined || pin === 255 || Number.isNaN(pin) ? '' : pin}
+              disabled={disabled} onChange={event => setPin(event.target.value === '' ? 255 : Number(event.target.value))} />}
             <small>当前：{report ? gpioLabel(report.effective.pins[role], boardId) : '--'}</small>
             {role !== 'busy' && Boolean(activeLowMask & (1 << index)) && <label className="pin-polarity"><input type="checkbox" aria-label={`${group.title} ${labels[role]}低有效`} checked={Boolean(form && (form.activeLow & (1 << index)))} disabled={!editable || !report?.defaultValid || saving || uncertain || pin === 255} onChange={event => { if (form) setForm({ ...form, activeLow: event.target.checked ? form.activeLow | (1 << index) : form.activeLow & ~(1 << index) }) }} />低有效</label>}
           </div>

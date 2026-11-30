@@ -117,5 +117,5 @@ function Read-NordicNativeFirmware([string]$Path,[string]$SourcePolicy='auto') {
     if(!$records.ContainsKey(1) -or !$records.ContainsKey(12)){throw 'Native factory/boot records missing'}
     $sourceWire=[InkTagNordicImage]::ValidateTemplate($records,$image)
     Assert-NordicNativeScreen $sourceWire
-    return @{image=$image;records=$records;ota=$files['app-ota.zip'];profile=$SourcePolicy;firmwareSha256=[InkTagNordicImage]::Hash($bytes);appBytes=[InkTagNordicImage]::U32($image,0x5f018);appCrc32=[InkTagNordicImage]::U32($image,0x5f01c)}
+    return @{image=$image;records=$records;profile=$SourcePolicy;firmwareSha256=[InkTagNordicImage]::Hash($bytes);appBytes=[InkTagNordicImage]::U32($image,0x5f018);appCrc32=[InkTagNordicImage]::U32($image,0x5f01c)}
 }

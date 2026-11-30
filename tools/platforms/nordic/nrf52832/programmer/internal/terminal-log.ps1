@@ -1,5 +1,8 @@
-# Host presentation/process supervision only. No BLE, target command generation
+﻿# Host presentation/process supervision only. No BLE, target command generation
 # or interpretation of a vendor percentage as verified Flash success.
+$script:NordicJsonOutput = [bool](Get-Variable -Name Json -ValueOnly -ErrorAction SilentlyContinue)
+$script:NordicUseChinese = (Get-Variable -Name Language -ValueOnly -ErrorAction SilentlyContinue) -eq 'zh'
+$script:NordicFullProgress = (Get-Variable -Name Operation -ValueOnly -ErrorAction SilentlyContinue) -in @('flash','preserve-full')
 $script:NordicProgressActive = $false
 $script:NordicLastProgress = ''
 $script:NordicProgressLabel = 'Flash'
@@ -48,11 +51,13 @@ function Restore-InkTagHardwareTerminal {
     finally { Restore-NordicTerminalState $State }
 }
 function Write-InkTagHardwareMessage {
-    param([string]$Message, [ValidateSet('INFO','DEBUG','WARNING','ERROR','SUCCESS')][string]$Level='INFO')
+    param([string]$Message, [ValidateSet('INFO','DEBUG','WARNING','ERROR','SUCCESS')][string]$Level='INFO', [string]$Chinese)
+    if ($script:NordicUseChinese -and $Chinese) { $Message = $Chinese }
     if ($Level -eq 'DEBUG' -and $VerbosePreference -ne 'Continue') { return }
     Complete-NordicProgress
     $plain = ($Message -replace '\x1b\[[0-?]*[ -/]*[@-~]', '') -replace '[\x00-\x1f\x7f]', ' '
     $text = '[{0}] [{1}] {2}' -f [DateTimeOffset]::Now.ToString('yyyy-MM-dd HH:mm:sszzz'), $Level, $plain
+    if ($script:NordicJsonOutput) { [Console]::Error.WriteLine($text); return }
     $colour = switch ($Level) { 'ERROR' {'Red'} 'WARNING' {'Yellow'} 'SUCCESS' {'Green'} 'DEBUG' {'DarkGray'} default {'Cyan'} }
     $state = Get-NordicTerminalState
     try {
@@ -61,7 +66,10 @@ function Write-InkTagHardwareMessage {
     } finally { Restore-NordicTerminalState $state }
 }
 function Write-InkTagHardwareStage {
-    param([string]$Name)
+    param([string]$Name, [string]$Chinese)
+    if ($script:NordicUseChinese -and $Chinese) { $Name = $Chinese }
+    Complete-NordicProgress
+    if (!$script:NordicJsonOutput) { Write-Host '' }
     Write-InkTagHardwareMessage ("-------------------- {0} --------------------" -f $Name)
 }
 function Format-NordicProgressLine {
@@ -73,6 +81,7 @@ function Format-NordicProgressLine {
 }
 function Write-NordicProgress {
     param([string]$Message, [string[]]$CompactMessages=@())
+    if ($script:NordicJsonOutput) { return }
     # Vendor lines/paths can contain CR, ANSI sequences or control characters.
     $safe = ($Message -replace '\x1b\[[0-?]*[ -/]*[@-~]', '') -replace '[\x00-\x1f\x7f]', ' '
     if ($safe -eq $script:NordicLastProgress) { return }
@@ -99,7 +108,7 @@ function Write-NordicProgress {
     } finally { Restore-NordicTerminalState $state }
 }
 function Test-NordicInteractiveTerminal {
-    try { return $Host.Name -eq 'ConsoleHost' -and ![Console]::IsOutputRedirected -and ![Console]::IsErrorRedirected } catch { return $false }
+    try { return $Host.Name -eq 'ConsoleHost' -and ![Console]::IsOutputRedirected } catch { return $false }
 }
 function Set-NordicProgressLabel {
     param([string]$Label, [long]$TotalBytes=0)
@@ -132,7 +141,7 @@ function Show-NordicToolLine {
     $percentages = [regex]::Matches($Line, '(?i)(?:read|writ|program|eras|download|verif|compar)[^\r\n]*?(?<![-\d.])\b([0-9]{1,3}(?:\.[0-9]+)?)\s*%')
     if ($ShowProgress -and $State.label -eq 'Write' -and $Line -match '^J-Link>savebin "[^"]+" 0x00000000 0x80000$') {
         Complete-NordicProgress
-        Write-InkTagHardwareStage 'COMPLETE FLASH / INDEPENDENT WHOLE FLASH READBACK'
+        Write-InkTagHardwareStage 'COMPLETE FLASH / INDEPENDENT WHOLE FLASH READBACK' '独立读回整片 Flash'
         $State.label='Verify';$State.action='Reading';$State.totalBytes=532480
         $State.Remove('percent');$State.Remove('readBytes')
     }
@@ -142,7 +151,14 @@ function Show-NordicToolLine {
         Write-InkTagHardwareMessage $Line -Level ERROR
     } elseif ($ShowProgress -and $percentages.Count) {
         $percent=[double]::Parse($percentages[$percentages.Count-1].Groups[1].Value,[Globalization.CultureInfo]::InvariantCulture)
+        # Full must finish verification, cleanup and reset after programmer telemetry.
         if ($percent -gt 100) { return }
+        if ($percent -eq 100 -and $script:NordicFullProgress) {
+            $State.Remove('percent')
+            $State.action='Awaiting programmer result'
+            Write-NordicOperationProgress $State
+            return
+        }
         $State.percent=$percent
         $State.action=if ($Line -match '(?i)eras') {'Erasing'} elseif ($Line -match '(?i)verif|compar') {'Comparing'} elseif ($Line -match '(?i)read') {'Reading'} else {'Programming'}
         Write-NordicOperationProgress $State
@@ -151,6 +167,12 @@ function Show-NordicToolLine {
         $previous=if ($State.ContainsKey('readBytes')) {[long]$State.readBytes} else {0}
         if ($count -gt $State.totalBytes-$previous) { return }
         $State.readBytes=$previous+$count
+        if ($script:NordicFullProgress -and $State.readBytes -eq $State.totalBytes) {
+            $State.Remove('percent')
+            $State.action='Awaiting readback validation'
+            Write-NordicOperationProgress $State
+            return
+        }
         $State.percent=[Math]::Floor($State.readBytes*100.0/$State.totalBytes)
         $State.action='Read'
         Write-NordicOperationProgress $State

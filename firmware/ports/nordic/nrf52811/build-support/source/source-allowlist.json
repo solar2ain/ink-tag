@@ -321,9 +321,9 @@
     "tools/platforms/nordic/nrf52811/programmer/flash-zh.bat",
     "tools/platforms/nordic/nrf52811/programmer/flash.bat",
     "tools/platforms/nordic/nrf52811/programmer/generate-hex.bat",
-    "tools/platforms/nordic/nrf52811/programmer/initialization.ps1",
     "tools/platforms/nordic/nrf52811/programmer/internal/external-full-writer.c",
     "tools/platforms/nordic/nrf52811/programmer/internal/external-full-writer.ld",
+    "tools/platforms/nordic/nrf52811/programmer/internal/flash-log.bat",
     "tools/platforms/nordic/nrf52811/programmer/internal/initialization-bytes.cs",
     "tools/platforms/nordic/nrf52811/programmer/internal/initialization-close-zh.txt",
     "tools/platforms/nordic/nrf52811/programmer/internal/initialization-dependencies.json",
@@ -332,11 +332,10 @@
     "tools/platforms/nordic/nrf52811/programmer/internal/initialization-messages.json",
     "tools/platforms/nordic/nrf52811/programmer/internal/initialization-screen-rules.json",
     "tools/platforms/nordic/nrf52811/programmer/internal/initialization-session.ps1",
+    "tools/platforms/nordic/nrf52811/programmer/internal/initialization.ps1",
     "tools/platforms/nordic/nrf52811/programmer/internal/nrf11_full_format.py",
     "tools/platforms/nordic/nrf52811/programmer/internal/programmer_codec/generated_commands_v2.py",
     "tools/platforms/nordic/nrf52811/programmer/internal/validate-full.py",
-    "tools/platforms/nordic/nrf52811/programmer/native-configs/EL022HWRL-A0.toml",
-    "tools/platforms/nordic/nrf52811/programmer/native-configs/EL022HWRL.toml",
     "version.json"
   ]
 }

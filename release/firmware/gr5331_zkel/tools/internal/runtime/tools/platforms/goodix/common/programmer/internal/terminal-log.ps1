@@ -33,10 +33,12 @@ function Restore-InkTagTerminalColour {
     } catch {}
 }
 function Test-InkTagInteractiveTerminal {
-    try { return ($Host.Name -eq 'ConsoleHost' -and ![Console]::IsOutputRedirected -and ![Console]::IsErrorRedirected) } catch { return $false }
+    # The BAT logs standard error separately while stdout stays in the console.
+    try { return ($Host.Name -eq 'ConsoleHost' -and ![Console]::IsOutputRedirected) } catch { return $false }
 }
 function Write-InkTagTerminalMessage {
-    param([string]$Message, [ValidateSet('INFO','DEBUG','WARNING','ERROR','SUCCESS')][string]$Level = 'INFO')
+    param([string]$Message, [ValidateSet('INFO','DEBUG','WARNING','ERROR','SUCCESS')][string]$Level = 'INFO',
+          [switch]$Bare)
     if ($Level -eq 'DEBUG' -and $VerbosePreference -ne 'Continue') { return }
     $prefix = '[{0}] [{1}]' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:sszzz'), $Level
     $colour = switch ($Level) { 'ERROR' { 'Red' }; 'SUCCESS' { 'Green' }; 'WARNING' { 'Yellow' }; 'DEBUG' { 'DarkGray' }; default { 'Cyan' } }
@@ -46,8 +48,9 @@ function Write-InkTagTerminalMessage {
         # Retain original control bytes only in the existing raw log files.
         $plain = [regex]::Replace($Message, '\x1B\[[0-?]*[ -/]*[@-~]', '')
         $plain = [regex]::Replace($plain, '[\x00-\x1F\x7F]', ' ')
-        if ((Test-Path Env:NO_COLOR) -or !(Test-InkTagInteractiveTerminal)) { Write-Host "$prefix $plain" }
-        else { Write-Host "$prefix $plain" -ForegroundColor $colour }
+        if (!$Bare) { $plain = "$prefix $plain" }
+        if ((Test-Path Env:NO_COLOR) -or !(Test-InkTagInteractiveTerminal)) { Write-Host $plain }
+        else { Write-Host $plain -ForegroundColor $colour }
     } finally { Restore-InkTagTerminalColour $state }
 }
 function Format-InkTagTerminalProgressLine {
@@ -76,8 +79,8 @@ function Write-InkTagTerminalProgress {
     } finally { Restore-InkTagTerminalColour $state }
 }
 function Write-InkTagTerminalStage {
-    param([string]$Name)
-    Write-InkTagTerminalMessage ("-------------------- {0} --------------------" -f $Name)
+    param([string]$Name, [string]$Level = 'INFO')
+    Write-InkTagTerminalMessage ("-------------------- {0} --------------------" -f $Name) -Level $Level
 }
 function Show-InkTagGoodixTerminalLog {
     [CmdletBinding()]

@@ -6,13 +6,13 @@
   },
   {
     "path": "README.en.md",
-    "bytes": 4578,
-    "sha256": "cccd82e2f0746228b241e3c6433bfc5e93b45c2b2b802be68ca1595f04631139"
+    "bytes": 1850,
+    "sha256": "cd30dc2547b50deabcdc5dda93a8b1458a33020ae3a7f5f130272c604dad0c93"
   },
   {
     "path": "README.md",
-    "bytes": 4121,
-    "sha256": "b13d229cfffbe38d21bb9e0d4a0f99d6d08fd60e5c0705fdb11b718c5bcd087f"
+    "bytes": 1746,
+    "sha256": "dc5e863b6a0b524db9be3281b1ba995239124de319e2c1ac62674eb87ea9d7fc"
   },
   {
     "path": "THIRD_PARTY_NOTICES.md",
@@ -36,33 +36,23 @@
   },
   {
     "path": "tools/flash-hex.bat",
-    "bytes": 235,
-    "sha256": "d40c562af2765175d1459f7975c7b380e8d3377cf60286cd14660050cb489bdd"
+    "bytes": 1105,
+    "sha256": "7ea60c741ebebdab23e76394e3d08bb9bded6adf4b988e08f517c0517236c4a8"
   },
   {
     "path": "tools/flash-zh.bat",
-    "bytes": 743,
-    "sha256": "23b56f901d3c29acd50ff206400d288e1c0daf3a904c455daa0dbcaf9fa7ca33"
+    "bytes": 1598,
+    "sha256": "2b9bdfb71186c75243283222024bf23f02e5ea6746fb33041276add69fe4d6da"
   },
   {
     "path": "tools/flash.bat",
-    "bytes": 573,
-    "sha256": "4a903b12efd65f984b1dc82b2657c22835da298cf421a845779176e1355216b9"
-  },
-  {
-    "path": "tools/internal/flash.ps1",
-    "bytes": 14168,
-    "sha256": "08e66713e4675f5850171898d8936668e9f5ab3797395eb96019fb42808cb0b4"
+    "bytes": 1483,
+    "sha256": "3883557cf58383dc63c340c5d066398a5b0344aec82c4b4010e2e66cfd6ff4b0"
   },
   {
     "path": "tools/generate-hex.bat",
-    "bytes": 234,
-    "sha256": "a32c312c4943d2f7aab86c4baf764a7d453eaa53d8f7095639292f189e819e1d"
-  },
-  {
-    "path": "tools/internal/initialization.ps1",
-    "bytes": 14546,
-    "sha256": "683067332750e96590eecac2248bc732faa145ea8c1e7d5905992716d080d8c3"
+    "bytes": 445,
+    "sha256": "144a6d671f659165060dbea450cf63499fa58bb2022de683e821f94bdbb05d32"
   },
   {
     "path": "tools/internal/activation-preservation.ps1",
@@ -70,24 +60,44 @@
     "sha256": "3af89fec09d30a67b70596fdaedbed5f0be2c0a650837748414eec526063029f"
   },
   {
+    "path": "tools/internal/flash-log.bat",
+    "bytes": 1776,
+    "sha256": "9dd0e02af93b7de6db3ec9a3a244ce65756ec9c439596d08f2bebaeebf552311"
+  },
+  {
+    "path": "tools/internal/flash-session.ps1",
+    "bytes": 1375,
+    "sha256": "8ee71e00e6e23ead5be4466bcf73c10a0ce94cc1a6bd2e9a8fe5014429f9e1d3"
+  },
+  {
+    "path": "tools/internal/flash.ps1",
+    "bytes": 16836,
+    "sha256": "e0ea0413a3527ad34189560b24a363247db7b8ebd03b08e4e7c88f67858c1354"
+  },
+  {
+    "path": "tools/internal/initialization.ps1",
+    "bytes": 18807,
+    "sha256": "3d6816cb2ac39dcc1423f099e2b6db09f879d94815e7b2a22296e68232aff35e"
+  },
+  {
     "path": "tools/internal/invoke-nrf52832-swd.ps1",
-    "bytes": 44405,
-    "sha256": "be9b63e05a3f37f64cb932c25cf5b60a432f61506b9eaa7167378439af51e688"
+    "bytes": 45088,
+    "sha256": "1f6922091dd150900f0c88422282dad9ae312b6c205ef6a6604310e55878340a"
   },
   {
     "path": "tools/internal/native-image.ps1",
-    "bytes": 10174,
-    "sha256": "66ead121203f79c413926d75d3e8dae75b4805702974d9f3e60afc1847e4e3e0"
+    "bytes": 10148,
+    "sha256": "382aa937565a3686bb0b951e49fe6b9a3ecd4d8d24039438a383f598f171df5a"
   },
   {
     "path": "tools/internal/native-planner.ps1",
-    "bytes": 15737,
-    "sha256": "1969f27eb86f2682f97a96f08a4b5d55d54b368d058748461f0712de6113d855"
+    "bytes": 15009,
+    "sha256": "6ec3686ad28dddd40e4773d9515addf8dd883d50098ee0cf4471794cc1fd2773"
   },
   {
     "path": "tools/internal/nordic-image.cs",
-    "bytes": 21648,
-    "sha256": "4de7e050661a7b59657730371ba3cc6b4793d148a26ce88179753e2ac62ec973"
+    "bytes": 20851,
+    "sha256": "a1b34b9354d1e41008cdb030583bb90104dbefeaa58b2ee6256be37ab80ab829"
   },
   {
     "path": "tools/internal/nordic-screen-rules.json",
@@ -96,8 +106,8 @@
   },
   {
     "path": "tools/internal/offline/tools/jlink-tools.ps1",
-    "bytes": 4389,
-    "sha256": "ce6e5b060d335dddcdaad32ce85e3bc5a5240f48eeb56e1156b9a45d290132bf"
+    "bytes": 6618,
+    "sha256": "46cb1f5ee20adde6e4c11553cb32a945b9229ba896910ee5fdfd3897f328dc0c"
   },
   {
     "path": "tools/internal/offline/tools/powershell-cli.ps1",
@@ -111,7 +121,7 @@
   },
   {
     "path": "tools/internal/terminal-log.ps1",
-    "bytes": 15327,
-    "sha256": "81ecbab2714c57fc20244f90cc109b09ea66d882c376aea77f307e5c3d93c4c9"
+    "bytes": 16645,
+    "sha256": "7a5b0073e576bd90d99d72339252e0af7ff9129a416c23cf00dedc8e103da68e"
   }
 ]

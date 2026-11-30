@@ -5,7 +5,7 @@ param(
  [string]$JLinkSerial='', [string]$JLinkExe='',
  [ValidateScript({$_ -ge 1000 -and $_ -le 1000000 -and $_%1000 -eq 0})][int]$FrequencyHz=1000000,
  [ValidateRange(30,1800)][int]$OperationTimeoutSeconds=360,
- [switch]$Yes,[switch]$DryRun,[Alias('h')][switch]$Help,
+ [switch]$Yes,[switch]$DryRun,[switch]$Json,[Alias('h')][switch]$Help,
  [switch]$InteractiveFlash,[switch]$Chinese,[switch]$RetryDetect=$true
 )
 $ErrorActionPreference='Stop'
@@ -40,20 +40,23 @@ function Read-OmFlashChoice([string]$Prompt) {
  return Read-Host
 }
 function Confirm-OmFullFlash {
- Write-Host (Get-OmFlashText 'Full initialization clears ordinary main-Flash user data. External Flash is untouched.' '完整初始化会清除主闪存中的普通用户数据，外置闪存不受影响。')
+ Write-InkTagTerminalStage (Get-OmFlashText 'Confirm Full flashing' '确认完整刷机') -Level WARNING
+ Write-InkTagTerminalMessage (Get-OmFlashText 'Full initialization clears ordinary main-Flash user data. External Flash is untouched.' '完整初始化会清除主闪存中的普通用户数据，外置闪存不受影响。') -Level WARNING
  return (Read-OmFlashChoice (Get-OmFlashText 'Proceed with Full flash? [y/N]' '确认执行完整刷机？[y/N]')) -match '^(?i:y|yes)$'
 }
 try {
+ $script:InkTagTerminalQuiet=[bool]$Json
+ . (Join-Path $PSScriptRoot 'terminal-log.ps1')
  if([Console]::IsInputRedirected){[Console]::InputEncoding=[Text.UTF8Encoding]::new($false)}
  if([Console]::IsOutputRedirected){[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)}
  if($InteractiveFlash) {
-  Write-Host (Get-OmFlashText 'InkTag OM6626 Full flash' 'InkTag OM6626 完整刷机')
-  Write-Host (Get-OmFlashText 'Install SEGGER J-Link/J-Flash 7.88j. This checkout includes the OM6626 device pack. Connect SWDIO, SWCLK, GND and VTref, then power the board.' '请安装 SEGGER J-Link/J-Flash 7.88j。仓库已附带 OM6626 设备包。连接 SWDIO、SWCLK、GND 和 VTref，再给主板上电。')
-  Write-Host (Get-OmFlashText 'Check the Full firmware and choose the matching PCB, then confirm Full flash to start waiting for the board. Power-cycle the board if needed. Enter a blank choice or press Esc while waiting to cancel.' '核对完整固件并选择对应主板，确认完整刷机后开始等待设备。必要时可重新给主板上电。选择时直接回车或等待时按 Esc 可取消。')
+  Write-InkTagTerminalStage (Get-OmFlashText 'InkTag OM6626 Full flash' 'InkTag OM6626 完整刷机')
+  Write-InkTagTerminalMessage (Get-OmFlashText 'Install SEGGER J-Link/J-Flash 7.88j. This checkout includes the OM6626 device pack. Connect SWDIO, SWCLK, GND and VTref.' '请安装 SEGGER J-Link/J-Flash 7.88j。仓库已附带 OM6626 设备包。连接 SWDIO、SWCLK、GND 和 VTref。')
+  Write-InkTagTerminalMessage (Get-OmFlashText 'Select the firmware and board, then confirm. Press Enter to cancel a selection or Esc while waiting.' '选择固件与主板后确认。选择时直接回车取消，等待设备时按 Esc 取消。')
  }
  if($Help){
   Write-Output 'OM native tools: Windows PowerShell 5.1/.NET + SEGGER J-Link/J-Flash 7.88j and the included OM6626 device pack. No Python, pip, CLI, BLE or Find service.'
-  Write-Output 'flash.bat -Firmware components.json|app-full.zip -Config board.toml|board.json [-JLinkSerial SERIAL] [-Yes] [-DryRun]'
+  Write-Output 'flash.bat -Firmware components.json|app-full.zip -Config board.toml|board.json [-JLinkSerial SERIAL] [-Yes] [-DryRun] [-Json]'
   Write-Output 'Double-click flash.bat (English) or flash-zh.bat (Chinese) to select Full firmware and the PCB, then confirm before device detection. Press Esc while waiting to cancel.'
   Write-Output 'Full clears ordinary main-Flash settings/password/Find/images/fonts/health. Necessary boot/CPFT, runtime MBR and ZK CONF are skipped; native ROM bookkeeping remains vendor-loader owned. OM42B external images are retained.'
   exit 0
@@ -61,6 +64,7 @@ try {
  # A Windows PowerShell child can inherit the PowerShell 7 module path.
  Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Management/Microsoft.PowerShell.Management.psd1')
  Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1')
+ Write-InkTagTerminalStage (Get-OmFlashText 'Select firmware and board' '选择固件与主板')
  if(!$Firmware){
   $candidates=@()
   $directories=@($tools,(Join-Path $target 'full'))
@@ -96,8 +100,8 @@ try {
  if($InteractiveFlash){
   . (Join-Path $PSScriptRoot 'om-format.ps1')
   $Firmware=Resolve-OmInputPath $Firmware
-  Write-Host ((Get-OmFlashText 'Firmware: ' '固件：')+$Firmware)
   $fw=Read-OmFirmware $Firmware
+  Write-InkTagTerminalMessage ((Get-OmFlashText 'Firmware validated: ' '已校验固件：')+$Firmware)
  }
  if(!$Config){
   $configDir=Join-Path $tools 'configs'
@@ -108,6 +112,7 @@ try {
   if($InteractiveFlash -and !$presets.Count){
    throw (Get-OmFlashText "No board configurations found in: $configDir" "主板配置目录中没有 TOML 文件：$configDir")
   }
+  Write-InkTagTerminalStage (Get-OmFlashText 'Select the PCB and screen' '选择主板和屏幕')
   for($i=0;$i -lt $presets.Count;$i++){Write-Output ("{0}. {1}" -f ($i+1),$presets[$i].BaseName)}
   $prompt=if($InteractiveFlash){Get-OmFlashText 'PCB config number (blank cancels)' '主板配置编号（直接回车取消）'}else{'PCB config number or TOML/JSON path'}
   $choice=Read-OmFlashChoice $prompt
@@ -119,21 +124,33 @@ try {
  }
  if(!$InteractiveFlash){. (Join-Path $PSScriptRoot 'om-format.ps1')}
  $Firmware=Resolve-OmInputPath $Firmware;$Config=Resolve-OmInputPath $Config
- if(!$InteractiveFlash){Write-Output ('Firmware: '+$Firmware);$fw=Read-OmFirmware $Firmware}
- Write-Output ((Get-OmFlashText 'Config: ' '主板配置：')+$Config)
+ if(!$InteractiveFlash){
+  $fw=Read-OmFirmware $Firmware
+  Write-InkTagTerminalMessage ((Get-OmFlashText 'Firmware validated: ' '已校验固件：')+$Firmware)
+ }
  $cfg=Read-OmConfig $Config
  if($cfg.board.family -cne $fw.meta.family){throw (Get-OmFlashText 'PCB config and firmware executable family differ' '主板配置与固件家族不匹配') }
- if($DryRun){Write-Output 'Firmware/config validation passed. No native tool resolved, no device accessed, no write.';exit 0}
+ Write-InkTagTerminalMessage ((Get-OmFlashText 'Board config validated: ' '已校验主板配置：')+$Config)
+ if($DryRun){
+  if($Json){@{status='validated';firmwareSha256=$fw.sha256;board=$cfg.marking;written=$false}|ConvertTo-Json}
+  else{Write-InkTagTerminalMessage (Get-OmFlashText 'Firmware/config validation passed. No native tool resolved, no device accessed, no write.' '固件和配置校验通过。未启动烧录工具、访问设备或写入。') -Level SUCCESS}
+  exit 0
+ }
  if((!$Yes -or $InteractiveFlash) -and !(Confirm-OmFullFlash)){exit 2}
  . (Join-Path $PSScriptRoot 'activation-preservation.ps1')
  . (Join-Path $PSScriptRoot 'om-native.ps1')
  $result=Invoke-OmNativeFlash $fw $cfg @{JLinkSerial=$JLinkSerial;JLinkExe=$JLinkExe;FrequencyHz=$FrequencyHz;OperationTimeoutSeconds=$OperationTimeoutSeconds;InteractiveFlash=[bool]$InteractiveFlash;RetryDetect=[bool]$RetryDetect}
  if($null -eq $result){Write-Host (Get-OmFlashText 'Flash canceled. No Flash write started.' '已取消刷机，未开始写入闪存。');exit 2}
- if(!$InteractiveFlash){$result|ConvertTo-Json -Depth 8}
+ if($Json){$result|ConvertTo-Json -Depth 8}
  exit 0
 } catch {
- [Console]::Error.WriteLine((Get-OmFlashText 'Error: ' '错误：')+$_.Exception.Message)
+ $message=(Get-OmFlashText 'Error: ' '错误：')+$_.Exception.Message
+ if(!$Json -and (Get-Command Write-InkTagTerminalStage -ErrorAction SilentlyContinue)) {
+  Write-InkTagTerminalStage (Get-OmFlashText 'Flashing failed' '刷机失败') -Level ERROR
+ }
+ [Console]::Error.WriteLine($message)
  exit 1
 } finally {
+ # The BAT pauses after this message. Keep Unicode text out of cmd.exe.
  if($InteractiveFlash -and $Chinese){Write-Host '按任意键关闭窗口。'}
 }

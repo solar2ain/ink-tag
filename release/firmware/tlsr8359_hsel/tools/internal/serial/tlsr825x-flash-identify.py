@@ -154,12 +154,17 @@ def main() -> None:
     parser.add_argument('--expected-uid', help='Optional exact16-byte native UID guard before halted-clock preparation.')
     parser.add_argument('--halted-program-clock24', action='store_true', help='Internal Full preparation: exact stopped-unit SDK24M clock; no Flash write, hold CPU until qualified write.')
     parser.add_argument('--hold-cpu', action='store_true', help='Internal Full preparation: do not reset/run after the confirmed UID capture.')
+    parser.add_argument('--allow-32m-program-link', action='store_true',
+                        help='Internal BIN preparation: keep a validated 576000 link, with 921600 capture available for faster clocks.')
     parser.add_argument("--retry-detect", action="store_true")
     parser.add_argument("--detect-timeout", type=int, default=0)
     parser.add_argument("--detect-interval", type=int, default=1)
     args = parser.parse_args()
     if args.hold_cpu != args.halted_program_clock24 or (args.hold_cpu and not args.uid_output):
         raise SystemExit('Halted programming clock requires UID output and explicit hold-cpu; no device accessed.')
+    if args.allow_32m_program_link and (not args.hold_cpu or args.allow_missing_uid or
+            args.baud not in (576000, 921600) or args.activation_ms <= 0 or args.clock_mhz != 0):
+        raise SystemExit('BIN link preparation requires automatic capture and exact UID; no device accessed.')
     if args.expected_uid and (not args.halted_program_clock24 or len(args.expected_uid)!=32 or
             any(c not in '0123456789abcdefABCDEF' for c in args.expected_uid)):
         raise SystemExit('Exact UID guard requires valid32-hex halted-clock preparation; no device accessed.')
@@ -178,9 +183,12 @@ def main() -> None:
     backend = adapter.load_backend(args.backend.resolve())
     adapter.install_windows_serial_partial_write(backend)
     adapter.install_exact_sws_frames(backend)
+    program_options = {'operation_baud_at_32m': 576000} if args.allow_32m_program_link else {}
+    if args.allow_32m_program_link and args.baud == 576000:
+        program_options['fallback_capture_baud'] = 921600
     adapter.install_early_activation(backend, retry_detect=args.retry_detect,
         detect_timeout_seconds=args.detect_timeout, detect_interval_seconds=args.detect_interval,
-        clock_hz=args.clock_mhz * 1_000_000, reset_pulse_ms=args.reset_pulse_ms)
+        clock_hz=args.clock_mhz * 1_000_000, reset_pulse_ms=args.reset_pulse_ms, **program_options)
     adapter.install_whole_chip_reset(backend)
     backend.debug = args.debug
 
@@ -199,6 +207,15 @@ def main() -> None:
         if not speed_ready:
             raise RuntimeError("SWS speed validation failed")
 
+        clock_preparation = None
+        if args.allow_32m_program_link and serial_port.baudrate == 576000:
+            dividers = [backend.sws_read_data(serial_port, 0xB2, 1) for _ in range(3)]
+            if dividers[0] not in ([56], [82], [83], [111]) or dividers != [dividers[0]] * 3 or (
+                    [backend.sws_read_data(serial_port, 0x602, 1) for _ in range(3)] != [[5]] * 3):
+                raise RuntimeError('576000 programming divider or debug stop unconfirmed; no Flash access')
+            clock_preparation = dict(mode='captured-576', clockChanged=False, cpuHalted=True,
+                                     uartBaud=576000, divider=dividers[0][0], flashWrites=0,
+                                     immutableUidVerified=True)
         print('FLASH BUS: requesting CS idle before each new read-only transaction; UART echo is not a target ACK.')
         jedec_ids = [bounded_read(read_jedec_id,backend, serial_port) for _ in range(3)]
         status_pairs, stable_status = confirmed_status(backend, serial_port, args.samples)
@@ -231,13 +248,14 @@ def main() -> None:
             uid = confirm(samples)
             if args.expected_uid and uid.hex().upper()!=args.expected_uid.upper():
                 raise RuntimeError('Exact unit differs before halted-clock preparation; no clock/Flash write')
-            clock_preparation = None
-            if args.halted_program_clock24:
+            if args.halted_program_clock24 and clock_preparation is None:
                 clock_preparation = adapter.prepare_halted_programming_link(
                     backend, serial_port, uid, valid_jedec_ids[0],
                     lambda b,p: bounded_read(read_uid,b,p), confirm,
                     lambda b,p: bounded_read(read_jedec_id,b,p),allow_missing_uid=args.allow_missing_uid)
-                print('HALTED PROGRAM LINK: registered460800 verified; mode='+clock_preparation['mode']+'; CPU remains stopped, firmware startup clock unchanged. No Flash write.',flush=True)
+            if clock_preparation:
+                print(f"HALTED PROGRAM LINK: {clock_preparation['uartBaud']} baud verified; "
+                      f"mode={clock_preparation['mode']}; CPU remains stopped. No Flash write.", flush=True)
             receipt = {'schema': 'inktag-tlsr-live-flash-uid-v1', 'port': args.port,
                        'jedec': observed_jedec, 'uidHex': uid.hex().upper(),
                        'samples': [x.hex().upper() for x in samples],

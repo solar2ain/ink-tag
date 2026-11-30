@@ -61,8 +61,7 @@ try {
             $Config = Select-InkTagBoardConfig -Directory $PSScriptRoot
         }
         if (!$guided -and ([string]::IsNullOrWhiteSpace($Port) -or $Port -eq 'auto')) {
-            $Port = (Read-Host (Get-InkTagFlashText 'Exact CH340 port, for example COM13 (empty cancels)' '输入实际 CH340 串口，例如 COM13（回车取消）')).Trim()
-            if (!$Port) { throw (Get-InkTagFlashText 'Cancelled; no device accessed.' '已取消，未访问设备。') }
+            $Port = Select-TlsrSerialPort
         }
     }
     if (!$Config -or !$Firmware) { throw '-Config <board.toml/yaml/json> and -Firmware <app-full.zip> are required. No legacy Board/bin mode.' }
@@ -93,6 +92,7 @@ try {
         Yes=$Yes.IsPresent
         AllowMissingUid=$AllowMissingUid.IsPresent
         SkipReadbackVerify=$SkipReadbackVerify.IsPresent
+        AskReadback=(!$NonInteractive -and !$SkipReadbackVerify)
         Baud=$Baud; ReadBaud=$ReadBaud; ActivationMs=$ActivationMs; ClockMHz=$ClockMHz; ResetPulseMs=$ResetPulseMs
         ToolPath=$ToolPath; Python=$pythonExe
         RetryDetect=$RetryDetect.IsPresent; DetectTimeoutSeconds=$DetectTimeoutSeconds
@@ -110,7 +110,7 @@ try {
     } else { $Port }
     Write-InkTagTerminalMessage ($firmwareSummary -f (Resolve-Path -LiteralPath $Firmware).Path, $portSummary)
     if ($SkipReadbackVerify) { Write-InkTagTerminalMessage 'Explicit SkipReadbackVerify: preservation checks -> bounded preparation -> one write -> App start. Installation will be NOT VERIFIED. No automatic write retry.' -Level WARNING }
-    else { Write-InkTagTerminalMessage 'Bounded identity/calibration preservation -> current defaults and Recovery state -> complete Full write/readback in one halted session. No write retry.' }
+    else { Write-InkTagTerminalMessage 'Bounded identity/calibration preservation -> current defaults and Recovery state -> complete Full write. Readback and first startup use the same halted session. No write retry.' }
     & (Join-Path $PSScriptRoot 'full-flash.ps1') @operation
     $fullExit = $LASTEXITCODE
     if ($fullExit -ne 0) {

@@ -11,14 +11,14 @@ Use wired flashing to install InkTag on a factory tag. Use [OTA](ota.md) for rou
 
 | Target | English guide | Installation instructions |
 | --- | --- | --- |
-| GR5331 | [flash.bat](../../release/firmware/gr5331_zkel/tools/flash.bat) | [Board presets and commands](../../release/firmware/gr5331_zkel/INSTALL.en.md) |
-| GR5513/GR5515 standard | [flash.bat](../../release/firmware/gr551x_zkel/tools/flash.bat) | [Board presets and commands](../../release/firmware/gr551x_zkel/INSTALL.en.md) |
-| GR5513 Internal | [flash.bat](../../release/firmware/gr551x_zkel_internal/tools/flash.bat) | [Board presets and commands](../../release/firmware/gr551x_zkel_internal/INSTALL.en.md) |
-| OM6626 ZKEL | [flash.bat](../../release/firmware/om6626_zkel/tools/flash.bat) | [Board presets and commands](../../release/firmware/om6626_zkel/INSTALL.en.md) |
-| TLSR8359 HSEL | [flash.bat](../../release/firmware/tlsr8359_hsel/tools/flash.bat) | [Board presets and commands](../../release/firmware/tlsr8359_hsel/INSTALL.en.md) |
-| nRF52811 AESL | [flash.bat](../../release/firmware/nrf52811_aesl/tools/flash.bat) | [Board presets and commands](../../release/firmware/nrf52811_aesl/INSTALL.en.md) |
-| nRF52832 PriceETag | [flash.bat](../../release/firmware/nrf52832_priceetag/tools/flash.bat) | [Board presets and commands](../../release/firmware/nrf52832_priceetag/INSTALL.en.md) |
-| DA14585 AESL | [flash.bat](../../release/firmware/da14585_aesl/tools/flash.bat) | [Board presets and commands](../../release/firmware/da14585_aesl/INSTALL.en.md) |
+| GR5331 | [flash.bat](../../release/firmware/gr5331_zkel/tools/flash.bat) | [Board presets and commands](../../release/firmware/gr5331_zkel/README.en.md) |
+| GR5513/GR5515 standard | [flash.bat](../../release/firmware/gr551x_zkel/tools/flash.bat) | [Board presets and commands](../../release/firmware/gr551x_zkel/README.en.md) |
+| GR5513 Internal | [flash.bat](../../release/firmware/gr551x_zkel_internal/tools/flash.bat) | [Board presets and commands](../../release/firmware/gr551x_zkel_internal/README.en.md) |
+| OM6626 ZKEL | [flash.bat](../../release/firmware/om6626_zkel/tools/flash.bat) | [Board presets and commands](../../release/firmware/om6626_zkel/README.en.md) |
+| TLSR8359 HSEL | [flash.bat](../../release/firmware/tlsr8359_hsel/tools/flash.bat) | [Board presets and commands](../../release/firmware/tlsr8359_hsel/README.en.md) |
+| nRF52811 AESL | [flash.bat](../../release/firmware/nrf52811_aesl/tools/flash.bat) | [Board presets and commands](../../release/firmware/nrf52811_aesl/README.en.md) |
+| nRF52832 PriceETag | [flash.bat](../../release/firmware/nrf52832_priceetag/tools/flash.bat) | [Board presets and commands](../../release/firmware/nrf52832_priceetag/README.en.md) |
+| DA14585 AESL | [flash.bat](../../release/firmware/da14585_aesl/tools/flash.bat) | [Board presets and commands](../../release/firmware/da14585_aesl/README.en.md) |
 
 ## Required software
 
@@ -30,7 +30,7 @@ The recommended BAT entries for GR, OM, nRF52811 and nRF52832 use the built-in *
 | OM6626 | J-Link / SWD | The repository includes the OM device-support files |
 | nRF52811, nRF52832 | J-Link / SWD | The J-Link software and driver above |
 | TLSR8359 | CH340 / SWS | Python 3.11+ and the CH340 driver. Run `setup.bat` to install the serial-tool dependencies |
-| DA14585 | J-Link / SWD | Python 3.12+ with `python` on PATH. The tool verifies the included SRAM helper. See the [tool guide](../../release/firmware/da14585_aesl/tools/README.md) |
+| DA14585 | J-Link / SWD | Python 3.12+ with `python` on PATH. The tool verifies the included SRAM helper. See the [tool guide](../../release/firmware/da14585_aesl/README.en.md) |
 
 For TLSR, run this command from `release/firmware/tlsr8359_hsel/`, or double-click [setup.bat](../../release/firmware/tlsr8359_hsel/tools/setup.bat). With arguments, the BAT returns the exit code:
 
@@ -62,7 +62,7 @@ For these controllers, open `tools/flash.bat` or `tools/flash-zh.bat` and select
 
 - **OM6626** uses the Full ZIP. The BAT preserves the factory boot area and installs the App and Recovery with the selected board settings. Separate App and Recovery segments cannot perform the complete installation.
 - **nRF52811** uses the Full ZIP. Internal flash, external settings, and GUI resources are written separately, and the App must match the GUI. The BAT handles all three. Use `generate-hex.bat` if you need the three matching HEX images for manual flashing.
-- **DA14585** uses the Full BIN in `full/`. The BAT prepares writes to external SPI flash for the selected board and skips the factory range `0x39000–0x3AFFF`. For wired flashing, the BAT finds and verifies the included SRAM helper. Wireless updates use the IMG in `ota/` without the helper.
+- **DA14585** uses `flash.bat` with the Full BIN in `full/`. The tool backs up the first 256 KiB before writing, skips the factory range `0x39000–0x3AFFF`, and starts the device after a complete readback and comparison. It requires Windows, Python 3.12+, and SEGGER J-Link 7.88j. The SRAM helper is included. Wireless updates use the IMG in `ota/` without the helper.
 
 ## Flash with a graphical tool
 

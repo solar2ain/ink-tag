@@ -43,7 +43,12 @@ def test_basic_inventory_binds_all_targets_and_candidate_stays_unpublished():
     manifest, record, release = candidate()
     assert all(item['edition'] == 'basic' for item in release['firmware'])
     inventory = native_inventory(ROOT)
-    bindings = firmware_binding(ROOT, record, release, manifest)
+    if digest((ROOT / INVENTORY).read_bytes()) != manifest['programmerTools'][0]['sha256']:
+        with pytest.raises(ValueError, match='Programmer inventory bytes changed'):
+            firmware_binding(ROOT, record, release, manifest)
+        bindings = firmware_binding(ROOT, record, release, manifest, repository_only=True)
+    else:
+        bindings = firmware_binding(ROOT, record, release, manifest)
     assert set(bindings) == {board['buildTarget'] for board in manifest['boards']}
     for board in manifest['boards']:
         review = {artifact['type']: artifact for artifact in bindings[board['buildTarget']]['artifacts']}

@@ -50,10 +50,13 @@ ADC_PROTECTED_GPIO = {1:'PB1', 2:'PB1', 3:'PB1', 4:'PB1', 5:'PB0',
 AUX_RAIL_GPIO = {1:15, 2:13, 3:15, 4:13, 5:13, 6:13, 7:15, 8:15, 9:None, 10:15}
 
 
-def validate_aux_wire(wire, pins, board_id):
-    """Same fixed v1/8258 mux and whole-net admission as the port consumer."""
-    if len(wire)!=12 or wire[0]!=1 or len(pins)!=16 or board_id not in AUX_RAIL_GPIO:
-        raise ConfigurationError('Invalid aux v1/backend')
+NFC_GPIO = frozenset(('PC0', 'PC1', 'PC4', 'PC6'))
+LEGACY_C_GPIO = frozenset(f'PC{i}' for i in range(8))
+
+
+def validate_pin_wire(pins, board_id, protected_c=NFC_GPIO):
+    if len(pins)!=16 or board_id not in ADC_PROTECTED_GPIO:
+        raise ConfigurationError('Invalid pin wire/backend')
     roles=('mosi','clock','cs','dc','reset','busy','enable','red','green','blue')
     mask=int.from_bytes(pins[2:4],'little');gpio={}
     for group,start,end in (('display',0,7),('led',7,10)):
@@ -65,8 +68,15 @@ def validate_aux_wire(wire, pins, board_id):
             gpio[group]['active_low']=[roles[i] for i in range(start,end) if mask&(1<<i)]
     # This check only validates existing routing/aux ownership. BUSY semantics
     # are separately resolved from the complete screen at Full admission.
-    if _pin_wire(gpio,board_id,not bool(mask&(1<<5)))!=pins:
-        raise ConfigurationError('Invalid complete pin backend for aux ownership')
+    if _pin_wire(gpio,board_id,not bool(mask&(1<<5)),protected_c)!=pins:
+        raise ConfigurationError('Invalid complete pin backend')
+
+
+def validate_aux_wire(wire, pins, board_id, protected_c=NFC_GPIO):
+    """Same fixed v1/8258 mux and whole-net admission as the port consumer."""
+    if len(wire)!=12 or wire[0]!=1 or board_id not in AUX_RAIL_GPIO:
+        raise ConfigurationError('Invalid aux v1/backend')
+    validate_pin_wire(pins, board_id, protected_c)
     selected=[]
     for index in range(3):
         pin,flags=wire[1+index*2:3+index*2]
@@ -81,7 +91,7 @@ def validate_aux_wire(wire, pins, board_id):
         raise ConfigurationError('Invalid PWM frequency or actual 8258 mux')
     selected.extend((a,b));used=set(pins[4:16])-{255}
     adc=ADC_PROTECTED_GPIO[board_id]
-    protected={5,6,7,28,*range(16,24),AUX_RAIL_GPIO[board_id]}
+    protected={5,6,7,28,*(16+int(pin[2]) for pin in protected_c),AUX_RAIL_GPIO[board_id]}
     if adc:protected.add((ord(adc[1])-65)*8+int(adc[2]))
     for pin in selected:
         if pin==255:continue
@@ -91,7 +101,7 @@ def validate_aux_wire(wire, pins, board_id):
     return bytes(wire)
 
 
-def aux_wire(gpio, pins, board_id):
+def aux_wire(gpio, pins, board_id, protected_c=NFC_GPIO):
     # All current TLSR profiles have no fitted qualified button. Never promote
     # suggested UART pads to defaults. Fixed list holes are explicit NONE.
     wire=bytearray((1,255,0,255,0,255,0,0,255,255,0xd0,7))
@@ -126,7 +136,7 @@ def aux_wire(gpio, pins, board_id):
             raise ConfigurationError('Buzzer frequency must be 500..8000 Hz')
         wire[7:10]=bytes((0 if mode=='off' else 3,a,b))
         wire[10:12]=frequency.to_bytes(2,'little')
-    return validate_aux_wire(bytes(wire),pins,board_id)
+    return validate_aux_wire(bytes(wire),pins,board_id,protected_c)
 
 
 def _mapping(value, keys, label):
@@ -134,7 +144,7 @@ def _mapping(value, keys, label):
         raise ConfigurationError(f"{label} requires exactly: {', '.join(keys)}")
 
 
-def _pin_wire(gpio, board_id, busy_high):
+def _pin_wire(gpio, board_id, busy_high, protected_c):
     roles=('mosi','clock','cs','dc','reset','busy','enable','red','green','blue')
     if type(gpio) is not dict or not {'display','led'}<=set(gpio)<= {'display','led','buttons','buzzer'}:
         raise ConfigurationError('gpio requires display/led; optional buttons/buzzer only')
@@ -143,7 +153,7 @@ def _pin_wire(gpio, board_id, busy_high):
         raise ConfigurationError('enable_active_low must be boolean and screen BUSY must be known')
     led=gpio['led']
     _mapping(led, (*roles[7:],'active_low'), 'gpio.led')
-    protected={'PA5','PA6',*(f'PC{i}' for i in range(8))}
+    protected={'PA5','PA6',*protected_c}
     if board_id not in ADC_PROTECTED_GPIO:
         raise ConfigurationError('unknown immutable GPIO protection backend')
     adc=ADC_PROTECTED_GPIO[board_id]
@@ -177,7 +187,7 @@ def _pin_wire(gpio, board_id, busy_high):
     return bytes((1,0,mask&255,mask>>8,*pins,255,255))
 
 
-def validate_board_config(data: dict) -> dict:
+def validate_board_config(data: dict, *, protected_c=NFC_GPIO) -> dict:
     _mapping(data, ("format_version", "board_marking", "screen", "gpio"), "board configuration")
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ConfigurationError("unsupported board configuration version")
@@ -221,8 +231,8 @@ def validate_board_config(data: dict) -> dict:
     busy_high=screen_busy_active_high(config)
     if busy_high is None:
         raise ConfigurationError('screen controller/recipe has no qualified BUSY semantics')
-    pin_wire=_pin_wire(gpio,board_id,busy_high)
-    aux=aux_wire(gpio,pin_wire,board_id)
+    pin_wire=_pin_wire(gpio,board_id,busy_high,protected_c)
+    aux=aux_wire(gpio,pin_wire,board_id,protected_c)
     no_panel = all(pin == 255 for pin in pin_wire[4:11])
     return {"format_version": 1, "firmware_family": "tlsr8359_hsel",
             "hardware": hardware, "board": board, "board_id": board_id,
@@ -237,8 +247,8 @@ def validate_board_config(data: dict) -> dict:
             "base_image_store_only": False}
 
 
-def read_board_config(path: str | Path) -> dict:
-    result = validate_board_config(load_board_config(path))
+def read_board_config(path: str | Path, *, protected_c=NFC_GPIO) -> dict:
+    result = validate_board_config(load_board_config(path), protected_c=protected_c)
     result["configuration_sha256"] = hashlib.sha256(Path(path).read_bytes()).hexdigest().upper()
     # Screen selection is explicit IC/recipe data; filenames and production
     # remarks never choose a different archive or immutable board identity.

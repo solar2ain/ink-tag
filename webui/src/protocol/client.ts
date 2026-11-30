@@ -3284,6 +3284,7 @@ export class InkTagClient {
     let transactionId = this.nextV2Transaction()
     let transferActive = false
     let imageLink: ImageLinkLease | null = null
+    let progressTimer: ReturnType<typeof setTimeout> | undefined
     try {
       store.setAction('picture', 0, saveToSlot ? '正在准备设备图槽。' : '正在初始化屏幕和传输通道。')
       const currentApp = () => {
@@ -3331,6 +3332,26 @@ export class InkTagClient {
       }
       let offset = 0
       const startedAt = performance.now()
+      let lastYieldAt = startedAt, lastProgressAt = startedAt
+      let progressLabel = ''
+      const publishProgress = () => {
+        if (progressTimer !== undefined) clearTimeout(progressTimer)
+        progressTimer = undefined
+        if (!ownsImage() || useDeviceStore.getState().action !== 'picture') return
+        lastProgressAt = performance.now()
+        store.setAction('picture', offset / totalSize, `正在传输${progressLabel}。`)
+      }
+      const updateDataProgress = (label: string) => {
+        progressLabel = label
+        const now = performance.now()
+        const wait = 100 - (now - lastProgressAt)
+        if (offset === totalSize || wait <= 0) publishProgress()
+        else progressTimer ??= setTimeout(publishProgress, wait)
+        // Fast consecutive ACKs can otherwise keep the browser in microtasks.
+        if (offset < totalSize && now - lastYieldAt >= 50 && imageDocumentVisibility() !== 'hidden') {
+          return new Promise<void>(resolve => setTimeout(() => { lastYieldAt = performance.now(); resolve() }, 0))
+        }
+      }
       const hostTiming = new ImageTransferTiming()
       let measuredChunks = 0, measuredEncoded = 0
       const quarters: number[] = []
@@ -3356,9 +3377,8 @@ export class InkTagClient {
           assertImageOwner()
           offset += block.decodedLength
           recordImageChunk(block.encoded.byteLength)
-          const label = this.stepLabel(step, format, screen)
-          store.setAction('picture', totalSize ? offset / totalSize : 0, `正在传输${label}。`)
-          if ((offset & 0x0fff) === 0) await new Promise(requestAnimationFrame)
+          const pause = updateDataProgress(this.stepLabel(step, format, screen))
+          if (pause) await pause
         }
       } else {
         for (const transfer of transfers) {
@@ -3375,8 +3395,8 @@ export class InkTagClient {
             assertImageOwner()
             offset += chunk.length
             recordImageChunk(chunk.byteLength)
-            store.setAction('picture', totalSize ? offset / totalSize : 0, `正在传输${label}。`)
-            if ((offset & 0x0fff) === 0) await new Promise(requestAnimationFrame)
+            const pause = updateDataProgress(label)
+            if (pause) await pause
           }
         }
       }
@@ -3456,6 +3476,7 @@ export class InkTagClient {
       }
       return storedId
     } catch (error) {
+      if (progressTimer !== undefined) clearTimeout(progressTimer)
       await imageLink?.close()
       imageLink = null
       if (transferActive && ownsImage()) {

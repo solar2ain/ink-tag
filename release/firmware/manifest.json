@@ -44,7 +44,7 @@
           }
         ]
       },
-      "toolsVersion": "0.2.0.9"
+      "toolsVersion": "0.2.0.13"
     },
     "gr551x_zkel": {
       "boardProfiles": [
@@ -134,7 +134,7 @@
           }
         ]
       },
-      "toolsVersion": "0.2.0.9"
+      "toolsVersion": "0.2.0.13"
     },
     "gr551x_zkel_internal": {
       "boardProfiles": [
@@ -176,7 +176,7 @@
           }
         ]
       },
-      "toolsVersion": "0.2.0.9"
+      "toolsVersion": "0.2.0.13"
     },
     "om6626_zkel": {
       "boardProfiles": [
@@ -353,7 +353,7 @@
           }
         ]
       },
-      "toolsVersion": "0.2.2.6"
+      "toolsVersion": "0.2.2.9"
     },
     "nrf52832_priceetag": {
       "boardProfiles": [

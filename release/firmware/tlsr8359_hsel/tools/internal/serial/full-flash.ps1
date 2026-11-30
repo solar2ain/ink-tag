@@ -6,7 +6,7 @@ param(
     [Parameter(Mandatory=$true)][string]$Board,
     [Parameter(Mandatory=$true)][string]$Port,
     [string]$ExpectedMac='', [string]$StockBackup='',
-    [switch]$SkipReadbackVerify, [switch]$Yes,
+    [switch]$SkipReadbackVerify, [switch]$AskReadback, [switch]$Yes,
     [switch]$AllowMissingUid,
     [int]$Baud=0, [int]$ReadBaud=0, [int]$ActivationMs=0,
     [ValidateRange(50,2000)][int]$ResetPulseMs=500,
@@ -70,8 +70,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Programmer default-data dependencies are incomplete. Run setup.bat; no CLI installation is required. No device accessed or erase started.' }
     if ($guided) {
         if ([string]::IsNullOrWhiteSpace($Port) -or $Port -eq 'auto') {
-            $Port = (Read-Host (Get-InkTagFlashText 'Exact CH340 port, for example COM13 (empty cancels)' '输入实际 CH340 串口，例如 COM13（回车取消）')).Trim()
-            if (!$Port) { throw (Get-InkTagFlashText 'Cancelled; no device accessed.' '已取消，未访问设备。') }
+            $Port = Select-TlsrSerialPort
         }
         if ($Port -notmatch '^COM[0-9]+$') {
             throw (Get-InkTagFlashText 'Invalid serial port. Enter the exact CH340 COM number.' '串口无效。请输入实际的 CH340 COM 编号。')
@@ -79,15 +78,17 @@ try {
         Write-InkTagTerminalStage (Get-InkTagFlashText 'WAITING FOR SWS' '等待 SWS 设备')
         $waiting = Get-InkTagFlashText 'Connect the CH340 and tag on {0}. Press Ctrl+C to cancel detection.' '请接入 {0} 的 CH340 和标签。按 Ctrl+C 取消探测。'
         Write-InkTagTerminalMessage ($waiting -f $Port)
-        $ToolPath = Resolve-Tlsr825xComFlasher -RequestedPath $ToolPath
-        & (Join-Path $PSScriptRoot '../probe.ps1') -Chip tlsr8359 -Port $Port -Python $pythonExe -ToolPath $ToolPath -RetryDetect:$RetryDetect -TimeoutSeconds $DetectTimeoutSeconds
-        $probeExit = $LASTEXITCODE
-        if ($probeExit -ne 0) {
-            if ($chinese) { Write-InkTagTerminalMessage ('SWS 探测结束，退出码 {0}。未开始烧录。' -f $probeExit) -Level ERROR }
-            exit $probeExit
+        if ($RetryDetect) {
+            $portWait = [Diagnostics.Stopwatch]::StartNew()
+            while ($Port -notin @(Get-TlsrSerialPortNames)) {
+                if ($DetectTimeoutSeconds -gt 0 -and $portWait.Elapsed.TotalSeconds -ge $DetectTimeoutSeconds) {
+                    throw ('Serial port {0} did not appear before the detection timeout; no device accessed.' -f $Port)
+                }
+                Start-Sleep -Seconds 1
+            }
         }
-        Write-InkTagTerminalMessage (Get-InkTagFlashText 'SWS responded. Checking the selected board and device identity.' 'SWS 已响应。接下来核对主板配置和设备身份。')
     }
+    $Port=Resolve-TlsrSerialPort -RequestedPort $Port -RequireQualifiedCh340
     $tag=[DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ')+'-'+[Guid]::NewGuid().ToString('N').Substring(0,8)
     $directory=Join-Path $repoRoot ('.local/full-config/hardware/{0}/{1}' -f $review.board_marking,$tag)
     New-Item -ItemType Directory -Path $directory | Out-Null
@@ -95,7 +96,6 @@ try {
     $factory=Join-Path $directory 'current-factory.bin'; $uidFile=Join-Path $directory 'flash-uid.json'
     $settings=Join-Path $directory 'private-current-settings.bin'
     $prepared=Join-Path $directory 'prepared-full.bin'; $readback=Join-Path $directory 'readback-spans.bin'
-    $Port=Resolve-TlsrSerialPort -RequestedPort $Port -RequireQualifiedCh340
     $resolvedTool=Resolve-Tlsr825xComFlasher -RequestedPath $ToolPath
     $invoke=Join-Path $PSScriptRoot 'invoke-tlsr8359-uart-sws.ps1'
     Write-InkTagTerminalStage 'LAYOUT-V1 CONFIGURED FULL'
@@ -125,6 +125,7 @@ try {
         & $pythonExe -u (Join-Path $PSScriptRoot 'tlsr825x-flash-identify.py') @uidOptions 2>&1 | Tee-Object -FilePath (Join-Path $directory 'uid.log') | Show-InkTagTerminalLog -CompletionMessage 'Flash identification step finished; no Flash erased or programmed.'
         $uidExitCode=$LASTEXITCODE
     } finally { $ErrorActionPreference=$uidErrorActionPreference }
+    if ($uidExitCode -in @(130, -1073741510)) { exit 130 }
     if ($uidExitCode -ne 0) { throw 'Fresh Flash identification failed; no erase.' }
     $uid=Get-Content -LiteralPath $uidFile -Raw | ConvertFrom-Json
     $observedJedec=[string]$uid.jedec
@@ -169,19 +170,20 @@ try {
     }
     $plan=[IO.Path]::ChangeExtension($prepared,'.plan.json')
     $phase='write'
-    Write-InkTagTerminalStage 'ONE COMPLETE WRITE; THEN ONE COMPLETE READBACK'
-    Write-InkTagTerminalMessage ('Please wait: one {0}-KiB write, then one complete readback; capacity bound {1} KiB. Before unlock: recheck UID/JEDEC, Factory/native Settings captures and prepared inputs. Old OTA epochs are not read. No write retries.' -f ($preparation.written_bytes/1024),($preparation.capacity/1024))
+    Write-InkTagTerminalStage 'ONE COMPLETE WRITE'
+    Write-InkTagTerminalMessage ('Please wait: one {0}-KiB write; capacity bound {1} KiB. Before unlock: recheck UID/JEDEC, Factory/native Settings captures and prepared inputs. Old OTA epochs are not read. No write retries.' -f ($preparation.written_bytes/1024),($preparation.capacity/1024))
     if ($SkipReadbackVerify) { Write-InkTagTerminalMessage 'Explicit SkipReadbackVerify: NOT VERIFIED. New Recovery/Settings verification still runs.' -Level WARNING }
     $writeOptions=$readOptions.Clone(); $writeOptions.Baud=$Baud; $writeOptions.ActivationBaud=$ReadBaud
     $writeOptions.Remove('ReadUnitUid')
-    & $invoke @writeOptions -Operation write -Address 0 -File $prepared -FullWritePlan $plan -PostWriteReadbackFile $readback -SkipReadbackVerify:$SkipReadbackVerify -Run 2>&1 | Tee-Object -FilePath (Join-Path $directory 'write.log') | Show-InkTagTerminalLog -CompletionMessage 'Write transport finished; checking final Full receipt.'
+    & $invoke @writeOptions -Operation write -Address 0 -File $prepared -FullWritePlan $plan -PostWriteReadbackFile $readback -SkipReadbackVerify:$SkipReadbackVerify -AskReadback:$AskReadback -Run 2>&1 | Tee-Object -FilePath (Join-Path $directory 'write.log') | Show-InkTagTerminalLog -CompletionMessage 'Write transport finished; checking final Full receipt.'
     if ($LASTEXITCODE -ne 0) { throw 'Write/readback failed or unknown. No automatic retry, reset, rollback or second Full.' }
     $transport=Get-Content -LiteralPath ([IO.Path]::ChangeExtension($readback,'.receipt.json')) -Raw | ConvertFrom-Json
-    $expectedStatus=if ($SkipReadbackVerify) {'FULL-WRITTEN-NOT-VERIFIED'} else {'FULL-READBACK-MATCHED'}
+    if ($transport.readbackSkipped -isnot [bool] -or (!$AskReadback -and $transport.readbackSkipped -ne [bool]$SkipReadbackVerify)) { throw 'Readback policy in the transport receipt differs from the requested policy.' }
+    $expectedStatus=if ($transport.readbackSkipped) {'FULL-WRITTEN-NOT-VERIFIED'} else {'FULL-READBACK-MATCHED'}
     if ($transport.status -ne $expectedStatus -or !$transport.recoveryStateVerified -or $transport.preparedSha256 -ne $preparation.prepared_sha256 -or $transport.planSha256 -ne $preparation.write_plan_sha256 -or $transport.writtenBytes -ne $preparation.written_bytes) { throw 'Transport receipt is incomplete/mismatched; installation not confirmed.' }
     if ($transport.readbackOrder -ne 'linear-address' -or $transport.writtenSha256 -ne $preparation.prepared_sha256) { throw 'Complete-image write receipt mismatch.' }
     if (!$transport.wholeChipResetRequested) { throw 'Native final reset was not requested; startup/retained-runtime cleanup remains unconfirmed.' }
-    if (!$SkipReadbackVerify -and ((Get-Item -LiteralPath $readback).Length -ne $transport.writtenBytes -or (Get-FileHash -LiteralPath $readback).Hash -ne $transport.writtenSha256 -or $transport.readbackSha256 -ne $transport.writtenSha256)) { throw 'Complete-image readback receipt mismatch.' }
+    if (!$transport.readbackSkipped -and ((Get-Item -LiteralPath $readback).Length -ne $transport.writtenBytes -or (Get-FileHash -LiteralPath $readback).Hash -ne $transport.writtenSha256 -or $transport.readbackSha256 -ne $transport.writtenSha256)) { throw 'Complete-image readback receipt mismatch.' }
     $names=if ($identity) { Get-TlsrExpectedBluetoothNames -MacAddress $identity } else { @{App=$null;Recovery=$null} }
     $appName=[string]$preparation.application_name_hint
     if (!$appName -and !$preparation.identity.automatic) { throw 'Prepared Settings have no valid application-name hint.' }

@@ -70,6 +70,36 @@ it.each([false, true])('optional bridge failure preserves ordinary product trans
   expect(close).not.toHaveBeenCalled()
 })
 
+it('publishes only acknowledged progress while a later DATA ACK is pending', async () => {
+  client.v2WritePayload = 20
+  let finish: (() => void) | undefined
+  client.writeV2TransferChunk.mockImplementationOnce(async () => {})
+    .mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve }))
+  const task = client.sendCanvasV2({ toDataURL: () => '' },
+    [{ step: 'bw', data: new Uint8Array(40) }], 1, screen, 'progress', false, 'image')
+  await vi.waitFor(() => expect(finish).toBeDefined())
+  await vi.waitFor(() => expect(useDeviceStore.getState().actionProgress).toBe(0.5))
+  expect(client.commitV2Transfer).not.toHaveBeenCalled()
+  finish!()
+  await task
+  expect(useDeviceStore.getState().action).toBe('idle')
+})
+
+it('yields after elapsed time without waiting for an exact byte boundary', async () => {
+  let now = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => now)
+  let markTimer = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  client.writeV2TransferChunk.mockImplementationOnce(async () => {
+    timer = setTimeout(() => { markTimer = true }, 0)
+    now = 60
+  }).mockImplementationOnce(async () => { expect(markTimer).toBe(true) })
+  try {
+    await client.sendCanvasV2({ toDataURL: () => '' },
+      [{ step: 'bw', data: new Uint8Array(40) }], 1, screen, 'yield', false, 'image')
+  } finally { if (timer !== undefined) clearTimeout(timer) }
+})
+
 it.each([false, true])('confirmed direct completion cannot resurrect picture busy after early COMPLETE: consumed=%s', async consumed => {
   useDeviceStore.setState({ action: 'picture', actionDetail: 'sending' })
   client.commitV2Transfer.mockImplementation(async () => {

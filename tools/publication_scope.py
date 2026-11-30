@@ -1,6 +1,8 @@
 """Exact client/firmware publication scope; no credentials or device operations."""
 from pathlib import Path
 import hashlib, json, zipfile, struct, sys
+import re
+import subprocess
 
 # Device discovery uses executable wire identities. Signed package targets are
 # a separate, fixed namespace; neither is inferred from product/display names.
@@ -35,7 +37,27 @@ def artifacts(release):
         result[a['name']]=a
     return list(result.values())
 
-def firmware_binding(repo, record, release, manifest):
+def tagged_programmer_inventory(repo, release_tag):
+    from basic_release import INVENTORY
+    if not re.fullmatch(r'v\d+\.\d+\.\d+(?:\.\d+)?(?:[-+][0-9A-Za-z.+-]+)?', release_tag):
+        raise ValueError('Invalid published release tag')
+
+    def blob(path):
+        return subprocess.run(
+            ['git', 'cat-file', 'blob', f'refs/tags/{release_tag}:{path}'],
+            cwd=repo, check=True, capture_output=True,
+        ).stdout
+
+    try:
+        for name in ('firmware/manifest.json', 'releases/record.json'):
+            if blob(name) != (repo / name).read_bytes():
+                raise ValueError(f'Published {name} differs from its tagged snapshot')
+        return blob(INVENTORY)
+    except subprocess.CalledProcessError as error:
+        raise ValueError(f'Published snapshot is unavailable for {release_tag}') from error
+
+
+def firmware_binding(repo, record, release, manifest, *, repository_only=False):
     selected=release.get('firmware',[])
     bundle = release.get('firmwareBundle')
     if bundle != manifest.get('firmwareBundle'):
@@ -49,6 +71,10 @@ def firmware_binding(repo, record, release, manifest):
         raise ValueError('New explicit firmware publication policy is required')
     boards={b['buildTarget']:b for b in manifest['boards'] if b.get('artifacts')}
     tools={t['buildTarget']:t for t in manifest.get('programmerTools',[])}
+    published_inventory = None
+    if repository_only and manifest.get('edition') == 'basic' and release.get('published') is True:
+        from basic_release import INVENTORY
+        published_inventory = tagged_programmer_inventory(repo, release['releaseTag'])
     result={}
     for item in selected:
         target=item['buildTarget'];board=boards.get(target);tool=tools.get(target)
@@ -64,8 +90,13 @@ def firmware_binding(repo, record, release, manifest):
         if any(item[k]!=board['publication'][k] for k in fields):raise ValueError('Firmware scope differs from native manifest')
         expected={k:tool[k] for k in ('toolsVersion','inventory','bytes','sha256')}
         if item['programmerInventory']!=expected:raise ValueError('Firmware programmer inventory differs')
-        inventory=repo/expected['inventory']
-        if not inventory.is_file() or inventory.stat().st_size!=expected['bytes'] or sha(inventory)!=expected['sha256']:
+        if published_inventory is None:
+            inventory = (repo / expected['inventory']).read_bytes()
+        elif expected['inventory'] == INVENTORY:
+            inventory = published_inventory
+        else:
+            raise ValueError('Unexpected BASIC programmer inventory path')
+        if len(inventory) != expected['bytes'] or hashlib.sha256(inventory).hexdigest() != expected['sha256']:
             raise ValueError('Programmer inventory bytes changed')
         native={(a['type'],a['name']):(a['bytes'],a['sha256']) for a in board['artifacts']}
         actual={(a['type'],a['name']):(a['bytes'],a['sha256']) for a in item['artifacts']}

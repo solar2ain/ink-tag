@@ -23,8 +23,8 @@
     },
     {
       "path": "check.ps1",
-      "bytes": 2881,
-      "sha256": "2b40baf1d2d4832f58d8ae5fbac62faba8469ce051f884e0ac5f5e630b9a27dd"
+      "bytes": 2917,
+      "sha256": "dcf11cf265d8a2ed257e612eb4a7dfa9495b835a6b8e4def8feca1ae75ceb812"
     },
     {
       "path": "device-pack/Devices/Onmicro/OM662XX.elf",
@@ -48,8 +48,8 @@
     },
     {
       "path": "entry.ps1",
-      "bytes": 8586,
-      "sha256": "bf32499364bca8a36edea9b5a6965bc928b8202199b30ddd5783b829c39695e3"
+      "bytes": 9535,
+      "sha256": "2906fe7d10443665c0f3cda71b439aff6a1bb1ccc012820912a4bb3155fa2744"
     },
     {
       "path": "full-capture.JLinkScript",
@@ -63,13 +63,13 @@
     },
     {
       "path": "jlink-tools.ps1",
-      "bytes": 4389,
-      "sha256": "ce6e5b060d335dddcdaad32ce85e3bc5a5240f48eeb56e1156b9a45d290132bf"
+      "bytes": 6618,
+      "sha256": "46cb1f5ee20adde6e4c11553cb32a945b9229ba896910ee5fdfd3897f328dc0c"
     },
     {
       "path": "native-operations.ps1",
-      "bytes": 44060,
-      "sha256": "16ff7a6ce99aefd734ccdf97a91eebcbdbf34d30e57023c5dee6f88db0d9594e"
+      "bytes": 44946,
+      "sha256": "cbb5782afc85ababc21b2ae3a47cdd7cfd33a008b411c1452bce63d642f0e50a"
     },
     {
       "path": "om-codec.ps1",
@@ -88,8 +88,8 @@
     },
     {
       "path": "om-native.ps1",
-      "bytes": 19855,
-      "sha256": "f9d3ecbc79400002bfafda5b18884edc9551798f99842778740092fa33611835"
+      "bytes": 21569,
+      "sha256": "105b11dfdf51120e677cf6dd6313450b2ba50c3363381f46eb545b957ff0bca4"
     },
     {
       "path": "om6626-readonly-v788j.jflash",
@@ -128,8 +128,18 @@
     },
     {
       "path": "terminal-log.ps1",
-      "bytes": 21873,
-      "sha256": "e62f338d60d98f0b32775d1a4c4cdcc8d3520a54a83be3eda1d59a99ec0f36f0"
+      "bytes": 22298,
+      "sha256": "85204a5362ec12d84c5fa905eef0fb26160ada847d2d04fe65614dee85cd9bca"
+    },
+    {
+      "path": "flash-log.bat",
+      "bytes": 1776,
+      "sha256": "9dd0e02af93b7de6db3ec9a3a244ce65756ec9c439596d08f2bebaeebf552311"
+    },
+    {
+      "path": "flash-session.ps1",
+      "bytes": 1375,
+      "sha256": "8ee71e00e6e23ead5be4466bcf73c10a0ce94cc1a6bd2e9a8fe5014429f9e1d3"
     }
   ]
 }

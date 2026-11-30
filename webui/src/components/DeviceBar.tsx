@@ -5,6 +5,7 @@ import { db } from '../data/db'
 import { updateDevicePreference } from '../data/devicePreferences'
 import { inktagClient } from '../protocol/client'
 import { compareInkTagDeviceNames, isKnownInkTagName } from '../protocol/bluetoothDiscovery'
+import { useShallow } from 'zustand/react/shallow'
 import { useDeviceStore } from '../store/device'
 import { displayDeviceName } from '../device/displayName'
 import { ThemeSwitcher } from './ThemeSwitcher'
@@ -29,7 +30,14 @@ const otaPhaseLabels = {
 }
 
 export function DeviceBar() {
-  const state = useDeviceStore()
+  const state = useDeviceStore(useShallow(device => ({
+    actionDetail: device.actionDetail, action: device.action, otaPhase: device.otaPhase,
+    connection: device.connection, firmwareVersion: device.firmwareVersion, logs: device.logs,
+    lastDeviceId: device.lastDeviceId, lastDeviceAlias: device.lastDeviceAlias, lastDeviceName: device.lastDeviceName,
+    deviceId: device.deviceId, localAlias: device.localAlias, deviceName: device.deviceName,
+    boardId: device.boardId, voltage: device.voltage, activation: device.activation,
+    clearLogs: device.clearLogs,
+  })))
   const actionLabel = state.actionDetail.includes('正在刷新墨水屏') ||
     state.actionDetail.includes('清空并刷新墨水屏')
     ? '正在刷新屏幕'

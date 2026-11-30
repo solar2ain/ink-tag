@@ -12,10 +12,11 @@ import zipfile
 
 from ble_factory_address import decode
 from inktag_programmer_formats.ota import inspect_package
-from tlsr_factory_config import validate_records, validate_aux_record, PIN_CONFIG_CAPABILITY, AUX_CAPABILITY
+from tlsr_factory_config import (validate_records, validate_aux_record, PIN_CONFIG_CAPABILITY,
+                                 PIN_ROUTING_CAPABILITY, AUX_CAPABILITY, protected_port_c)
 from tlsr_full_flash_address import selector, typed_pair
 import tlsr_full_flash_address as factory_address
-from tlsr_full_flash_config import ROOT, PCB_BACKENDS
+from tlsr_full_flash_config import ROOT, PCB_BACKENDS, validate_pin_wire
 from tlsr_full_flash_contract import resolve_contract
 from tlsr_full_flash_state import BASE_BYTES, FACTORY, defaults, initialize_full_state, sha
 from tlsr_trusted_entry_profile import check_pair
@@ -61,14 +62,17 @@ def inspect_bin(image: bytes, context: dict | None = None) -> dict:
     recovery = native(0x40000, 0x11000)
     stage0 = native(0, 0x1000)
     check_pair(raw_application, recovery, 'layout-v1', stage0)
-    if not typed_pair(application, recovery) or PIN_CONFIG_CAPABILITY not in raw_application:
+    if not typed_pair(application, recovery) or not any(
+            marker in raw_application for marker in (PIN_CONFIG_CAPABILITY, PIN_ROUTING_CAPABILITY)):
         raise ValueError('Bin requires current typed-address/pin-aware App and Recovery')
+    protected_c = protected_port_c(raw_application, base_profile)
+    validate_pin_wire(pins, board_id, protected_c)
     if base_profile:
         if image[0x7F130:0x7F140] != b'\xff'*16 or AUX_CAPABILITY in raw_application:
             raise ValueError('Unsigned Base requires its actual non-custom-input profile')
         aux = BASE_AUX_WIRE
     else:
-        aux = validate_aux_record(image[0x7F130:0x7F140], pins, board_id)
+        aux = validate_aux_record(image[0x7F130:0x7F140], pins, board_id, protected_c)
         if aux is None or AUX_CAPABILITY not in raw_application:
             raise ValueError('Signed bin requires complete AUX defaults and consumer')
     automatic = all(AUTO_CAPABILITY in role for role in (application, recovery))
@@ -129,7 +133,7 @@ def inspect_bin(image: bytes, context: dict | None = None) -> dict:
                 archive.writestr('application.bin', application)
             inspect_package(package)
 
-    records, links = defaults(address[::-1] if address is not None else None, screen, pins, aux, board_id)
+    records, links = defaults(address[::-1] if address is not None else None, screen, pins, aux, board_id, protected_c)
     state = initialize_full_state(records, epoch, confirmed=True)
     expected = bytearray(b'\xff' * len(image))
     for at, data in ((0, stage0), (0x1000, application), (0x40000, recovery),
@@ -228,7 +232,8 @@ def extract_request(arguments):
 
 
 def install(backend, source: Path, receipt: Path, image: bytes, expected_jedec: bytes,
-            *, output: Path | None = None, progress=None, expected_context_sha: str | None = None):
+            *, output: Path | None = None, progress=None, expected_context_sha: str | None = None,
+            confirm_readback=None):
     """One exact bin write, optional readback; no UID/Factory/Settings capture."""
     current,review = inspect_file(source)  # Before backend.main opens the port.
     if current!=image:raise ValueError('Bin changed since inspection; no device access')
@@ -244,7 +249,7 @@ def install(backend, source: Path, receipt: Path, image: bytes, expected_jedec: 
     mutation_started = write_finished = transport_failed = False
     result = dict(schema='inktag-tlsr-bin-flash-v1', status='BIN-NOT-WRITTEN',
                   imageSha256=sha(image), writtenBytes=None, readbackSha256=None,
-                  jedec=expected_jedec.hex().upper(), readbackRequested=output is not None,
+                  jedec=expected_jedec.hex().upper(), readbackRequested=output is not None and confirm_readback is None,
                   wholeChipResetRequested=False, hardwareBootObserved=False,
                   upperFlashTouched=len(image)>BASE_BYTES, writeRetryAllowed=False,
                   writeTransportError=None)
@@ -313,24 +318,26 @@ def install(backend, source: Path, receipt: Path, image: bytes, expected_jedec: 
             raise ValueError('Bin changed before erase')
         result['status'] = 'BIN-WRITE-FAILED-OR-UNKNOWN'
         save()
-        from contextlib import nullcontext
-        with (output.open('xb') if output is not None else nullcontext(None)) as readback:
-            data = io.BytesIO(image)
-            if progress:
-                data = progress(data, len(image))
-            if not original_write(port, data, 0, len(image), True):
-                return False
-            write_finished = True  # Read-only verification may retain bounded read retries.
-            if progress:
-                data.finish()
-            result.update(status='BIN-WRITTEN-NOT-VERIFIED', writtenBytes=len(image))
-            save()
-            if output is None:
-                completed = True
-                print(f'BIN-WRITTEN-NOT-VERIFIED: {len(image)} bytes; no readback requested.', flush=True)
-                return True
-            print(f'BIN READBACK: complete {len(image)}-byte comparison; no reset or write retry.', flush=True)
-            backend.InkTagSetExpectedReadback(image)
+        data = io.BytesIO(image)
+        if progress:
+            data = progress(data, len(image))
+        if not original_write(port, data, 0, len(image), True):
+            return False
+        write_finished = True  # Read-only verification may retain bounded read retries.
+        if progress:
+            data.finish()
+        result.update(status='BIN-WRITTEN-NOT-VERIFIED', writtenBytes=len(image))
+        save()
+        verify = output is not None and (confirm_readback is None or confirm_readback(port, len(image)))
+        if not verify:
+            completed = True
+            print(f'BIN-WRITTEN-NOT-VERIFIED: {len(image)} bytes; starting the device without complete readback.', flush=True)
+            return True
+        result['readbackRequested'] = True
+        save()
+        print(f'BIN READBACK: complete {len(image)}-byte comparison; no reset or write retry.', flush=True)
+        backend.InkTagSetExpectedReadback(image)
+        with output.open('xb') as readback:
             if not backend.FlashReadBlock(port, readback, 0, len(image)):
                 return False
         if output.read_bytes() != image:

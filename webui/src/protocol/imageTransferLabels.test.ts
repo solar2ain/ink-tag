@@ -18,8 +18,10 @@ const transport = inktagClient as unknown as {
   stepLabel: (step: ImageStep, format: number, screen: ScreenConfig) => string
 }
 const previous = { capabilities: transport.v2Capabilities, chunk: transport.v2WritePayload }
+const originalStore = useDeviceStore.getState()
 afterEach(() => {
   vi.restoreAllMocks()
+  useDeviceStore.setState(originalStore)
   transport.v2Capabilities = previous.capabilities
   transport.v2WritePayload = previous.chunk
 })
@@ -62,8 +64,9 @@ describe('image transfer presentation does not redefine wire channels', () => {
           restored.set(decoded, offset)
         }
       })
-      const action = vi.spyOn(useDeviceStore.getState(), 'setAction').mockImplementation(() => undefined)
-      const log = vi.spyOn(useDeviceStore.getState(), 'addLog').mockImplementation(() => undefined)
+      const action = vi.fn(originalStore.setAction)
+      const log = vi.fn()
+      useDeviceStore.setState({ setAction: action, addLog: log })
       await transport.sendCanvasV2({} as HTMLCanvasElement, encoded.transfers,
         encoded.format, screen, '', false, 'image')
       expect(begin).toHaveLength(1)

@@ -62,15 +62,6 @@ public static class InkTagNordicImage {
         }
         return files;
     }
-    public static byte[] FullZip(byte[] metadata,byte[] hex,byte[] ota) {
-        using(MemoryStream m=new MemoryStream()) {
-            using(ZipArchive z=new ZipArchive(m,ZipArchiveMode.Create,true)) {
-                string[] names={"base.json","full.hex","app-ota.zip"};byte[][] data={metadata,hex,ota};
-                for(int i=0;i<names.Length;i++) { ZipArchiveEntry e=z.CreateEntry(names[i],CompressionLevel.Optimal); e.LastWriteTime=new DateTimeOffset(1980,1,1,0,0,0,TimeSpan.Zero); using(Stream s=e.Open()) s.Write(data[i],0,data[i].Length); }
-            }
-            return m.ToArray();
-        }
-    }
     public static byte[] ReadHex(byte[] data) {
         byte[] image=Fill(FlashBytes,255); bool[] seen=new bool[FlashBytes]; uint high=0; bool eof=false;
         foreach(string line in Encoding.ASCII.GetString(data).Split(new char[]{'\n','\r'},StringSplitOptions.RemoveEmptyEntries)) {
@@ -89,12 +80,10 @@ public static class InkTagNordicImage {
         List<byte> line=new List<byte>(); line.Add((byte)bytes.Length); line.Add((byte)(address>>8)); line.Add((byte)address); line.Add((byte)type); line.AddRange(bytes); line.Add((byte)(-line.Sum(x=>(int)x)));
         return ":"+BitConverter.ToString(line.ToArray()).Replace("-","");
     }
-    public static string WriteHex(byte[] image) {return WriteHex(image,FlashBytes);}
-    public static string TemplateHex(byte[] image) {return WriteHex(image,0x60000);}
-    static string WriteHex(byte[] image,int extent) {
+    public static string WriteHex(byte[] image) {
         if(image.Length!=FlashBytes) throw new InvalidDataException("Full main-Flash size");
         StringBuilder s=new StringBuilder();
-        for(int i=0;i<extent;i+=16) { if((i&65535)==0) s.AppendLine(HexLine(0,4,new byte[]{(byte)(i>>24),(byte)(i>>16)})); s.AppendLine(HexLine(i&65535,0,Part(image,i,16))); }
+        for(int i=0;i<FlashBytes;i+=16) { if((i&65535)==0) s.AppendLine(HexLine(0,4,new byte[]{(byte)(i>>24),(byte)(i>>16)})); s.AppendLine(HexLine(i&65535,0,Part(image,i,16))); }
         s.AppendLine(":00000001FF"); return s.ToString();
     }
     static uint Varint(byte[] b,ref int at) { uint v=0; for(int n=0;n<5 && at<b.Length;n++) { byte c=b[at++]; if(n==4 && c>15) break; v|=(uint)(c&127)<<(n*7); if(c<128) return v; } throw new InvalidDataException("Native init varint"); }

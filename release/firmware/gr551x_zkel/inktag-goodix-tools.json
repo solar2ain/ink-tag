@@ -4,21 +4,17 @@
   "firmwareIncluded": false,
   "chip": "gr551x",
   "firmwareFamily": "gr551x_zkc42v",
-  "buildId": "native-guide-48c59270c822",
-  "sourceCommit": "48c59270c8224552bfb4c022dbcef8c3b1566b70",
+  "buildId": "native-guide-2736974c0b3c",
+  "sourceCommit": "2736974c0b3c1c536217df6d3aefd601351ebd32",
   "runtime": "tools/internal/runtime",
   "files": {
-    "CLEAN_FLASHING.md": {
-      "bytes": 11767,
-      "sha256": "4061df3f7ed263b0bb8bd5cf583ba22f07c251c1e225d8c8376645387e99d083"
-    },
     "README.en.md": {
-      "bytes": 312,
-      "sha256": "89ff899d29a3abaf293acba153146626753f8b5a5d271c55418cea3f1b6de14c"
+      "bytes": 2432,
+      "sha256": "02e2f15c5328dd072d199abe2817f48b84640bdbbd367d61f80eebc0e511020d"
     },
     "README.md": {
-      "bytes": 291,
-      "sha256": "23caa3ad965d93e2d0ece01adb3f5e1054fe71f9d8b566eb34b3c2c8d176f0fd"
+      "bytes": 2349,
+      "sha256": "280025209705f556bf7bc943da268ed21e87a6e26cf94979ddaaa707e77f67c3"
     },
     "THIRD_PARTY_NOTICES.md": {
       "bytes": 446,
@@ -40,21 +36,33 @@
       "bytes": 525,
       "sha256": "97118652a4d5b350dbd89708fe7a06cb5c2c11e964697ab51153ec43ed6d3459"
     },
+    "tools/flash-bin-zh.bat": {
+      "bytes": 827,
+      "sha256": "f52904a01e1e15dac81d0e81bd98423ad91458be10f2d506ef7ed0eb898cdd5d"
+    },
     "tools/flash-bin.bat": {
-      "bytes": 190,
-      "sha256": "bd55d5796353c488f083764f71affb03cb65c633101ed544f69855d3aab3c6b9"
+      "bytes": 1336,
+      "sha256": "f85fb2355701a122fe25bc751a0b884e3d56c66e095610350fbb10f38076a68b"
     },
     "tools/flash-zh.bat": {
-      "bytes": 104,
-      "sha256": "6e073df352a3f7e278df8fee166a425d9aec06647dd812bd631f5a79862d33a0"
+      "bytes": 823,
+      "sha256": "e6d40c9591102dda1ba0cf44c6f869abd8613522746c4734afd7fc11ff9471d7"
     },
     "tools/flash.bat": {
-      "bytes": 940,
-      "sha256": "687b53eea1c1996f53ab2c91174a2d255129353ef5ffc80985f6ccb8031c5d5b"
+      "bytes": 1844,
+      "sha256": "4c63c66145356a1f665f245d732381176a3e044070807eaf1311ae6b786e816f"
     },
     "tools/generate-bin.bat": {
-      "bytes": 193,
-      "sha256": "ceba8b9f5a1902f53a5cb187082d473decaee40819c5867de5ab0481843b6b2c"
+      "bytes": 352,
+      "sha256": "d1671123f274be5363fb0ad285ec8e9e5d2548abc8072d1b4cf7673e1482bd97"
+    },
+    "tools/internal/flash-log.bat": {
+      "bytes": 1776,
+      "sha256": "9dd0e02af93b7de6db3ec9a3a244ce65756ec9c439596d08f2bebaeebf552311"
+    },
+    "tools/internal/flash-session.ps1": {
+      "bytes": 1375,
+      "sha256": "8ee71e00e6e23ead5be4466bcf73c10a0ce94cc1a6bd2e9a8fe5014429f9e1d3"
     },
     "tools/internal/runtime/cli/LICENSE": {
       "bytes": 35184,
@@ -109,20 +117,20 @@
       "sha256": "1d7305f8b124be4089631bf1705b18860d5d5ade4d8607fd562de442ee3db25a"
     },
     "tools/internal/runtime/tools/hardware/goodix-clean-flash.ps1": {
-      "bytes": 9305,
-      "sha256": "b32031addcdc75eead2122be473b885d5d49df38a463ba5f5c31627a6dbf9e1a"
+      "bytes": 12154,
+      "sha256": "a83c1c2c23c5c8646d9c6200eccc59f9eeccf9c720b908837906206adb86eb2e"
     },
     "tools/internal/runtime/tools/hardware/goodix-clean-format.ps1": {
       "bytes": 44962,
       "sha256": "2c55ac18e17ad86cfa981ed7fdf3ed365db451b33ae480a0dc3b20d72db28587"
     },
     "tools/internal/runtime/tools/hardware/goodix-clean-guide.ps1": {
-      "bytes": 6262,
-      "sha256": "a6574aa2622ef02f9cb3a7450602c4fcd155f78e28d1b7d9005dfee111e81033"
+      "bytes": 10441,
+      "sha256": "ae625d6a26e9bf46f67ccac70972a324dda8093105f494604430e80403653cbd"
     },
     "tools/internal/runtime/tools/hardware/goodix-clean-programmer.ps1": {
-      "bytes": 20165,
-      "sha256": "4562ba0e91980b09b8d0ad0b5084f81f985d483224800bd434a6a5bbedd3fc01"
+      "bytes": 22527,
+      "sha256": "7762037aa2bcc184a713bcb657791a89cf64f7c467e64580ccfffcd8fb4b0a0b"
     },
     "tools/internal/runtime/tools/hardware/goodix-clean-screen-rules.json": {
       "bytes": 11895,
@@ -281,32 +289,44 @@
       "sha256": "f30f0d20009bf0a5a72867b797b017155b3ace777e9b65b1cc218a089eca9127"
     },
     "tools/internal/runtime/tools/platforms/goodix/common/programmer/internal/terminal-log.ps1": {
-      "bytes": 8463,
-      "sha256": "4f27c0cbb8f124139338c2bb1a209ea6154cf099c390ee2a9a026f88a72a45ed"
+      "bytes": 8459,
+      "sha256": "289ae373a3f7c5838cd4e03b2abfabaf008a67ebc1ba948e529ba1efb99e6591"
     },
     "tools/internal/runtime/tools/platforms/goodix/gr551x/programmer/backup.ps1": {
       "bytes": 2647,
       "sha256": "eb63048c488ea24881d2fbba25e35089ed76b8ac8d63e56022c1e2fe406a0be8"
     },
+    "tools/internal/runtime/tools/platforms/goodix/gr551x/programmer/flash-bin-zh.bat": {
+      "bytes": 827,
+      "sha256": "f52904a01e1e15dac81d0e81bd98423ad91458be10f2d506ef7ed0eb898cdd5d"
+    },
     "tools/internal/runtime/tools/platforms/goodix/gr551x/programmer/flash-bin.bat": {
-      "bytes": 188,
-      "sha256": "7326e85a8a20f0644466d954be4f857c3143423b983a16feb803007505a6952f"
+      "bytes": 1334,
+      "sha256": "60b942c4aa92720bdbdc518dbcba88ea0638ad2e9f782613f6d3df897106fbd9"
     },
     "tools/internal/runtime/tools/platforms/goodix/gr551x/programmer/flash-zh.bat": {
-      "bytes": 104,
-      "sha256": "6e073df352a3f7e278df8fee166a425d9aec06647dd812bd631f5a79862d33a0"
+      "bytes": 823,
+      "sha256": "e6d40c9591102dda1ba0cf44c6f869abd8613522746c4734afd7fc11ff9471d7"
     },
     "tools/internal/runtime/tools/platforms/goodix/gr551x/programmer/flash.bat": {
-      "bytes": 936,
-      "sha256": "e2c00e7d6259b41135add017f3a5b61732770b3bc3393934cd9e824de9724046"
+      "bytes": 1840,
+      "sha256": "87b3d9d147c9058f4fc474477f9ea54f07e9e7809b6c8d3a6e674137ec9492c3"
     },
     "tools/internal/runtime/tools/platforms/goodix/gr551x/programmer/flash.ps1": {
       "bytes": 1446,
       "sha256": "382c4369347887910efbafc4e75be9b730417761bc88c97cc529e29551039450"
     },
     "tools/internal/runtime/tools/platforms/goodix/gr551x/programmer/generate-bin.bat": {
-      "bytes": 191,
-      "sha256": "4bae06bb225ebc55634eba6d0cbec63aacfa126507535028fdd65bf934875978"
+      "bytes": 350,
+      "sha256": "085a6d8deb60002ab2ed8e633273a2d45819b33292ce357e2a78ef88742761af"
+    },
+    "tools/internal/runtime/tools/platforms/goodix/gr551x/programmer/internal/flash-log.bat": {
+      "bytes": 1776,
+      "sha256": "9dd0e02af93b7de6db3ec9a3a244ce65756ec9c439596d08f2bebaeebf552311"
+    },
+    "tools/internal/runtime/tools/platforms/goodix/gr551x/programmer/internal/flash-session.ps1": {
+      "bytes": 1375,
+      "sha256": "8ee71e00e6e23ead5be4466bcf73c10a0ce94cc1a6bd2e9a8fe5014429f9e1d3"
     },
     "tools/internal/runtime/tools/platforms/goodix/gr551x/programmer/internal/gr551x-package.ps1": {
       "bytes": 21609,
@@ -331,7 +351,7 @@
   },
   "buildTarget": "gr551x_zkel",
   "brand": "zkel",
-  "toolsVersion": "0.2.0.9",
+  "toolsVersion": "0.2.0.13",
   "format": "plaintext-directory",
-  "baselineManifestSha256": "1652ff5e3d742a5e3519ce42867e7d12180f7edb1a2f9aaf2b577d0905cc7d1f"
+  "baselineManifestSha256": "3fe94d2b2f581bde8e7b52250ae891daa8c6c098e8a0a91f8b292622bc18fce8"
 }

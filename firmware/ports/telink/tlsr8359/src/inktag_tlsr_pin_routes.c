@@ -18,7 +18,7 @@ static RAM uint8_t s_led_active_low;
 #if INKTAG_BUILD_PRO
 #include "inktag_pin_aux_contract_pro.inc"
 #endif
-static const char s_pin_contract[]="INKTAG-TL-PINS2";
+static const char s_pin_contract[]="INKTAG-TL-PINS3";
 typedef char gpio_offsets_fit[(sizeof(inktag_tlsr_gpio_profile_t)<=256u)?1:-1];
 
 /* Exactly the inverse of the public single-bit B85 encoding. Invalid/zero
@@ -33,7 +33,11 @@ static uint32_t protected_gpio(uint32_t gpio) {
 static void pin_backend_init(inktag_tlsr_pin_backend_t *backend,
     const inktag_tlsr_board_profile_t *base) {
     backend->usable=UINT32_MAX;
-    backend->protected_pins=UINT32_C(0x00ff0060)|protected_gpio(base->supply_adc);
+    backend->protected_pins=UINT32_C(0x00000060)|protected_gpio(base->supply_adc);
+#if INKTAG_BUILD_PRO
+    /* The NFC backend configures PC0/PC1/PC4/PC6 at App startup. */
+    backend->protected_pins|=UINT32_C(0x00530000);
+#endif
 }
 /* One checked Factory reader shared by both boot consumers. No cache,
  * additional Flash access, GPIO application or change to startup order. */
@@ -188,10 +192,7 @@ void inktag_tlsr_pin_routes_init(inktag_board_id_t board) {
     const inktag_tlsr_board_profile_t *base=inktag_tlsr_board_profile(board);
     s_default_valid=s_gpio_valid=s_gpio_overridden=false;
     if (!base || !inktag_tlsr_board_pin_record_required()) return;
-    /* The public namespace excludes port E/MSPI. Conservatively reserve the
-     * complete C bank (fixed NFC and stock wake/clock nets), USB/debug PA5/6
-     * and the safety ADC. This is a backend ownership boundary, not a claim
-     * that all remaining pads on a newly wired PCB are electrically qualified. */
+    /* Port E/MSPI is outside the routing namespace. */
     pin_backend_init(&s_pin_backend,base);
     if (!factory_pins_read(board,&s_pin_backend,&s_pin_defaults) ||
         !pin_aux_disjoint(&s_pin_defaults)) return;

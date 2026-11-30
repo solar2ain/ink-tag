@@ -1,4 +1,4 @@
-# Presentation only. No device operation, retry, timeout or file-write logic.
+﻿# Presentation only. No device operation, retry, timeout or file-write logic.
 $script:InkTagTerminalProgressActive = $false
 
 function Get-InkTagFlashText {
@@ -112,6 +112,8 @@ function Write-InkTagTerminalProgress {
 
 function Write-InkTagTerminalStage {
     param([string]$Name)
+    Complete-InkTagTerminalProgress
+    Write-Host ''
     Write-InkTagTerminalMessage ("-------------------- {0} --------------------" -f $Name)
 }
 
@@ -122,7 +124,10 @@ function Show-InkTagTerminalLog {
     begin { $lastPercent = ""; $lastAction = ""; $readbackSkipped = $false }
     process {
         $line = [string]$InputObject
-        if ($InputObject -isnot [Management.Automation.ErrorRecord] -and
+        if ($line -match '^Complete readback of (\d+) KiB \(about (\d+) min, (\d+) baud; link retries may extend it\)\? (\[[Yy]/[Nn]\])$') {
+            $question = Get-InkTagFlashText '{0}' '完整回读 {1} KiB？预计约 {2} 分钟（{3} 波特，重试可能延长）{4}'
+            Write-InkTagTerminalMessage ($question -f $line,$Matches[1],$Matches[2],$Matches[3],$Matches[4])
+        } elseif ($InputObject -isnot [Management.Automation.ErrorRecord] -and
             $line -match '^Continue with the detected Flash model for this run\? \[y/N\]$') {
             # Interactive input is not verbose/debug output. Always show the
             # complete question before the native child waits for stdin.
@@ -136,8 +141,8 @@ function Show-InkTagTerminalLog {
         } elseif ($InputObject -is [Management.Automation.ErrorRecord] -or
             $line -match '(?i)\b(error|exception|failed|failure|refused|denied|mismatch|invalid|timeout|timed out|cannot|not found)\b|Flash JEDEC differs|no array read') {
             Write-InkTagTerminalMessage $line -Level ERROR
-        } elseif ($line -match '^\s*WARNING:|Unstable 256-byte SWS frame|^FULL WRITE COMPLETE / READBACK SKIPPED:|^FULL READBACK SKIPPED:') {
-            if ($line -match '^FULL WRITE COMPLETE / READBACK SKIPPED:|^FULL READBACK SKIPPED:') { $readbackSkipped = $true }
+        } elseif ($line -match '^\s*WARNING:|Unstable 256-byte SWS frame|^FULL WRITE COMPLETE / READBACK SKIPPED:|^FULL READBACK SKIPPED:|^BIN-WRITTEN-NOT-VERIFIED:') {
+            if ($line -match '^FULL WRITE COMPLETE / READBACK SKIPPED:|^FULL READBACK SKIPPED:|^BIN-WRITTEN-NOT-VERIFIED:') { $readbackSkipped = $true }
             Write-InkTagTerminalMessage $line -Level WARNING
         } elseif ($line -match '(?i)\b(reading|read/verify|verifying|programming|writing|erasing)\s+(\d+(?:\.\d+)?)%') {
             if ($Matches[2] -ne $lastPercent -or $Matches[1] -ne $lastAction -or $VerbosePreference -eq 'Continue') {
@@ -159,7 +164,7 @@ function Show-InkTagTerminalLog {
             # writes. Only the owning operation may announce overall success.
             if ($readbackSkipped) { Write-InkTagTerminalMessage 'Write transport finished; readback was explicitly skipped. NOT VERIFIED.' -Level WARNING }
             else { Write-InkTagTerminalMessage $CompletionMessage }
-        } elseif ($line -match '^\s*(RESET RTS:|RESET SWS:|Activation detected|CONTACT WAIT:|FLASH BUS:|PC =|Observed Flash JEDEC:|Observed Flash status:|Flash JEDEC samples:|Flash UID:|Flash status samples:|BACKUP STAGE:|BACKUP READ|PROGRAMMING:|FULL WRITE:|FULL WRITE COMPLETE:|FULL READBACK:|FULL READBACK MATCHED:|FULL-READBACK-MATCHED:|Readback complete|Flash and .* verification OK)') {
+        } elseif ($line -match '^\s*(RESET RTS:|RESET SWS:|Activation detected|CONTACT WAIT:|FLASH BUS:|PC =|Observed Flash JEDEC:|Observed Flash status:|Flash JEDEC samples:|Flash UID:|Flash status samples:|BACKUP STAGE:|BACKUP READ|PROGRAMMING:|FULL WRITE:|FULL WRITE COMPLETE:|FULL READBACK:|FULL READBACK MATCHED:|FULL-READBACK-MATCHED:|BIN READBACK:|Run application with TLSR8359 whole-chip reset|Readback complete|Flash and .* verification OK)') {
             Write-InkTagTerminalMessage $line -Level $(if ($line -match 'verification OK|FULL READBACK MATCHED:|FULL-READBACK-MATCHED:') { 'SUCCESS' } else { 'INFO' })
         } elseif ($VerbosePreference -eq 'Continue') {
             Write-InkTagTerminalMessage $line -Level DEBUG

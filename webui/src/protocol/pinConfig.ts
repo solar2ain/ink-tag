@@ -10,9 +10,10 @@ export type PinRole = typeof pinRoles[number]
 export type PinConfig = { activeLow: number; pins: Record<PinRole, number> }
 export type PinReport = { overridePresent: boolean; defaultValid: boolean; recipeBusyDerived?: boolean; editableRoles: number; default: PinConfig | null; effective: PinConfig }
 export const activeLowMask = RELEASE_EDITABLE_ACTIVE_LOW_MASK
+export const isTlsrPinFamily = (family: string) => /^tlsr8359(?:_|$)/.test(family)
 export function gpioLabel(pin: number, family: string) {
   if (pin === 255) return '未连接'
-  if (family.startsWith('tlsr8359_') && pin >= 0 && pin < 32) return `P${'ABCD'[pin >> 3]}${pin & 7} (${pin})`
+  if (isTlsrPinFamily(family) && pin >= 0 && pin < 32) return `P${'ABCD'[pin >> 3]}${pin & 7} (${pin})`
   if (/^da14585(?:_|$)/.test(boardDisplayName(family)) && Number.isInteger(pin) && pin >= 0 && pin < 64) return `P${pin >> 4}.${pin & 15} (${pin})`
   return `GPIO ${pin}`
 }

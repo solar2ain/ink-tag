@@ -1,11 +1,11 @@
-function Test-InkTagWaitCancellation {
+﻿function Test-InkTagWaitCancellation {
     if(-not [Console]::IsInputRedirected -and [Console]::KeyAvailable) {
         $key=[Console]::ReadKey($true)
         if($key.Key -in @([ConsoleKey]::Q,[ConsoleKey]::Escape)){throw [OperationCanceledException]::new('Cancelled before programming')}
     }
 }
 function Wait-InkTagDeviceRetry([string]$Message) {
-    Write-Host $Message
+    Write-InitMessage $Message Yellow
     for($i=0;$i -lt 20;$i++){Test-InkTagWaitCancellation;Start-Sleep -Milliseconds 100}
 }
 
@@ -72,6 +72,75 @@ function Resolve-InkTagJLinkTool {
     throw "$ToolName was not found. Install SEGGER J-Link Software and Documentation Pack 7.88j, or set INKTAG_JLINK_HOME."
 }
 
+$script:InitProgressActive = $false
+
+function Complete-InitProgress {
+    if ($script:InitProgressActive) {
+        Write-Host ''
+        $script:InitProgressActive = $false
+    }
+}
+
+function Write-InitProgressLine([string]$Text) {
+    if ($Json) { return }
+    $width = 0
+    $cells = 0
+    if ($Host.Name -eq 'ConsoleHost' -and ![Console]::IsOutputRedirected) {
+        try {
+            $width = [Console]::WindowWidth - 1
+            $cells = $Host.UI.RawUI.LengthInBufferCells($Text)
+        } catch { $width = 0 }
+    }
+    if ($width -le 0 -or $cells -gt $width) {
+        Complete-InitProgress
+        Write-InitMessage $Text Cyan
+        return
+    }
+    $line = [string][char]13 + $Text + (' ' * ($width - $cells))
+    if (Test-Path Env:NO_COLOR) { Write-Host $line -NoNewline }
+    else { Write-Host $line -NoNewline -ForegroundColor Cyan }
+    $script:InitProgressActive = $true
+}
+
+function Format-InitProgressBar([int]$Done,[int]$Total) {
+    $filled = [int][Math]::Floor(20 * $Done / $Total)
+    return '[' + ('#' * $filled) + ('.' * (20 - $filled)) + ']'
+}
+
+function Show-InitNativeProgress([hashtable]$State,[int]$Seconds) {
+    if ($State.ContainsKey('Percent') -and $State.Percent -lt 100) {
+        $bar = Format-InitProgressBar $State.Percent 100
+        $detail = "$($State.Phase) $($State.Percent)%"
+    } else {
+        $position = $Seconds % 34
+        if ($position -gt 17) { $position = 34 - $position }
+        $bar = '[' + ('.' * $position) + '###' + ('.' * (17 - $position)) + ']'
+        $detail = if($Language -eq 'zh'){'等待本阶段结果'}else{'Waiting for stage result'}
+    }
+    $elapsed = if($Language -eq 'zh'){'已用'}else{'elapsed'}
+    $message = '{0} {1} {2} | {3} {4}s' -f $State.Caption,$bar,$detail,$elapsed,$Seconds
+    if ($message -ne $State.Last) {
+        Write-InitProgressLine $message
+        $State.Last = $message
+    }
+}
+
+function Receive-InitNativeProgress([string]$Chunk,$Stream,[hashtable]$State,[int]$Seconds) {
+    foreach ($character in $Chunk.ToCharArray()) {
+        if ($character -in [char]13,[char]10) { $Stream.ProgressLine = ''; continue }
+        if ($character -eq [char]8) {
+            if ($Stream.ProgressLine.Length) { $Stream.ProgressLine = $Stream.ProgressLine.Substring(0,$Stream.ProgressLine.Length-1) }
+            continue
+        }
+        $Stream.ProgressLine += $character
+        if ($character -eq '%' -and $Stream.ProgressLine -match '^\s*(Comparing|Erasing|Programming|Verifying)\s+flash\s+\[(\d{1,3})%$') {
+            $State.Phase = $Matches[1]
+            $State.Percent = [int]$Matches[2]
+            Show-InitNativeProgress $State $Seconds
+        }
+    }
+}
+
 function Invoke-InkTagJLinkProcess {
     [CmdletBinding()]
     param(
@@ -118,18 +187,21 @@ function Invoke-InkTagJLinkProcess {
     $nativeStarted = $false
     $completedNormally = $false
     $streams = @()
-    $formatNative = $null -ne (Get-Command Write-InkTagNativeMessage -ErrorAction SilentlyContinue)
-    $progressState = @{ Started = $null }
-    $activityState = @{label=$Label;action='Connecting / waiting';seconds=0}
-    $lastActivity = -10
+    $displayProgress = $ShowProgress -and !$Json
+    $caption = switch ($Label) {
+        'program-mcu' { if($Language -eq 'zh'){'写入内置 Flash'}else{'Internal Flash write'} }
+        'internal-readback' { if($Language -eq 'zh'){'回读内置 Flash'}else{'Internal Flash readback'} }
+        default { if($Language -eq 'zh'){'清理诊断状态'}else{'Clear diagnostics'} }
+    }
+    $progressState = @{Caption=$caption;Last=''}
+    $lastActivity = -1
     $nativeWatch = [Diagnostics.Stopwatch]::StartNew()
-    $progressState.OperationStarted = $nativeWatch
     try {
         $null = $process.Start()
         $nativeStarted = $true
         foreach ($entry in @(@($process.StandardOutput, $outFile, 'stdout'), @($process.StandardError, $errFile, 'stderr'))) {
             $buffer = [char[]]::new(4096)
-            $streams += [pscustomobject]@{ Reader=$entry[0]; Writer=$entry[1]; Name=$entry[2]; Buffer=$buffer; Pending=''; Presentation=@{raw='';display='';afterCr=$false}; Task=$entry[0].ReadAsync($buffer, 0, $buffer.Length) }
+            $streams += [pscustomobject]@{ Reader=$entry[0]; Writer=$entry[1]; Name=$entry[2]; Buffer=$buffer; Pending=''; ProgressLine=''; Task=$entry[0].ReadAsync($buffer, 0, $buffer.Length) }
         }
         while (@($streams | Where-Object { $null -ne $_.Task }).Count) {
             if($script:InitSession -and $script:InitSession.WaitingForDevice){Test-InkTagWaitCancellation}
@@ -141,11 +213,12 @@ function Invoke-InkTagJLinkProcess {
                 if ($count -gt 0) {
                     $chunk = [string]::new($stream.Buffer, 0, $count)
                     $stream.Writer.Write($chunk) # Preserve CR/LF, partial output and flushed raw bytes.
-                    if ($formatNative) { Receive-InkTagNativeChunk $chunk $stream.Presentation $stream.Name $Label $progressState }
+                    if ($displayProgress -and $stream.Name -eq 'stdout') {
+                        Receive-InitNativeProgress $chunk $stream $progressState ([int][Math]::Floor($nativeWatch.Elapsed.TotalSeconds))
+                    }
                     $stream.Pending += $chunk
                     $stream.Task = $stream.Reader.ReadAsync($stream.Buffer, 0, $stream.Buffer.Length)
                 }
-                if ($count -eq 0 -and $formatNative) { Receive-InkTagNativeChunk '' $stream.Presentation $stream.Name $Label $progressState -Final }
                 do {
                     $separator = [regex]::Match($stream.Pending, '[\r\n]')
                     if ($separator.Success) {
@@ -154,20 +227,21 @@ function Invoke-InkTagJLinkProcess {
                     } elseif ($count -eq 0) { $line = $stream.Pending; $stream.Pending = '' }
                     else { break }
                     if ($line) {
-                        if (!$formatNative -and ($VerbosePreference -eq 'Continue' -or $stream.Name -eq 'stderr' -or
-                            $line -match '(?i)\b(error|failed|failure|cannot|could not|warning|fault|abort)\b')) {
-                            Write-Host ("[{0}] [{1}] {2}" -f (Get-Date -Format 'HH:mm:ss'), $Label, $line)
+                        $exitModeBanner = $line -match '^\s*J-Link Commander will now exit on Error\.?\s*$'
+                        $diagnostic = $stream.Name -eq 'stderr' -or $line -match '(?i)\b(error|failed|failure|cannot|could not|warning|fault|abort)\b'
+                        if ($VerbosePreference -eq 'Continue' -or ($diagnostic -and !$exitModeBanner)) {
+                            Complete-InitProgress
+                            Write-InitMessage ("[{0}] [{1}] {2}" -f (Get-Date -Format 'HH:mm:ss'), $Label, $line) Yellow
                         }
                     }
                 } while ($separator.Success)
                 $advanced = $true
             }
             if ($nativeWatch.Elapsed.TotalSeconds -ge $OperationTimeoutSeconds) { throw "Native tool timeout; write outcome may be unknown. No replay. Raw logs: $StdoutPath" }
-            if ($ShowProgress -and $formatNative -and [int]$nativeWatch.Elapsed.TotalSeconds -ge $lastActivity+10) {
-                $lastActivity=[int]$nativeWatch.Elapsed.TotalSeconds
-                $visible=if ($progressState.ContainsKey('LastProgress')) {$progressState.LastProgress} else {$activityState}
-                $visible.seconds=$lastActivity
-                Write-InkTagTerminalProgress $visible
+            $seconds = [int][Math]::Floor($nativeWatch.Elapsed.TotalSeconds)
+            if ($displayProgress -and $seconds -gt $lastActivity) {
+                $lastActivity = $seconds
+                Show-InitNativeProgress $progressState $seconds
             }
             if (-not $advanced) { Start-Sleep -Milliseconds 10 }
         }
@@ -178,7 +252,7 @@ function Invoke-InkTagJLinkProcess {
     } finally {
         # Cancellation leaves write authority unknown. Stop the native helper
         # and keep flushed raw logs; the caller must never auto-replay a write.
-      try { if ($formatNative) { Complete-InkTagTerminalProgress } }
+      try { if ($displayProgress) { Complete-InitProgress } }
       finally {
         if ($nativeStarted -and -not $process.HasExited) {
             $process.Kill()
@@ -237,7 +311,7 @@ function Assert-InkTagJLink788j {
 function Resolve-InkTagJLinkSerial {
     [CmdletBinding()]
     param([string]$Snr = '', [Parameter(Mandatory = $true)][string]$JLinkExe,
-          [Parameter(Mandatory = $true)][string]$LogDir,[switch]$WaitForDevice)
+          [Parameter(Mandatory = $true)][string]$LogDir,[switch]$WaitForDevice,[switch]$Interactive)
 
     if ($Snr) {
         if ($Snr -notmatch '^\d+$') { throw 'J-Link serial must contain digits only.' }
@@ -260,14 +334,25 @@ function Resolve-InkTagJLinkSerial {
         Wait-InkTagDeviceRetry $script:InitMessages.waitingProbe
         continue
     }
-    if($Snr){return $Snr}
-    if ($probeMatches.Count -ne 1) {
-        $serials = @($probeMatches | ForEach-Object { $_.Groups[1].Value }) -join ', '
-        throw "Multiple J-Link probes found ($serials). Keep one connected or specify -Snr."
+    if($Snr){
+        Write-InitMessage ($script:InitMessages.probeDetected -f $Snr) Green
+        return $Snr
     }
-    $serial = $probeMatches[0].Groups[1].Value
-    if (Get-Command Write-InkTagTerminalMessage -ErrorAction SilentlyContinue) { Write-InkTagTerminalMessage "Using J-Link $serial" }
-    else { Write-Host "Using J-Link $serial" }
+    if ($probeMatches.Count -ne 1) {
+        $serials = @($probeMatches | ForEach-Object { $_.Groups[1].Value })
+        if (!$Interactive) { throw "Multiple J-Link probes found ($($serials -join ', ')). Specify -Snr." }
+        for ($i=0; $i -lt $serials.Count; $i++) { Write-Host ('{0}. J-Link {1}' -f ($i + 1), $serials[$i]) }
+        $answer = Read-Host $script:InitMessages.probePrompt
+        if (!$answer) { throw [OperationCanceledException]::new('Cancelled before target access.') }
+        $number = 0
+        if (![int]::TryParse($answer, [ref]$number) -or $number -lt 1 -or $number -gt $serials.Count) {
+            throw $script:InitMessages.probeInvalid
+        }
+        $serial = $serials[$number - 1]
+    } else {
+        $serial = $probeMatches[0].Groups[1].Value
+    }
+    Write-InitMessage ($script:InitMessages.probeDetected -f $serial) Green
     return $serial
     }
 }

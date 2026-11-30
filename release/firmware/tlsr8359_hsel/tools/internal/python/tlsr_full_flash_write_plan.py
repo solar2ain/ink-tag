@@ -88,7 +88,8 @@ def load_bound_plan(path: Path, image: bytes) -> dict:
     if generic and (not review.get('automatic_addresses') or factory[0x10d]!=0xa5):
         raise ValueError('Missing identity requires automatic-address App/Recovery and explicit initialization intent')
     seeds,_=defaults(None if generic else factory[:6],bytes.fromhex(review['screen_wire_hex']),
-        bytes.fromhex(review['pin_wire_hex']),bytes.fromhex(review['aux_wire_hex']),review['board_id'])
+        bytes.fromhex(review['pin_wire_hex']),bytes.fromhex(review['aux_wire_hex']),review['board_id'],
+        review.get('protected_port_c'))
     from tlsr_full_flash_entitlement import bound_capture
     activation, _, captured_factory, _ = bound_capture(plan)
     from tlsr_full_flash_v1 import configured_factory,read_exact
@@ -120,7 +121,7 @@ def load_bound_plan(path: Path, image: bytes) -> dict:
 
 
 
-def execute(backend,serial_port,original_write,image: bytes,plan: dict,readback,*,skip_readback=False,progress=None,write_completed=None):
+def execute(backend,serial_port,original_write,image: bytes,plan: dict,output: Path | None,*,progress=None,write_completed=None):
     """One complete write, then readback. Plan spans describe ownership only."""
     validate_plan(plan,image)
     print(f'FULL WRITE: one {len(image)//1024}-KiB image; no interleaved verification.',flush=True)
@@ -128,12 +129,14 @@ def execute(backend,serial_port,original_write,image: bytes,plan: dict,readback,
     if progress:stream=progress(stream,len(image))
     if not original_write(serial_port,stream,0,len(image),True):return False
     if progress:stream.finish()
-    if write_completed:write_completed()
     print(f'FULL WRITE COMPLETE: {len(image)} bytes; NOT VERIFIED yet.',flush=True)
-    if not skip_readback:
+    if write_completed:
+        output = write_completed(output)
+    if output is not None:
         print(f'FULL READBACK: one {len(image)//1024}-KiB read; Ctrl+C stops verification, not another write.',flush=True)
         backend.InkTagSetExpectedReadback(image)
-        if not backend.FlashReadBlock(serial_port,readback,0,len(image)):return False
+        with output.open('xb') as readback:
+            if not backend.FlashReadBlock(serial_port,readback,0,len(image)):return False
     else:
         print('FULL READBACK SKIPPED: NOT VERIFIED; checking only new Recovery/Settings pages.',flush=True)
         for row in plan['segments']:

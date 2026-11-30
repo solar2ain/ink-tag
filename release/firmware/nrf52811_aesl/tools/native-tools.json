@@ -8,8 +8,8 @@
   "fullWriter": "native-v1",
   "baseline": "inktag-release-v1",
   "runtimeKind": "windows-powershell-dotnet",
-  "toolsVersion": "0.2.2.5",
-  "sourceToolsVersion": "0.2.2.5",
+  "toolsVersion": "0.2.2.6",
+  "sourceToolsVersion": "0.2.2.6",
   "firmwareIncluded": false,
   "pythonRequired": false,
   "releaseApproved": false,
@@ -23,29 +23,29 @@
       "bytes": 1081,
       "sha256": "0677d7fe0a88cac7f6c25fcfca9cfea7b186e3e3a1b13a765fc0b7a6eda72179"
     },
+    "configs/EL022HWRL-A0.toml": {
+      "bytes": 524,
+      "sha256": "4f7b49bd54d3e264fc822d93badde9948bcb622385cf3e0641f50dd743ec7f48"
+    },
+    "configs/EL022HWRL.toml": {
+      "bytes": 604,
+      "sha256": "3f1250d8940c590d2330fd04534cb15bb439a9b222370410771d0f45a6dd368d"
+    },
     "flash-hex.bat": {
-      "bytes": 186,
-      "sha256": "b15180914f44a224021c49ec3b409a49acc02c0e10ff6bb476485c921cf781f0"
+      "bytes": 989,
+      "sha256": "e8eeaab0209c4fe06c8ac06142ebab0c2f49a5bf8bf8a3f7812ad111f87d70ee"
     },
     "flash-zh.bat": {
-      "bytes": 599,
-      "sha256": "fe974b8de02147e92394ff534d79d22c28d8d1aa83ff71d38b59489158b7b422"
+      "bytes": 1272,
+      "sha256": "3ceca7c21232b722c2afc5f7afcf2c90d88771914399d0a32b827d267a2b2893"
     },
     "flash.bat": {
-      "bytes": 463,
-      "sha256": "d82743614eeaf607e02086c7a27240f1d1195bc341a70a7e0972aeb01fa5acb0"
+      "bytes": 1124,
+      "sha256": "883ccc686198d0a928dfa1412544f901e8c8e425108c07f01c50d0e2a70cc0e2"
     },
     "generate-hex.bat": {
-      "bytes": 189,
-      "sha256": "85eff57acb33f5d2fd3a7f49da3de67bbb4e32d0bcb04049c856d14d69c39029"
-    },
-    "INITIALIZATION.en.md": {
-      "bytes": 6627,
-      "sha256": "63e8b8a1253c8002c3d47969965f9bf7553eeee437a8666e6462b7283ac55bf3"
-    },
-    "INITIALIZATION.md": {
-      "bytes": 6078,
-      "sha256": "7ba7f6e2b3bc4f7e4be39353d5b5b64e6a41d15510739d0c618d2ea523b83654"
+      "bytes": 425,
+      "sha256": "d71337c6658c60d3c983b4008cf32c53d98bf594b650649af36a582b68093117"
     },
     "internal/external-full-writer.c": {
       "bytes": 6780,
@@ -55,13 +55,17 @@
       "bytes": 203,
       "sha256": "4633c6124b115168fc59ca5c13de8ed34f78153474c244f39b98512d9623010f"
     },
+    "internal/flash-log.bat": {
+      "bytes": 1776,
+      "sha256": "9dd0e02af93b7de6db3ec9a3a244ce65756ec9c439596d08f2bebaeebf552311"
+    },
     "internal/initialization-bytes.cs": {
       "bytes": 14230,
       "sha256": "2f20971608a21d44d83ba12369b00ff65b73a77425e5128b5995d28d27bbfd8a"
     },
     "internal/initialization-close-zh.txt": {
-      "bytes": 49,
-      "sha256": "f6b71b0e3e522e310fc875217f0a80ee77005c28e5d05a85e8c8ac1cbcae33d2"
+      "bytes": 28,
+      "sha256": "fe823ef65e653996edacfc6805fc8c2ed4a3951a342e34b9ffad9c8faa79875c"
     },
     "internal/initialization-dependencies.json": {
       "bytes": 787,
@@ -72,32 +76,24 @@
       "sha256": "29c44614dfbc471ae1e4ca7a0943d2e230c5962aa1b21e039dfaaa3e8ff3bb17"
     },
     "internal/initialization-jlink.ps1": {
-      "bytes": 14341,
-      "sha256": "7dd91da12fb95db6ca2a08b8ac27b68bf642c0906de335abcc4a63b958da75c7"
+      "bytes": 17649,
+      "sha256": "5e388bf66bd42f4d5bd6ddbfbdb4f9be73ad327e447569c90760ffd6a4ed59c2"
     },
     "internal/initialization-messages.json": {
-      "bytes": 4357,
-      "sha256": "427b15b5530488f006ee865a29e257e208b84e95f33faf7d110eb6d6c140dcf8"
+      "bytes": 6842,
+      "sha256": "8a90af49831b9e3aa5a787d2676057ca97d0fb54683ac75fda06bd0adfc227bb"
     },
     "internal/initialization-screen-rules.json": {
       "bytes": 9206,
       "sha256": "e1d4d86ebea762a5c4606f8d603bc22f27b56adec05f1471be508c59b248b95a"
     },
     "internal/initialization-session.ps1": {
-      "bytes": 14956,
-      "sha256": "6b29d72dfbea219f669e3841848bb53010c1c6477be03fda963f9341d1934418"
-    },
-    "configs/EL022HWRL-A0.toml": {
-      "bytes": 524,
-      "sha256": "4f7b49bd54d3e264fc822d93badde9948bcb622385cf3e0641f50dd743ec7f48"
-    },
-    "configs/EL022HWRL.toml": {
-      "bytes": 604,
-      "sha256": "3f1250d8940c590d2330fd04534cb15bb439a9b222370410771d0f45a6dd368d"
+      "bytes": 17001,
+      "sha256": "298da3cd0a64d0159ac917b495504ba9250a93e45b9364d211bca9647ca23c89"
     },
     "internal/initialization.ps1": {
-      "bytes": 11048,
-      "sha256": "806290be1b405a082d1490617eb4106ba8e8b1b950ed88a65063dfd81f91d18a"
+      "bytes": 13666,
+      "sha256": "4876c4a9dc034b7db41402f2826cf004b352f35ece152425d351e79712d4105b"
     }
   }
 }

@@ -15,6 +15,7 @@ param(
     [string]$FullWritePlan = "",
     [string]$ReadUnitUid = "",
     [switch]$SkipReadbackVerify,
+    [switch]$AskReadback,
     [int]$VerifyStride = 1,
     [string]$ToolPath = "",
     [string]$Python = "python",
@@ -192,6 +193,7 @@ if ($PostWriteReadbackFile) { $args += @('--inktag-post-write-verify-file', $Pos
 if ($FullWritePlan) { $args += @('--inktag-full-write-plan', (Resolve-Path -LiteralPath $FullWritePlan).Path) }
 if ($ReadUnitUid) { $args += @('--inktag-read-unit-uid',$ReadUnitUid) }
 if ($SkipReadbackVerify) { $args += '--inktag-skip-post-write-readback' }
+if ($AskReadback) { $args += '--inktag-ask-post-write-readback' }
 if ($VerifyStride -ne 1) {
     $args += @("--inktag-verify-stride", "$VerifyStride")
 }

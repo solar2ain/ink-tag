@@ -139,11 +139,12 @@ def check_dependencies() -> dict:
     return dict(defaultFormatsAvailable=True, deviceAccess=False)
 
 
-def defaults(mac: bytes | None, screen: bytes, pins: bytes, aux: bytes, board_id: int) -> tuple[dict[int, bytes], dict]:
-    from tlsr_full_flash_config import validate_aux_wire
+def defaults(mac: bytes | None, screen: bytes, pins: bytes, aux: bytes, board_id: int,
+             protected_c=None) -> tuple[dict[int, bytes], dict]:
+    from tlsr_full_flash_config import NFC_GPIO, validate_aux_wire
     if mac is not None and len(mac) != 6:
         raise ValueError('Exact selected address required')
-    validate_aux_wire(aux, pins, board_id)
+    validate_aux_wire(aux, pins, board_id, NFC_GPIO if protected_c is None else protected_c)
     name = f'IKT_TL_{mac[1]:02X}{mac[0]:02X}' if mac is not None else ''
     label = f'InkTag {mac[1]:02X}{mac[0]:02X}' if mac is not None else ''
     managed,links=managed_records(name) if mac is not None else ({},dict(applicationName=None,managedLink=None))

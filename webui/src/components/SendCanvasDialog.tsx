@@ -8,6 +8,7 @@ import { normalizeImageName, validateImageName } from '../protocol/imageNames'
 import { canvasSizeForScreen } from '../protocol/screen'
 import { adaptCanvasToSize } from '../image/canvasFit'
 import { automaticImageRotation } from '../image/orientation'
+import { useShallow } from 'zustand/react/shallow'
 import { useDeviceStore } from '../store/device'
 import type { ImageSlotContentType } from '../types'
 import { ImageSlotTargetPicker } from './ImageSlotTargetPicker'
@@ -29,7 +30,12 @@ type Props = {
 // remains authoritative for storage quota, target validity, AUTH and transport.
 export function SendCanvasDialog(props: Props) {
   const { title = '发送页面', defaultName, contentType = 'image', prepareCanvas, message, close } = props
-  const state = useDeviceStore(), id = useId(), dialog = useRef<HTMLFormElement>(null)
+  const state = useDeviceStore(useShallow(device => ({
+    deviceId: device.deviceId, screen: device.screen, capabilities: device.capabilities,
+    resourceReadState: device.resourceReadState, imageStoreInfo: device.imageStoreInfo, imageStoreItems: device.imageStoreItems,
+    connection: device.connection, action: device.action, resourceReadError: device.resourceReadError,
+  })))
+  const id = useId(), dialog = useRef<HTMLFormElement>(null)
   const liveProps = useRef(props); liveProps.current = props
   const [target] = useState(() => ({ deviceId: state.deviceId, screen: JSON.stringify(state.screen) }))
   const known = state.capabilities.imageStore && state.resourceReadState === 'idle' && state.imageStoreInfo !== null

@@ -36,6 +36,7 @@ function Invoke-InkTagJLinkProcess {
     try {
         if($s.Mode -eq 'missing-old' -and $Label -match '^old-'){throw 'injected optional old read unavailable'}
         if($s.Mode -eq 'write-fail' -and $Label -eq 'program-mcu'){throw 'injected failed write before confirmation'}
+        if($s.Mode -eq 'reset-fail' -and $Label -eq 'verified-reset'){throw 'injected reset failure after readback'}
         if($s.Mode -eq 'target-changed' -and $Label -eq 'program-mcu'){$s.Ficr[0x60]=$s.Ficr[0x60] -bxor 1}
         foreach($command in $commands) {
             if($command -eq 'Exec SetRestartOnClose = 0'){$s.Restart=$false;continue}

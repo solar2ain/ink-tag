@@ -197,7 +197,7 @@ function Test-ControlledWaitCanceled {
     return $false
 }
 
-function Resolve-ControlledProbe([string]$RequestedSerial) {
+function Resolve-ControlledProbe([string]$RequestedSerial,[switch]$Interactive) {
     $method='explicit'
     if($RequestedSerial){
         if($RequestedSerial -notmatch '^[0-9]{4,16}$'){throw 'Invalid -JLinkSerial; expected an exact numeric serial'}
@@ -219,14 +219,21 @@ function Resolve-ControlledProbe([string]$RequestedSerial) {
         } while(!$rows.Count -and $WaitForTarget)
         if($rows.Count -eq 0){throw 'No unique USB J-Link found; connect a probe or specify -JLinkSerial. No target accessed'}
         if($rows.Count -ne 1){
-            $serials=($rows | ForEach-Object {$_.Groups[1].Value}) -join ', '
-            throw "Multiple USB J-Link probes found ($serials); specify -JLinkSerial. No target accessed"
+            $serials=@($rows | ForEach-Object {$_.Groups[1].Value})
+            if(!$Interactive){throw "Multiple USB J-Link probes found ($($serials -join ', ')); specify -JLinkSerial. No target accessed"}
+            $selected=Select-InkTagJLinkNumber -Serials $serials
+            $method='operator-usb'
+        }else{
+            $selected=$rows[0].Groups[1].Value;$method='unique-usb'
         }
-        $selected=$rows[0].Groups[1].Value;$method='unique-usb'
     }
     @{serial=$selected;method=$method;targetAccessed=$false} | ConvertTo-Json |
         Set-Content -LiteralPath (Join-Path $operation 'probe-selection.json') -Encoding UTF8
-    Write-InkTagTerminalMessage "Selected J-Link: $selected ($method)."
+    if($method -eq 'explicit'){
+        Write-InkTagTerminalMessage ((Get-OmFlashText 'Requested J-Link serial: ' '指定的 J-Link 序列号：')+$selected)
+    }else{
+        Write-InkTagTerminalMessage ((Get-OmFlashText 'USB J-Link detected: ' '检测到 USB J-Link：')+$selected) -Level SUCCESS
+    }
     return $selected
 }
 
@@ -280,7 +287,8 @@ function Invoke-ControlledCapture([string]$Hook,[switch]$CompileOnly,[string[]]$
                 Read-ControlledCaptureTrace $trace $state
                 if(!$MaintenanceCommands -and $null -eq $ready -and $state.Markers.Contains('OM_CAPTURE_READY:')){
                     $ready=$watch.Elapsed.TotalSeconds
-                    Write-InkTagTerminalMessage (Get-OmFlashText 'Continuous OM6626 SWD capture ready. Power on the board normally (Esc cancels).' 'OM6626 持续 SWD 探测已就绪。请正常给主板上电（Esc 取消）。')
+                    Write-InkTagTerminalMessage (Get-OmFlashText 'Continuous OM6626 SWD capture ready. Power the board off and on now, or press Esc to cancel.' 'OM6626 持续 SWD 探测已就绪。请现在给主板断电重上电，按 Esc 取消。') -Level WARNING
+                    Write-InkTagTerminalMessage (Get-OmFlashText 'If stock firmware does not connect normally, hold GPIO4/BOOT at GND while powering on.' '原厂固件如无法正常连上，请将 GPIO4/BOOT 拉低接 GND 后再上电。')
                 }
                 if($state.Markers.Contains('OM_CAPTURE_WRONG_CPUID:') -or $state.Markers.Contains('OM_CAPTURE_WRONG_SYS:')){
                     $status='wrong-target';throw 'SWD target is not OM6626; no maintenance started'
@@ -368,9 +376,10 @@ function Enter-ControlledMaintenance([string]$Captured='') {
     $text=if($Captured){Invoke-ControlledCapture (Join-Path $operation 'full-handoff.JLinkScript') -MaintenanceCommands $commands}else{Invoke-ControlledNative 'full-maintenance' $commands}
     $null=Get-ControlledBootState $text
     if($Captured){
-        $registers='(?im)^(?:E000ED00\s*=|40000000\s*=|PC\s*=)[^\r\n]+'
-        $before=@([regex]::Matches($Captured,$registers)|ForEach-Object {$_.Value.Trim()})
-        $after=@([regex]::Matches($text,$registers)|ForEach-Object {$_.Value.Trim()})
+        # halt also prints the PC. Compare the explicit regs response on both connections.
+        $registers='(?im)^(?<value>(?:E000ED00|40000000)[ \t]*=[^\r\n]+)|^J-Link>[ \t]*regs[ \t]*\r?\n(?<value>PC[ \t]*=[ \t]*[0-9A-F]{8}\b[^\r\n]*)'
+        $before=@([regex]::Matches($Captured,$registers)|ForEach-Object {$_.Groups['value'].Value.Trim()})
+        $after=@([regex]::Matches($text,$registers)|ForEach-Object {$_.Groups['value'].Value.Trim()})
         if($before.Count -ne 3 -or ($before -join '|') -cne ($after -join '|')){
             throw 'Captured target registers changed during maintenance handoff; no RAM download or Flash write'
         }

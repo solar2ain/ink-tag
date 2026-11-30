@@ -575,10 +575,6 @@ void EPD_GPIO_Uninit(void) {
     }
     panel_power_off();
     inktag_epd_resume();
-    /* PC5 is a stock input/wakeup signal. It is deliberately never driven. */
-    gpio_set_func(GPIO_PC5, AS_GPIO);
-    gpio_set_output_en(GPIO_PC5, 0);
-    gpio_set_input_en(GPIO_PC5, 1);
 }
 
 void EPD_SPI_Write(uint8_t *value, uint8_t length) {
@@ -933,10 +929,6 @@ void inktag_epd_restore_gpio(void) {
         s_screen.driver_id == EPD_SCREEN_DRIVER_IST7601 &&
         s_screen.panel_recipe == INKTAG_RECIPE_IST7601_OSPREY_HT0169A06_E6 ?
         PM_PIN_PULLUP_10K : PM_PIN_UP_DOWN_FLOAT);
-    /* PC5 is a stock input/wakeup signal. It is deliberately never driven. */
-    gpio_set_func(GPIO_PC5, AS_GPIO);
-    gpio_set_output_en(GPIO_PC5, 0);
-    gpio_set_input_en(GPIO_PC5, 1);
     if (cold_panel_start && s_profile->base->epd_bus_settle_ms != 0u)
         platform_cooperative_wait_ms(s_profile->base->epd_bus_settle_ms);
 }
@@ -1007,19 +999,17 @@ const epd_screen_config_t *inktag_epd_screen(void) { return &s_screen; }
 
 void inktag_epd_cold_boot_sleep(inktag_board_id_t board) {
     bool needs_sleep =
-        s_screen.driver_id == EPD_SCREEN_DRIVER_SSD1675 &&
-        s_screen.panel_recipe == INKTAG_RECIPE_SSD1675_HANSHOW_NOWA_154R_N &&
-        s_screen.width == 152u && s_screen.height == 152u;
-    (void)board;
+        (s_screen.driver_id == EPD_SCREEN_DRIVER_SSD1675 &&
+         s_screen.panel_recipe == INKTAG_RECIPE_SSD1675_HANSHOW_NOWA_154R_N &&
+         s_screen.width == 152u && s_screen.height == 152u) ||
+        (board == INKTAG_BOARD_NEBULAR_420R_N &&
+         s_screen.driver_id == EPD_SCREEN_DRIVER_SSD1683 &&
+         s_screen.panel_recipe == INKTAG_RECIPE_SSD1683_STANDARD);
 #if INKTAG_EPD_ENABLE_OSPREY_E6
 #include "inktag_epd_extended_3_pro.inc"
 #endif
-    /* A released rail/GPIO bus does not guarantee controller deep sleep.
-     * Nowa152 needs the same init -> 10,01 -> park path already used by the
-     * connection-temperature sampler; its B1/A1 OTP loads never request a
-     * display update. Keep E6's existing init-only cleanup. No RAM writes,
-     * refresh or new per-board feature switch; current screen/routes and the
-     * ordinary power/Pro admission still decide whether hardware is touched. */
+    /* Parking GPIO does not put a still-powered controller into deep sleep.
+     * Reuse the driver's init and sleep without writing pixels or refreshing. */
     if (s_profile && s_profile->epd_busy_known &&
         inktag_settings_screen_valid() &&
         needs_sleep &&

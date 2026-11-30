@@ -273,6 +273,8 @@ def install_early_activation(
     detect_interval_seconds: int = 1,
     clock_hz: int = 0,
     reset_pulse_ms: int = 500,
+    operation_baud_at_32m: int | None = None,
+    fallback_capture_baud: int | None = None,
 ) -> None:
     if type(reset_pulse_ms) is not int or not 50 <= reset_pulse_ms <= 2000:
         raise ValueError('RESET pulse must be 50..2000 ms')
@@ -385,20 +387,22 @@ def install_early_activation(
         7-bit SWS response divider can represent it.
         """
 
-        if operation_baud is None or operation_baud == serial_port.baudrate:
+        use_32m_link = detected_clock_hz == 32_000_000 and operation_baud_at_32m is not None
+        target_baud = operation_baud_at_32m if use_32m_link else operation_baud
+        if target_baud is None or target_baud == serial_port.baudrate:
             return detected_clock_hz, round(
                 detected_clock_hz * 2 / serial_port.baudrate
             )
-        if operation_baud < 340000:
+        if target_baud < 340000:
             raise SystemExit("InkTag operation baud must be >= 340000")
 
         activation_baud = serial_port.baudrate
-        operation_divider = round(detected_clock_hz * 2 / operation_baud)
+        operation_divider = round(detected_clock_hz * 2 / target_baud)
         if operation_divider <= 0 or operation_divider > 0x7F:
             print(
                 f"The detected ~{detected_clock_hz / 1_000_000:.1f} MHz SWS "
                 f"clock requires divider {operation_divider} at "
-                f"{operation_baud} baud, outside the 1..127 hardware range; "
+                f"{target_baud} baud, outside the 1..127 hardware range; "
                 "refusing Flash access."
             )
             raise SystemExit(1)
@@ -409,24 +413,28 @@ def install_early_activation(
         if reset_output is not None:
             reset_output()
         try:
-            serial_port.baudrate = operation_baud
+            serial_port.baudrate = target_baud
         except (serial_exception, OSError) as exc:
             print(f"Could not switch UART to operation baud: {exc}")
             raise SystemExit(1) from None
 
         serial_port.reset_input_buffer()
-        backend.rd_sws_wr_addr_usbcom(
+        echoed = backend.rd_sws_wr_addr_usbcom(
             serial_port, 0x00B2, bytearray([operation_divider])
         )
         observed = backend.sws_read_data(serial_port, 0x00B2)
-        if observed is None or len(observed) != 1 or observed[0] != operation_divider:
+        confirmed = observed is not None and len(observed) == 1 and observed[0] == operation_divider
+        if use_32m_link:
+            confirmed = echoed and (confirmed or
+                confirm_sws_first_bit_sample(backend, serial_port, operation_divider))
+        if not confirmed:
             print(
-                f"SWS operation-baud handover to {operation_baud} failed; "
+                f"SWS operation-baud handover to {target_baud} failed; "
                 "refusing Flash access."
             )
             raise SystemExit(1)
         print(
-            f"SWS operation link ready at {operation_baud} baud, divider "
+            f"SWS operation link ready at {target_baud} baud, divider "
             f"{operation_divider} (~{detected_clock_hz / 1_000_000:.1f} MHz)."
         )
         return detected_clock_hz, operation_divider
@@ -533,6 +541,13 @@ def install_early_activation(
                     divider, observed, detected_clock_hz = try_lock_speed(
                         serial_port
                     )
+                    if (divider is None and validation_count == 2 and
+                            fallback_capture_baud not in (None, serial_port.baudrate)):
+                        print(f"SWS capture not confirmed at {serial_port.baudrate} baud; "
+                              f"trying {fallback_capture_baud} within the same activation window.", flush=True)
+                        flush_output(serial_port)
+                        serial_port.baudrate = fallback_capture_baud
+                        serial_port.reset_input_buffer()
                     if observed is not None:
                         decoded_readback_count += 1
                     if divider is not None:
@@ -620,7 +635,7 @@ def install_exact_sws_frames(backend: ModuleType) -> None:
     Do not change its on-wire grammar or decoder; reject absent/invalid bytes.
     This is a host regression fix, not proof of the current fixture's cause.
     """
-    def read(serial_port, addr, size=1):
+    def read(serial_port, addr, size=1, *, retryable_status_frame=False):
         if addr == 0x00B2:
             backend._inktag_last_b2_frame = None
         time.sleep(0.05)
@@ -650,7 +665,10 @@ def install_exact_sws_frames(backend: ModuleType) -> None:
                     print(f"SWS diagnostic frame 0x{addr:06X} byte {index + 1}: "
                           f"{frame.hex().upper()}; decoded={value}.", flush=True)
                 if decoded is None:
-                    print(f"SWS receive failed: register 0x{addr:06X}, byte {index + 1}/{size}, UART symbols {len(frame)}/9; invalid/short frame.")
+                    if retryable_status_frame:
+                        print(f"SWS Flash-ready poll discarded a status frame: register 0x{addr:06X}, UART symbols {len(frame)}/9.")
+                    else:
+                        print(f"SWS receive failed: register 0x{addr:06X}, byte {index + 1}/{size}, UART symbols {len(frame)}/9; invalid/short frame.")
                     return None
                 out.append(decoded)
             return out
@@ -675,7 +693,7 @@ def establish_read_only_flash_idle(backend, serial_port) -> bool:
 
 def install_flash_status_retry(
     backend: ModuleType, expected_flash_jedec: bytes | None = None,
-    *, establish_read_bus_idle: bool = False,
+    *, establish_read_bus_idle: bool = False, retry_bin_ready_frames: bool = False,
 ) -> None:
     """Keep polling after a transient SWS decode failure.
 
@@ -685,7 +703,12 @@ def install_flash_status_retry(
     reissuing the write, erase or unlock operation.
     """
 
-    def read_flash_status(serial_port, opcode: int = 0x05):
+    # Capture the decoder before BIN installs its strict transport wrappers.
+    # Only the completion poll may retry a malformed status byte. Its command,
+    # address echo and chip-select writes still use the checked backend.
+    ready_response = backend.sws_read_data
+
+    def read_flash_status(serial_port, opcode: int = 0x05, *, poll_ready: bool = False):
         if establish_read_bus_idle and not establish_read_only_flash_idle(backend, serial_port):
             return None
         backend.rd_sws_wr_addr_usbcom(serial_port, 0x0D, bytearray([0x00]))
@@ -693,7 +716,10 @@ def install_flash_status_retry(
         # Telink's mspi_read() transmits one dummy byte to generate the eight
         # clocks that shift status-register data into the MSPI data register.
         backend.rd_sws_wr_addr_usbcom(serial_port, 0x0C, bytearray([0x00]))
-        data = backend.sws_read_data(serial_port, 0x0C)
+        if poll_ready and retry_bin_ready_frames:
+            data = ready_response(serial_port, 0x0C, retryable_status_frame=True)
+        else:
+            data = backend.sws_read_data(serial_port, 0x0C)
         backend.rd_sws_wr_addr_usbcom(serial_port, 0x0D, bytearray([0x01]))
         return None if data is None else data[0]
 
@@ -743,7 +769,7 @@ def install_flash_status_retry(
         last_status = None
         decode_failures = 0
         for _ in range(count):
-            status = read_flash_status(serial_port)
+            status = read_flash_status(serial_port, poll_ready=True)
             if status is None:
                 decode_failures += 1
                 continue
@@ -1395,6 +1421,47 @@ def load_flash_identify():
     return identify
 
 
+def install_prepared_bin_link(backend, receipt_path, backend_path, expected_jedec):
+    """Bind the prepared SWS link and exact Flash UID before BIN unlock."""
+    identify = load_flash_identify()
+    receipt = json.loads(receipt_path.read_text(encoding='utf-8'))
+    link = receipt['clockPreparation']
+    mode, baud, divider = link['mode'], link['uartBaud'], link['divider']
+    valid_timing = (
+        (mode == 'captured-576' and baud == 576000 and divider in (56, 82, 83, 111)) or
+        (mode in ('existing-registered-link', 'halted-clock24') and (baud, divider) == (460800, 104))
+    )
+    uid = identify.confirmed_uid([bytes.fromhex(sample) for sample in receipt['samples']])
+    if (receipt['schema'] != 'inktag-tlsr-live-flash-uid-v1' or receipt['cpuHeld'] is not True or
+            receipt['flashWrites'] != 0 or link['cpuHalted'] is not True or
+            link['immutableUidVerified'] is not True or not valid_timing or
+            uid.hex().upper() != receipt['uidHex'] or expected_jedec.hex().upper() != receipt['jedec'] or
+            hashlib.sha256(backend_path.read_bytes()).hexdigest().upper() != receipt['backendSha256']):
+        raise ValueError('Prepared BIN link receipt mismatch; no Flash write')
+
+    def confirm_link(port):
+        if port.port != receipt['port'] or port.baudrate != baud:
+            raise ValueError('Prepared BIN port/baud differs; no Flash write')
+        if (backend.sws_read_data(port, 0xB2, 1) != [divider] and
+                not confirm_sws_first_bit_sample(backend, port, divider)):
+            raise ValueError('Prepared BIN divider no longer confirmed; no Flash write')
+        if (backend.sws_read_data(port, 0xB2, 1) != [divider] or
+                backend.sws_read_data(port, 0x602, 1) != [5]):
+            raise ValueError('Prepared BIN link no longer stopped; no Flash write')
+        return True
+
+    original_unlock = backend.FlashUnlock
+
+    def unlock(port):
+        samples = [identify.bounded_read(identify.read_uid, backend, port) for _ in range(3)]
+        if identify.confirmed_uid(samples) != uid:
+            raise ValueError('Prepared BIN unit changed; no Flash unlock')
+        return original_unlock(port)  # The maintained unlock independently rechecks JEDEC/status.
+
+    backend.set_sws_auto_speed = confirm_link
+    backend.FlashUnlock = unlock
+
+
 def extract_post_write_verify(arguments, *, sparse=False):
     """One write, then complete readback on the same halted serial session."""
     option = '--inktag-post-write-verify-file'
@@ -1464,6 +1531,25 @@ class _FlashWriteProgress:
         self._confirm_previous(final=True)
 
 
+def confirm_post_write_readback(port, size, *, default):
+    # COM13 took 979 s for 512 KiB at 576000 baud. Keep the measured host
+    # overhead and adjust the nine 8N1 symbols per byte for the actual baud.
+    uart_seconds = size * 90 / port.baudrate
+    host_seconds = size * (979 / 524288 - 90 / 576000)
+    minutes = max(1, round((uart_seconds + host_seconds) / 60))
+    options = 'Y/n' if default else 'y/N'
+    while True:
+        print(f'Complete readback of {size // 1024} KiB (about {minutes} min, {port.baudrate} baud; link retries may extend it)? [{options}]', flush=True)
+        try:
+            answer = input().strip().lower()
+        except EOFError:
+            return default
+        if not answer:
+            return default
+        if answer in ('y', 'yes', 'n', 'no'):
+            return answer in ('y', 'yes')
+
+
 def extract_skip_readback(arguments):
     """Explicit Full-only exception; never an automatic failure fallback."""
     option = '--inktag-skip-post-write-readback'
@@ -1517,15 +1603,33 @@ def main() -> None:
     if not backend_path.is_file():
         raise SystemExit(f"TLSR825x backend not found: {backend_path}")
     bin_args,bin_request=list(sys.argv[2:]),None
+    auto_nebular_link = '--inktag-nebular-bin-link' in bin_args
+    if auto_nebular_link:
+        bin_args.remove('--inktag-nebular-bin-link')
     if '--inktag-bin-receipt' in bin_args:
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'python'))
         from tlsr_bin_flash import extract_request
         bin_args,bin_request=extract_request(bin_args)
+    bin_link = None
+    if '--inktag-bin-link-receipt' in bin_args:
+        index = bin_args.index('--inktag-bin-link-receipt')
+        if bin_request is None or bin_args.count('--inktag-bin-link-receipt') != 1 or index + 1 >= len(bin_args):
+            raise SystemExit('Prepared link requires one BIN receipt path')
+        bin_link = Path(bin_args[index + 1]).resolve(strict=True)
+        del bin_args[index:index + 2]
+    if auto_nebular_link and (bin_request is None or bin_request[3]['board'] != 'hs_nebular420' or bin_link is not None):
+        raise SystemExit('Automatic Nebular link requires a direct Nebular 420R BIN write')
     unit_args,read_unit_uid=extract_read_unit_uid(bin_args)
     plan_args,full_plan=extract_full_write_plan(unit_args)
     requested_args, skip_readback = extract_skip_readback(plan_args)
+    ask_option = '--inktag-ask-post-write-readback'
+    ask_readback = ask_option in requested_args
+    if ask_readback:
+        requested_args.remove(ask_option)
     full_args, post_verify = extract_post_write_verify(
         requested_args, sparse=full_plan is not None or bin_request is not None)
+    if ask_readback and (ask_option in full_args or skip_readback or post_verify is None):
+        raise SystemExit('Interactive readback requires one bounded post-write output and no skip flag.')
     if bin_request is not None and (full_plan is not None or read_unit_uid is not None or skip_readback):
         raise SystemExit('Bin mode is separate from preserving Full; use optional post-write verification only')
     if full_plan is not None and post_verify is None:
@@ -1560,12 +1664,13 @@ def main() -> None:
             clock_hz = int(backend_args[backend_args.index(clock_option) + 1]) * 1_000_000
     install_early_activation(backend, hold_on_timeout, operation_baud,
         retry_detect=retry_detect, detect_timeout_seconds=detect_timeout,
-        detect_interval_seconds=detect_interval, clock_hz=clock_hz, reset_pulse_ms=reset_pulse_ms)
+        detect_interval_seconds=detect_interval, clock_hz=clock_hz, reset_pulse_ms=reset_pulse_ms,
+        fallback_capture_baud=921600 if auto_nebular_link else None)
     install_whole_chip_reset(backend)
     if probe_command:
         install_probe_pc_readback(backend)
     install_flash_status_retry(backend, expected_flash_jedec,
-        establish_read_bus_idle="rf" in backend_args)
+        establish_read_bus_idle="rf" in backend_args, retry_bin_ready_frames=bin_request is not None)
     install_flash_read_retry(
         backend, post_verify[1] if post_verify and full_plan is None else (None if verify_file is None else verify_file.read_bytes()),
         single_pass_read, verify_stride,
@@ -1576,9 +1681,15 @@ def main() -> None:
         source,image,receipt,review=bin_request
         if expected_flash_jedec is None or verify_file or single_pass_read or verify_stride != 1:
             raise SystemExit('Bin writing requires supported JEDEC and optional complete readback')
+        if bin_link is not None:
+            if activation_ms or clock_hz or operation_baud or retry_detect:
+                raise SystemExit('Prepared BIN link requires no new activation, retiming or contact retry')
+            install_prepared_bin_link(backend, bin_link, backend_path, expected_flash_jedec)
         install_bin(backend,source,receipt,image,expected_flash_jedec,
                     output=post_verify[0] if post_verify else None,progress=_FlashWriteProgress,
-                    expected_context_sha=review.get('companion_sha256'))
+                    expected_context_sha=review.get('companion_sha256'),
+                    confirm_readback=(lambda port, size: confirm_post_write_readback(port, size, default=False))
+                    if ask_readback else None)
     elif post_verify:
         if expected_flash_jedec is None or verify_file or single_pass_read or verify_stride != 1:
             raise SystemExit('Full same-session verification requires exact JEDEC and complete readback.')
@@ -1590,7 +1701,9 @@ def main() -> None:
         output,expected=post_verify
         install(backend,Path(backend_args[backend_args.index('wf')+2]),output,full_plan,expected,
             expected_flash_jedec,read_uid=identify.read_uid,confirmed_uid=identify.confirmed_uid,
-            progress=_FlashWriteProgress,skip_readback=skip_readback)
+            progress=_FlashWriteProgress,skip_readback=skip_readback,
+            confirm_readback=(lambda port, size: confirm_post_write_readback(port, size, default=True))
+            if ask_readback else None)
     if report_flash_jedec:
         if "rf" not in backend_args:
             raise SystemExit("--inktag-report-flash-jedec requires a read operation")

@@ -29,7 +29,7 @@ static bool led_decode(const uint8_t *block, uint16_t adc,
             if (candidate.active_low & (1u<<i)) return false;
             continue;
         }
-        if (pin>=32u || (UINT32_C(0x00ff0060) & (UINT32_C(1)<<pin)) ||
+        if (pin>=32u || (UINT32_C(0x00000060) & (UINT32_C(1)<<pin)) ||
             candidate.pins[i]==adc ||
             (pin==7u && (i!=2u || !(candidate.active_low & 4u)))) return false;
         for (uint8_t other=0u;other<INKTAG_PIN_ROLE_COUNT;++other)

@@ -277,7 +277,7 @@ function Test-NordicReadResult {
     if ($Programmer -ne 'jlink') { return $false }
     # Only the observed initial connect failure may be superseded. Keep the
     # original log, never retry a read, and never apply this exception to a
-    # download/reset. Every requested read needs its own ordered success proof.
+    # Flash download/reset. Every requested read needs its own ordered success proof.
     $halt = [regex]::Matches($Result.Text, '(?m)^J-Link>halt\r?$')
     $initial = [regex]::Matches($Result.Text, '(?m)^Cannot connect to target\.\r?$')
     if ($halt.Count -ne 1 -or $initial.Count -ne 1 -or $initial[0].Index -ge $halt[0].Index) { return $false }
@@ -377,7 +377,7 @@ if ($Operation -eq 'wait') { [pscustomobject]@{serial=$Snr}; exit 0 }
 
 if ($Operation -eq 'preserve-full') {
     New-Item -ItemType Directory -Path $OutputDir | Out-Null
-    Write-InkTagHardwareStage 'COMPLETE FLASH / NECESSARY PRESERVATION'
+    Write-InkTagHardwareStage 'COMPLETE FLASH / NECESSARY PRESERVATION' '读取必要的保留数据'
     $ficrPath = Join-Path $OutputDir 'nrf52832-priceetag-ficr.bin'
     $uicrPath = Join-Path $OutputDir 'nrf52832-priceetag-uicr.bin'
     Save-IdentityPages -WorkDir $OutputDir -FicrPath $ficrPath -UicrPath $uicrPath -LogPath (Join-Path $OutputDir 'identity.log')
@@ -569,7 +569,7 @@ if ($Operation -eq "backup") {
 }
 
 if ($Operation -eq "flash") {
-    Write-InkTagHardwareStage 'COMPLETE FLASH / PRE-WRITE IDENTITY AND VOLTAGE'
+    Write-InkTagHardwareStage 'COMPLETE FLASH / PRE-WRITE IDENTITY AND VOLTAGE' '写入前复核身份与电压'
     if ($Firmware -eq "" -or !(Test-Path -LiteralPath $Firmware)) { throw "Firmware not found: $Firmware" }
     if ($ExpectedDeviceId -notmatch '^[0-9A-Fa-f]{16}$') {
         throw "Flash requires the immutable device ID from validated preservation reads."
@@ -644,7 +644,7 @@ if ($Operation -eq "flash") {
         ('savebin "{0}" 0x00000000 0x80000' -f (Join-Path $readback 'flash.bin')),
         ('savebin "{0}" 0x10000000 0x1000' -f (Join-Path $readback 'ficr.bin')),
         ('savebin "{0}" 0x10001000 0x1000' -f (Join-Path $readback 'uicr.bin')), 'q')
-    Write-InkTagHardwareStage 'COMPLETE FLASH / PROGRAM MAIN FLASH'
+    Write-InkTagHardwareStage 'Program main Flash' '写入主 Flash'
     Set-NordicProgressLabel 'Write'
     $result = Invoke-JLinkCommands -WorkDir $readback -LogPath $logPath -ShowProgress -Commands $commands
     if ($result.ExitCode -ne 0 -or $result.Text -match $ToolFailurePattern -or
@@ -652,7 +652,8 @@ if ($Operation -eq "flash") {
         $result.Text -notmatch '(?i)O\.K\.') {
         throw 'Programming result failed/unknown; retained capture, no reset or replay.'
     }
-    Write-InkTagHardwareStage 'COMPLETE FLASH / VERIFY READBACK AND IDENTITY'
+    Write-InkTagHardwareMessage 'J-Link reported a successful write; checking the independent readback.' -Chinese 'J-Link 已确认写入，正在校验独立读回。'
+    Write-InkTagHardwareStage 'Verify readback and identity' '校验读回和身份'
     Invoke-NordicPython $planner verify --capture $CurrentCapture --firmware $SourceFirmware --config $SourceConfig --source-profile $SourceProfile --output $FullPlanDirectory --readback $readback
     if ($LASTEXITCODE -ne 0) { throw 'Full independent readback failed; no reset or replay.' }
     # Re-read exact unit identity after verification, before allowing reset.
@@ -666,7 +667,7 @@ if ($Operation -eq "flash") {
         (Get-FileHash $finalUicr).Hash -ne (Get-FileHash $captureUicr).Hash) {
         throw 'Unit identity changed after readback; no reset.'
     }
-    Write-InkTagHardwareStage 'COMPLETE FLASH / CLEAR RETAINED DIAGNOSTICS'
+    Write-InkTagHardwareStage 'Clear retained diagnostics' '清除保留的诊断状态'
     $cleanup = $plan.diagnosticCleanup
     $before = Join-Path $readback 'reset-before.bin'
     $observeCommands = @('si SWD', 'connect', 'halt',
@@ -675,15 +676,13 @@ if ($Operation -eq "flash") {
     if (!(Test-NordicReadResult -Result $observe -Commands @($observeCommands[3]))) { throw 'Cleanup observation failed; no reset.' }
     $observedBits = Invoke-NordicPython $planner cleanup-observe --capture $CurrentCapture --firmware $SourceFirmware --config $SourceConfig --source-profile $SourceProfile --output $FullPlanDirectory --readback $readback
     if ($LASTEXITCODE -ne 0 -or ($observedBits -join '') -notmatch '^[0-9]+$') { throw 'Cleanup ownership/reset-cause refused; no reset.' }
-    $cleanupCommands = @('si SWD', 'connect', 'halt')
-    # All Flash algorithms have returned and complete readback/final identity
-    # passed. Only direct SWD debug writes/reads follow; no target worker or go
-    # is allowed until the sole native reset. The old halted stack is abandoned.
-    $writes = New-Object 'System.Collections.Generic.List[string]'
-    for ($offset=0; $offset -lt [int]$cleanup.ramBytes; $offset+=4) {
-        $writes.Add(('w4 0x{0:X8} 0x00000000' -f ([int]$cleanup.ramAddress+$offset)))
-    }
-    $cleanupCommands += $writes.ToArray()
+    # The CPU must stay halted while the old stack is cleared. In Commander
+    # 7.88j loadbin resets by default. Use noreset and disable the Flash loader
+    # for this SRAM-only session. The first DHCSR read clears stale reset status.
+    $zeroRam = Join-Path $readback 'ram-zero.bin'
+    [IO.File]::WriteAllBytes($zeroRam, (New-Object byte[] ([int]$cleanup.ramBytes)))
+    $cleanupCommands = @('si SWD', 'connect', 'halt', 'exec DisableFlashDL', 'mem32 0xE000EDF0 1',
+        ('loadbin "{0}", 0x{1:X8} noreset' -f $zeroRam, [uint32]$cleanup.ramAddress))
     # RESETREAS is write-one-to-clear. Zero never clears old DOG/LOCKUP bits.
     $cleanupCommands += ('w4 0x40000400 0x{0:X8}' -f [uint32]($observedBits -join ''))
     $ramRead = 'savebin "{0}" 0x{1:X8} 0x{2:X}' -f (Join-Path $readback 'ram-after.bin'), [int]$cleanup.ramAddress, [int]$cleanup.ramBytes
@@ -692,21 +691,29 @@ if ($Operation -eq "flash") {
         ('savebin "{0}" 0x10000000 0x1000' -f (Join-Path $readback 'cleanup-ficr.bin')),
         ('savebin "{0}" 0x10001000 0x1000' -f (Join-Path $readback 'cleanup-uicr.bin')),
         ('savebin "{0}" 0x0005E000 0x2000' -f (Join-Path $readback 'cleanup-boot.bin')))
-    $cleanupCommands += $cleanupReads + @('q')
+    $cleanupCommands += $cleanupReads + @('mem32 0xE000EDF0 1', 'q')
     Set-NordicProgressLabel 'Clear diagnostics' 81924
     $cleaned = Invoke-JLinkCommands -WorkDir $readback -LogPath (Join-Path $readback 'cleanup-write.log') -Commands $cleanupCommands -ShowProgress
-    if (!(Test-NordicReadResult -Result $cleaned -Commands $cleanupReads)) { throw 'Cleanup write/readback failed; no reset or replay.' }
+    $bulkAck = '(?m)^Downloading file \[' + [regex]::Escape($zeroRam) + '\]\.\.\.\r?\nO\.K\.\r?$'
+    $debugStatus = [regex]::Matches($cleaned.Text, '(?im)^E000EDF0[ \t]*=[ \t]*([0-9A-F]{8})[ \t]*\r?$')
+    if (!(Test-NordicReadResult -Result $cleaned -Commands $cleanupReads) -or
+        $cleaned.Text -notmatch $bulkAck -or $cleaned.Text -match '(?i)implicit reset' -or $debugStatus.Count -ne 2) {
+        throw 'Cleanup write/readback failed; no reset or replay.'
+    }
+    $haltBefore = [Convert]::ToUInt32($debugStatus[0].Groups[1].Value, 16)
+    $haltAfter = [Convert]::ToUInt32($debugStatus[1].Groups[1].Value, 16)
+    if (!($haltBefore -band 0x20000) -or !($haltAfter -band 0x20000) -or ($haltAfter -band 0x02000000)) {
+        throw 'Target did not stay halted without reset during RAM cleanup.'
+    }
     Invoke-NordicPython $planner cleanup-verify --capture $CurrentCapture --firmware $SourceFirmware --config $SourceConfig --source-profile $SourceProfile --output $FullPlanDirectory --readback $readback
     if ($LASTEXITCODE -ne 0) { throw 'Retained diagnostics cleanup verification failed; no reset or replay.' }
-    Write-InkTagHardwareStage 'COMPLETE FLASH / GUARDED RESET'
+    Write-InkTagHardwareStage 'Reset verified target' '复位已校验的目标'
     $reset = Invoke-JLinkCommands -WorkDir $readback -LogPath (Join-Path $readback 'reset.log') `
         -Commands @('si SWD', 'connect', 'halt', 'r', 'g', 'q')
     if ($reset.ExitCode -ne 0 -or $reset.Text -match $ToolFailurePattern) {
         throw 'Full readback passed but reset result failed/unknown; do not automatically replay.'
     }
-    Write-InkTagHardwareMessage 'Congratulations! Full programmed and readback verified.' -Level SUCCESS
-    Write-InkTagHardwareMessage ("Bluetooth: {0}; Recovery: {0}_OTA." -f $plan.generatedAppName)
-    Write-InkTagHardwareMessage 'First startup is configured to show the device-information page.'
+    exit 0
 }
 } catch {
     Write-InkTagHardwareMessage $_.Exception.Message -Level ERROR

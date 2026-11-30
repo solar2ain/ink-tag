@@ -427,6 +427,7 @@ class Transaction:
         if type(sample) is not Voltage or sample.qualified is not True or type(sample.millivolts) is not int or \
                 not FLASH_MIN_MV <= sample.millivolts <= 3600 or not 0 <= now-sample.sampled_monotonic <= 2:
             raise FullFailure('Unknown/stale/unqualified/unsafe Flash supply voltage')
+        return sample.millivolts
 
     def powered_write(self, name, expected, address, data):
         guard = getattr(self.backend,'native_power_guard',None)
@@ -510,6 +511,9 @@ class Transaction:
                 raise FullFailure('Snapshot does not match confirmed inputs')
             self.backend = self.backend_factory()
             self.active = True
+            capture_required = getattr(self.backend, 'require_factory_capture', False)
+            if capture_required:
+                serial = self.backend.serial
             self.phase('EXACT TARGET READINESS')
             deadline = self.clock()+readiness_timeout if readiness_timeout else None
             attempts = 0
@@ -528,6 +532,7 @@ class Transaction:
                               '; retrying detection only')
                     time.sleep(min(interval, max(0, deadline-self.clock())) if deadline is not None else interval)
             check_target(target, serial)
+            self.emit(f'TARGET_DETECTED: J-Link {target.serial} / DA14585 / SPI Flash {target.capacity // 1024} KiB')
             cleanup_codec = runpy.run_path(str(HERE/'da14585-full-state.py'))
             report['cleanupScope'] = cleanup_codec['cleanup_scope'](target.capacity)
             self.phase('HOLD / ERROR STOP / NO IMPLICIT START')
@@ -545,6 +550,14 @@ class Transaction:
             if factory is not None:
                 repeated = self.optional_capture('read_flash', FACTORY_START, FACTORY_BYTES)
                 if repeated != factory: factory = None
+            if capture_required:
+                if identity is None or len(identity.otp_address_le) != 6 or len(identity.calibration) != 48:
+                    raise FullFailure('Complete current-unit OTP capture required before Flash write')
+                if factory is None:
+                    raise FullFailure('Stable factory capture is required for this portable qualification')
+                report['liveTarget'] = dict(probeSerial=target.serial, chip=target.chip_id,
+                    cpuid=f'0x{target.cpuid:08X}', jedec=f'0x{target.jedec:06X}', flashBytes=target.capacity,
+                    otpAddress=identity.otp_address_le[::-1].hex(':').upper() if usable_public_address(identity) else None)
             # The protection ranges are always skipped, including when their
             # optional capture is unavailable. No FF preservation claim.
             report['preservation'] = dict(factoryCaptured=factory is not None,
@@ -573,7 +586,10 @@ class Transaction:
                 legacyData=report['legacyData'],
                 compatibilityEpoch=frozen['authentication']['compatibilityEpoch'], oldFloorCompared=False))
             self.phase('PRE-WRITE SAME UNIT / VOLTAGE')
-            self.unchanged(target, identity, factory); self.voltage()
+            self.unchanged(target, identity, factory)
+            voltage = self.voltage()
+            if capture_required:
+                report['liveTarget']['supplyMillivolts'] = voltage
             if path.read_bytes() != prepared or (self.directory/'full.bin').read_bytes() != frozen['image'] or \
                     (self.directory/'config.toml').read_bytes() != frozen['config']:
                 raise FullFailure('Frozen plan/input modified before mutation')
@@ -630,6 +646,9 @@ class Transaction:
             raise
         except Exception as error:
             report.update(error=type(error).__name__+': '+str(error), failedStage=self.stage)
+            exchange = getattr(self.backend, 'command_failure', None)
+            if exchange is not None:
+                report['failedHelperExchange'] = exchange
         finally:
             if self.active:
                 # Closing is necessary even if the evidence disk failed. Keep
@@ -681,13 +700,27 @@ def run_full(firmware, config, directory, backend_factory, *, yes=False, confirm
         review, firmware, config, validators=validators, **options)
 
 
-def production_backend(serial='', **transport):
+def production_writer_available():
     fixed = runpy.run_path(str(HERE/'da14585-full-backend.py'))
-    if fixed['portable_context']() is not None:
-        raise FullFailure('Portable Full writer is not qualified; no target accessed')
+    return fixed['portable_context']() is None
+
+
+def production_backend(serial='', *, portable_full=False, **transport):
+    portable = not production_writer_available()
+    if portable:
+        if not portable_full:
+            raise FullFailure('Portable Full writer is not qualified; no target accessed')
+        if not (serial.isascii() and serial.isdecimal() and 4 <= len(serial) <= 16):
+            raise FullFailure('Portable Full requires an exact J-Link serial; no target accessed')
+        fixed = runpy.run_path(str(HERE/'da14585-full-backend.py'))
+        executable = Path(transport['jlink_exe']) if transport.get('jlink_exe') else fixed['DLL'].with_name('JLink.exe')
+        fixed['verify_local_backend_inputs'](executable)
+        transport['jlink_exe'] = str(executable.resolve())
     commander = runpy.run_path(str(HERE/'da14585-commander-backend.py'))
-    return commander['CommanderFullBackend']({name: globals()[name] for name in
+    backend = commander['CommanderFullBackend']({name: globals()[name] for name in
         ('Reply','Target','Identity','HoldState','Voltage','NotReady','NativePowerGuard','GuardedMutation')}, serial, **transport)
+    backend.require_factory_capture = portable
+    return backend
 
 
 def main():

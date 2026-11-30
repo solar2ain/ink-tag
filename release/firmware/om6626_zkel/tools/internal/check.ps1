@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$OfflinePackageOnly,[switch]$NativeInstalled,[Alias('h')][switch]$Help)
+param([switch]$OfflinePackageOnly,[switch]$NativeInstalled,[switch]$Quiet,[Alias('h')][switch]$Help)
 $ErrorActionPreference='Stop'
 try {
  if($Help){Write-Output 'check.ps1 [-OfflinePackageOnly] [-NativeInstalled]: verify the complete local tools-only directory. No device/service/network access.';exit 0}
@@ -29,7 +29,9 @@ try {
   $pack=Join-Path $PSScriptRoot 'device-pack'
   foreach($entry in $dependency.devicePackFiles.PSObject.Properties){if((Get-FileHash -LiteralPath (Join-Path $pack $entry.Name) -Algorithm SHA256).Hash.ToLowerInvariant() -cne $entry.Value){throw ('Included OM6626 device-pack file differs: '+$entry.Name)}}
  }
- Write-Output 'TOOLS CHECK PASSED: exact local runtime; no device accessed.'
- if(!$NativeInstalled){Write-Output 'External licensed SEGGER/device-pack readiness was not checked.'}
+ if(!$Quiet){
+  Write-Output 'TOOLS CHECK PASSED: exact local runtime; no device accessed.'
+  if(!$NativeInstalled){Write-Output 'External licensed SEGGER/device-pack readiness was not checked.'}
+ }
  exit 0
 } catch {[Console]::Error.WriteLine($_.Exception.Message);exit 1}

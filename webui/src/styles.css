@@ -973,7 +973,7 @@ select:focus, input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px r
 .board-pin-section .pin-grid { margin-top: 14px; padding: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line); background: transparent; }
 .board-pin-section .pin-field { min-width: 0; min-height: 108px; padding: 10px; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #edf1ef; color: var(--muted); font-size: 11px; }
 .board-pin-section .pin-field > label:first-child { color: var(--muted); font-size: 11px; }
-.board-pin-section .pin-field > input { min-height: 34px; }
+.board-pin-section .pin-field > :is(input, select) { min-height: 34px; }
 .board-pin-section .pin-field > small { margin-top: auto; }
 .board-pin-section .pin-grid-led { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 html.mobile-layout .board-pin-section .pin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; }
