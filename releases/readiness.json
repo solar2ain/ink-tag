@@ -13,8 +13,8 @@
   "sourceMaterials": [
     {
       "id": "client-source",
-      "bytes": 18254639,
-      "sha256": "f0cb83ee20ec2a0c42cb6b0715503ff34dd52417c71ce3ed78b8675057bfd25d",
+      "bytes": 18256639,
+      "sha256": "cf162afdf26225ccff7238defc92b87d03a868d4db3b69658254b968e9b190ad",
       "forComponents": [
         {
           "path": "cli/src/inktag_cli/_assets/nativePreviewWasm.js",
@@ -118,29 +118,29 @@
     "cli/src/inktag_cli/user_settings.py": "aa6debb6672cbe218311a177c54ab452f2678f0e12883bc2e0a2a5b63ea6e272",
     "cli/src/inktag_cli/wait_status.py": "b1ebff653c670b429c2fd52af53d12d7f76f19ce05190567d2af7d9ec98fec9e",
     "cli/src/inktag_cli/webui_build.py": "065a784af18e78b6c1d78f30d18e2fc71b5e6d1260fde6497ff6408557294dd0",
-    "webui/dist/static/assets/ImagePage-BTX8Y-OE.js": "a97693002f39998c0aec2e9af2752cf1b1f53c051837913673058081d503ad57",
-    "webui/dist/static/assets/LeaferEditorPage-D-mtalZJ.js": "9cf63469adfbe60435d1b824dae394b8c94f15b51f52f32ce7fc079fe2d2ad74",
+    "webui/dist/static/assets/ImagePage-DBKtbPKQ.js": "b60b7cff47cdb9145adb4249d471e39b9cedd1a7e5bdb42793b65cb7dad95371",
+    "webui/dist/static/assets/LeaferEditorPage-B5JrzzBs.js": "c32a95799c3ed5ecd4f6ffaa30fcdaad719ed20906453c12fdc402cb6016b44b",
     "webui/dist/static/assets/LeaferEditorPage-DX4qUUXJ.css": "b6c65ee9428f319981c7eb3aed47cda5578c251184f0ed78574540bd0dd1f7e1",
     "webui/dist/static/assets/connect-BolsT6C-.png": "03d51b542d990a660dddc5e5f29ddeee27964a5d17c947d6f96782e26f59d92a",
     "webui/dist/static/assets/creation-font-licenses.txt": "2410d842cc1e0cc395f047d73f88c4de0645775a7ed31aa35bad10e6cbb025fd",
-    "webui/dist/static/assets/editionBadgeBitmap-6stDmMvb.js": "a0415054912445116eabd051c30d6aef730be4dc8639a97ab4636a942b45e045",
+    "webui/dist/static/assets/editionBadgeBitmap-EnTXT2K_.js": "10916b0926cf9c9c4158d2e958471069227bfc4c4d3ac89588c6d917f788c440",
     "webui/dist/static/assets/fonts.generated-C7pYMzU2.js": "89b16f286a0eb2d2f55d8907cf470d3f71a12620e464416aa1450b3f64f61c89",
     "webui/dist/static/assets/generate-creation-fonts.py": "82befb3886d9a5b05bd8a22cb2dfa5feb684a8fa9e78dc95972f55802b0d268b",
     "webui/dist/static/assets/glyphCatalog.generated-1Xg3yjDx.js": "6eff49672777d8b1339a06848e1309081f072a23bdfbf581277dcde792bf36ee",
-    "webui/dist/static/assets/imageRaster-DcQ8c_3K.js": "06c1e4e2e959dc664a420ae29bad98b28815207e63170029f40a4499e29d3a4a",
-    "webui/dist/static/assets/index-89--l8dS.js": "a66890d3c35352b8582f9ec78bded2c2ad1fb570fd49c6a3ab1b12c783b707c1",
+    "webui/dist/static/assets/imageRaster-BFgLR3b6.js": "c7b8717b31698cf217add085c7b66740626e31599230fd51384ef9358db7d742",
     "webui/dist/static/assets/index-BSjk2A96.css": "226f2fc7e4453e9d09f14a61e85910d0f32dbec82c0ffb43b84485e133dd4b18",
+    "webui/dist/static/assets/index-CS0UDpa6.js": "8fcde866dcbed596dabf8646c459569835d680089e1a838d6d829eb90d268806",
     "webui/dist/static/assets/optional-calligraphy-31563e1b1d107037.js": "d750197baf77e2c0697b4d2eb324989ae46344767781b6b43e2273022bd70c57",
     "webui/dist/static/assets/optional-colorPhoto-87fe784037345f4f.js": "aa05ff76dee1885f62d1d472009bae43aee20817ab643ddb99b171b9177c43d2",
     "webui/dist/static/assets/optional-pixelCompact-2fa396ce5f3598eb.js": "0633a366c1213911ba05adb25e7fe9489e89f6a3c0d6a576eea698529c40ecf6",
     "webui/dist/static/assets/optional-pixelMini-3adcbfd5b9a5af10.js": "46f6abdaa4748f188bcfcb300b42280a00e8b96b80034e5d58c627492a1de4c5",
     "webui/dist/static/assets/optional-pixelSong-7c7b5789264a4727.js": "9d7b22fa8c6cd9cf6cf0eaaa607271627c860a7390597e6157bfa5b4095d61a5",
-    "webui/dist/static/assets/ota-B1V3J9d1.js": "b1439e3b4075bd5756c8517a4cfadc112c078f5564631142cb590ece606824aa",
-    "webui/dist/static/assets/scenePreview-CX23JS7O.js": "7fb38add60905b411359ce5cdd87778c8604e1a45a561bb091e74d01e8f58c43",
+    "webui/dist/static/assets/ota-Dr7eQGub.js": "e87ddfea6d5b81329b2a6d31ca02b76cbfd1110465937f9cc855a2a2db0bd345",
+    "webui/dist/static/assets/scenePreview-Bk0xTrk3.js": "a1ca08cc5971b281dbd47f7f7fb70034c59842a22603af59b2017816664b48e5",
     "webui/dist/static/assets/schedule-editor-BwIKmkW2.png": "82fa72ac1bf407f2f7841280d5e99e11a980301358aef288691c22add62e8faf",
     "webui/dist/static/assets/schedule-template-B35vdVFs.png": "2594901ec44951f62cb06238daf21b0ef3dbf9d490f0e2640dce6a82a0fae24f",
     "webui/dist/static/assets/screen-BQVrbDX5.png": "4aa3d04bc7323b422d6afb81d9f8c18df60ef2f1641c86bd8c5e18b61e583f16",
     "webui/dist/static/assets/wenquanyi-bitmap-song-source.tar.gz": "af655fedfb490aabbb8ce73602a08a6a847fafc78dc363ff3901aa6c3384ca5d",
-    "webui/dist/static/assets/zoom-out-DJ_tnP6M.js": "bf316e1704c563ee570399af41af92948b14465ba2e6008048a625f1fe0b02a7"
+    "webui/dist/static/assets/zoom-out-DWV-05zG.js": "90caa6f6acf929eaad251893fc171eae9696d538861a424f9e48f9ac9dc21995"
   }
 }

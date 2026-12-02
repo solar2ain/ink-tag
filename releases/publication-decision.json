@@ -9,15 +9,15 @@
     "webuiBinaryTermsApproved"
   ],
   "sourceReviewsRemainIncomplete": true,
-  "readinessSha256": "2c935f51c8e80b3e3af9e0a36f0d9036ff567f3a5e9014e9c663bce66223d806",
-  "recordSha256": "e1036439f8505edb2cfb6c978d64152b80f0bb6e7c498ac1aff3f0c7e12a1984",
-  "permittedPublishedRecordSha256": "e1036439f8505edb2cfb6c978d64152b80f0bb6e7c498ac1aff3f0c7e12a1984",
-  "manifestSha256": "6acfd3d33d7888c3a800f586c724da87f17eaf8fd10f6d7e00e53df7a3ef0df8",
+  "readinessSha256": "a98fb244658a12b706684fdf0a4a87f2f93d4082a20f77de0e1c717ad875c0aa",
+  "recordSha256": "1023271bb4ff82f631860d0cf5fa51bcb22cb170bae73f74abeaf1d41338134b",
+  "permittedPublishedRecordSha256": "1023271bb4ff82f631860d0cf5fa51bcb22cb170bae73f74abeaf1d41338134b",
+  "manifestSha256": "7156c276b5a3ffa7f9c2345fbe15262c2212821e340a9e3355bfb44fd5862c64",
   "programmerToolsIncluded": true,
   "artifacts": {
-    "InkTag-WebUI-static-v0.2.2.3-20261201.1.zip": "d4c4e989742f57e43fa42370b057df5b714d539b0fc4b86f6ba988665bc4bcc4",
-    "InkTag-WebUI-standalone-v0.2.2.3-20261201.1.zip": "82e966e454de3469b604f87143a6eb207c0100a057a682af4f20406f8c8d6c5a",
-    "InkTag-cli-v0.2.2.3-20261201.1.zip": "6b345bc4ec452fa4a2f67541b5bd6af530d59ba255eccd0232047fdf49283058",
+    "InkTag-WebUI-static-v0.2.2.3-20261201.1.zip": "9f6cbcb6eca39f38bd965d03c54adb44c4c7419bdf89f666c2d26b74f8cd12da",
+    "InkTag-WebUI-standalone-v0.2.2.3-20261201.1.zip": "5232c27ad38752e09b36a8a4921da0b5ec7c70458661dead86d9858d34c54d98",
+    "InkTag-cli-v0.2.2.3-20261201.1.zip": "7e009ad30366018990e426b57c3e6d8e99d79e8f6f9a3c962fcbf49212157d14",
     "inktag_cli-0.2.2-py3-none-any.whl": "75d6a69ee44182bea5139950b167bce05c293add505f1e50f7333b17025c143c",
     "inktag_cli-0.2.2.tar.gz": "1c6f1a8a3150de6c0c43cc8dc3a39a62a49f16fde3e3f9312758029f39b53efe",
     "InkTag-BASIC-0.2.2.3-da14585_aesl-ota.img": "a46c59b12fcf34f83d57da85bcaa5a19e99e150de873340d9722896730c78b4b",
@@ -36,7 +36,7 @@
     "InkTag-BASIC-0.2.2.3-om6626_zkel-full.zip": "c43e282d247447705f7040223605edfa9fcf55f0b9ca6a556f0ff5e1541f01f7",
     "InkTag-BASIC-0.2.2.3-tlsr8359_hsel-ota.zip": "45acc2315a736aedc1a69be0e9099e725c56a15558f904642e055138699ac0f0",
     "InkTag-BASIC-0.2.2.3-tlsr8359_hsel-full.zip": "96e7abb98cdd965e01924c182522ef53b4af5aeef6fe68253b9c9a4a5eff6636",
-    "InkTag-client-source-v0.2.2.3-20261201.1.zip": "f0cb83ee20ec2a0c42cb6b0715503ff34dd52417c71ce3ed78b8675057bfd25d",
+    "InkTag-client-source-v0.2.2.3-20261201.1.zip": "cf162afdf26225ccff7238defc92b87d03a868d4db3b69658254b968e9b190ad",
     "InkTag-BASIC-0.2.2.3-firmware.zip": "f1d237209666bedc7c6699b75accae25b079da63423d84dd348138f27a6fef5a"
   },
   "firmwareBindings": {

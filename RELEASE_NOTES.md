@@ -7,7 +7,7 @@
 
 ## 修复与改进
 
-- 提升部分设备的蓝牙传图和图槽保存速度，WebUI 的传图进度显示也更流畅。Windows 版 Chrome 上的 WebUI 支持兼容设备加速。设备连接后，WebUI 会等屏幕设置读完再开放传图。
+- 提升部分设备的蓝牙传图和图槽保存速度，WebUI 的传图进度显示也更流畅。兼容设备使用 0.2.2.3 固件时，WebUI 支持桌面和安卓 Chrome 多包传图，压缩图片也可加速。蓝牙和 NFC 的数据量统一以 KB 显示。设备连接后，WebUI 会等屏幕设置读完再开放传图。
 - 优化图库的保存、删除和清空操作，包括兼容设备通过 NFC 保存图片。低压保护继续生效。
 - 本地 WebUI 在系统支持时会显示蓝牙连接参数，方便排查连接问题。
 - TLSR8359 可用更多空闲引脚配置屏幕和指示灯，WebUI 设置会显示引脚名称。修正 Nebular 420R 三色 SSD1683 屏在开机后等待首次刷新时的休眠流程。
@@ -28,7 +28,7 @@
 
 ### Fixes and improvements
 
-- Speeds up Bluetooth image transfers and gallery saves on supported devices, with smoother progress in the WebUI. Transfer acceleration is available on compatible devices in Chrome for Windows. After connecting, the WebUI waits for the screen settings before enabling image transfers.
+- Speeds up Bluetooth image transfers and gallery saves on supported devices, with smoother progress in the WebUI. On compatible devices with firmware 0.2.2.3, WebUI supports multiple packets in flight in desktop and Android Chrome, including for compressed images. Bluetooth and NFC show the amount transferred in KB. After connecting, the WebUI waits for the screen settings before enabling image transfers.
 - Improves saving, deleting and clearing images in the device gallery, including saving over NFC on supported devices. Low-voltage protection remains active.
 - The local WebUI shows Bluetooth connection details when the system provides them, making connection issues easier to troubleshoot.
 - TLSR8359 supports more available pins for the display and status LED, and the WebUI shows pin names in settings. Fixes the startup sleep sequence before the first refresh on the Nebular 420R with a three-color SSD1683 screen.
