@@ -43,6 +43,7 @@ $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..\..\..")).Path
 . (Join-Path $PSScriptRoot "tlsr8359-uart-sws-common.ps1")
+if (!$OutputDir) { $OutputDir = Join-Path (Get-Tlsr8359CaptureRoot) 'probes' }
 if ($Wait) {
     # Reuse the one maintained host contact loop. It calls this script without
     # -Wait for each attempt; no nested loop, backup or programmer replay.
@@ -83,7 +84,6 @@ if ($ClockMHz -lt 0) { $ClockMHz = $target.ProbeClockMHz }
 if ($Board -and $Baud -ne $target.QualifiedProbeBaud -and !$AllowUnqualifiedBaud) {
     throw "Board '$Board' has qualified probe baud $($target.QualifiedProbeBaud). Use -AllowUnqualifiedBaud only for a read-only experiment."
 }
-if ($OutputDir -eq "") { $OutputDir = Join-Path $repoRoot ".local\probes" }
 $OutputDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDir)
 $targetDir = Join-Path $OutputDir ("{0}-{1}" -f $probeLabel, (Get-Date -Format "yyyyMMdd-HHmmss-fff"))
 New-Item -ItemType Directory -Force -Path $targetDir | Out-Null

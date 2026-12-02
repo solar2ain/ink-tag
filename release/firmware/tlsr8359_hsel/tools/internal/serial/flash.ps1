@@ -73,7 +73,7 @@ try {
     if ($SkipReadbackVerify) { $options += '--skip-readback-verify' }
     if (!$DryRun) {
         if (!$guided -and $Port -eq 'auto') { throw 'Full requires an exact -Port; automatic port selection is not allowed.' }
-        $template = Join-Path $repoRoot ('.local/full-config/prepared/{0}-{1}.bin' -f [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ'), [Guid]::NewGuid().ToString('N'))
+        $template = Join-Path (Get-Tlsr8359CaptureRoot) ('full/prepared/{0}-{1}.bin' -f [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ'), [Guid]::NewGuid().ToString('N'))
         $options += @('--require-write', '--output', $template)
     }
     $reviewJson = & $pythonExe $planner @options

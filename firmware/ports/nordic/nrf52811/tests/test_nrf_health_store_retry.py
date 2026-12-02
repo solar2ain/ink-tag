@@ -232,6 +232,30 @@ int main(void) {
     assert(!inktag_nrf_health_voltage_valid() && inktag_nrf_health_power_state()==INKTAG_POWER_UNKNOWN);
     assert(!inktag_nrf_external_flash_erase_sector(0x2001));s_session_depth=0;
     assert(!inktag_nrf_external_flash_program(0x2000,payload,sizeof(payload)));
+    /* The admitted image path never refreshes a stale or unavailable
+     * sample itself. The normal periodic update supplies a new low value. */
+    prepare(false);s_store_dirty=false;s_session_depth=1;failure=0;voltage=3300;
+    assert(inktag_nrf_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH,true));
+    unsigned reads=adc_reads;
+    voltage=2232;s_now_ms=6000;
+    assert(inktag_nrf_external_flash_program_with_voltage(0x2000,payload,sizeof(payload),true));
+    assert(inktag_nrf_external_flash_erase_sector_with_voltage(0x2000,true));
+    assert(adc_reads==reads);
+    inktag_nrf_health_process(6000);
+    assert(adc_reads==reads+1);
+    old_programs=commands;old_erases=erases;reads=adc_reads;
+    assert(!inktag_nrf_external_flash_program_with_voltage(0x2000,payload,sizeof(payload),true));
+    assert(s_last_error==NRF_ERROR_FORBIDDEN);
+    assert(!inktag_nrf_external_flash_erase_sector_with_voltage(0x2000,true));
+    assert(s_last_error==NRF_ERROR_FORBIDDEN);
+    assert(commands==old_programs && erases==old_erases && adc_reads==reads);
+    voltage=0;inktag_nrf_health_process(11000);reads=adc_reads;
+    assert(!inktag_nrf_health_voltage_valid());
+    assert(inktag_nrf_external_flash_program_with_voltage(0x2000,payload,sizeof(payload),true));
+    assert(inktag_nrf_external_flash_erase_sector_with_voltage(0x2000,true));
+    assert(adc_reads==reads);
+    s_session_depth=0;
+
     /* Defensive failed completion after accepted write preserves staged mailbox. */
     prepare(true);inktag_nrf_health_process(1000);
     inktag_nrf_record_event_t event;assert(inktag_nrf_record_store_take_event(&event));
@@ -250,7 +274,13 @@ int main(void) {
 '''
 with tempfile.TemporaryDirectory() as temp:
     out=Path(temp);file=out/'retry.c';binary=out/'retry'
-    file.write_text(PREFIX+record_gate+'\n'+health+'\n'+function('range_valid')+'\n'+function('inktag_nrf_external_flash_program')+'\n'+function('inktag_nrf_external_flash_erase_sector')+'\n'+BOUNDARY,encoding='utf-8')
+    flash_functions = ('range_valid', 'flash_voltage_allows_write',
+                       'inktag_nrf_external_flash_program_with_voltage',
+                       'inktag_nrf_external_flash_erase_sector_with_voltage',
+                       'inktag_nrf_external_flash_program',
+                       'inktag_nrf_external_flash_erase_sector')
+    file.write_text('\n'.join((PREFIX, record_gate, health,
+                             *(function(name) for name in flash_functions), BOUNDARY)), encoding='utf-8')
     includes=['-I'+str(ROOT/p) for p in ('tests/mocks/nrf_external','compat/nordic/src','compat/common/power','compat/common/protocol','compat/common/storage','compat/common/epd','compat/common/status')]
     # Use the real exact-board definitions before the generic flash test board.
     includes.insert(0,'-I'+str(ROOT.parents[2]/'boards'))

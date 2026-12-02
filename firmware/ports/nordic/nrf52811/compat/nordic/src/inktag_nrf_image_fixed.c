@@ -56,19 +56,21 @@ static bool read_bytes(uint32_t addr, void *data, uint32_t length) {
     inktag_nrf_external_flash_end();
     return ok;
 }
-static inktag_image_store_result_t mutate(uint32_t addr, const void *data, uint16_t length) {
+static inktag_image_store_result_t mutate(uint32_t addr, const void *data,
+                                           uint16_t length, bool use_cached_voltage) {
     uint32_t extent = data ? length : 4096u;
     if (addr < START || addr > START + BYTES || extent > START + BYTES - addr ||
         (!data && (addr & 4095u))) return INKTAG_IMAGE_STORE_BAD_ARGUMENT;
-    if (!inktag_nrf_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true))
+    if (!use_cached_voltage &&
+        !inktag_nrf_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true))
         return INKTAG_IMAGE_STORE_LOW_POWER;
     if (!inktag_nrf_external_flash_begin()) return INKTAG_IMAGE_STORE_IO_ERROR;
     bool ok = true;
-    if (!data) ok = inktag_nrf_external_flash_erase_sector(addr);
+    if (!data) ok = inktag_nrf_external_flash_erase_sector_with_voltage(addr, use_cached_voltage);
     else while (length && ok) {
         uint16_t count = 256u - (addr & 255u);
         if (count > length) count = length;
-        ok = inktag_nrf_external_flash_program(addr, data, count);
+        ok = inktag_nrf_external_flash_program_with_voltage(addr, data, count, use_cached_voltage);
         addr += count; data = (const uint8_t *)data + count; length -= count;
     }
     uint32_t error = inktag_nrf_external_flash_last_error();
@@ -141,7 +143,7 @@ static bool compatible(const inktag_image_store_header_t *h, const epd_screen_co
         epd_screen_wire_image_compatible(h->screen_config, wire);
 }
 static inktag_image_store_result_t clear_heads(const epd_screen_config_t *profile,
-                                               uint16_t *count);
+                                               uint16_t *count, bool use_cached_voltage);
 inktag_image_store_result_t inktag_image_store_status(const epd_screen_config_t *screen,
     uint32_t payload, inktag_image_store_status_t *out) {
     if (!ready) return INKTAG_IMAGE_STORE_UNSUPPORTED;
@@ -203,7 +205,7 @@ inktag_image_store_result_t inktag_image_store_begin(const epd_screen_config_t *
      * them before allocating pixels so overwritten old records cannot revive.
      * Avoid resolving the same profile again through the public change API. */
     uint16_t count;
-    inktag_image_store_result_t prepared = clear_heads(screen, &count);
+    inktag_image_store_result_t prepared = clear_heads(screen, &count, true);
     if (prepared != INKTAG_IMAGE_STORE_OK) return prepared;
     capture.format = format; capture.segment_count = segments; capture.black_mask = black; capture.content_type = type;
     memcpy(capture.segment_size, sizes, 8); capture.payload_size = payload; capture.payload_crc = checksum; capture.created_at = created;
@@ -215,14 +217,14 @@ inktag_image_store_result_t inktag_image_store_begin(const epd_screen_config_t *
 inktag_image_store_result_t inktag_image_store_append(const uint8_t *data, uint16_t length) {
     if (phase != CAPTURE || !data || !length) return INKTAG_IMAGE_STORE_BAD_ARGUMENT;
     if (length > capture.payload_size - received) return INKTAG_IMAGE_STORE_SIZE_MISMATCH;
-    inktag_image_store_result_t result = mutate(address(current) + 96u + received, data, length);
+    inktag_image_store_result_t result = mutate(address(current) + 96u + received, data, length, true);
     if (result == INKTAG_IMAGE_STORE_OK) { running_crc = inktag_crc32_update(running_crc, data, length); received += length; }
     return result;
 }
 static inktag_image_store_result_t commit_header(const inktag_image_store_header_t *h) {
     uint32_t addr = address(current);
-    inktag_image_store_result_t result = mutate(addr + 4, (const uint8_t *)h + 4, 92);
-    if (result == INKTAG_IMAGE_STORE_OK) result = mutate(addr, &h->magic, 4);
+    inktag_image_store_result_t result = mutate(addr + 4, (const uint8_t *)h + 4, 92, true);
+    if (result == INKTAG_IMAGE_STORE_OK) result = mutate(addr, &h->magic, 4, true);
     inktag_image_store_header_t check;
     if (result == INKTAG_IMAGE_STORE_OK && (!read_bytes(addr, &check, 96) || !header_valid(&check, stride))) result = INKTAG_IMAGE_STORE_IO_ERROR;
     if (result == INKTAG_IMAGE_STORE_OK) mark(valid, current, true);
@@ -257,6 +259,13 @@ static inktag_image_store_result_t next(uint8_t after, const epd_screen_config_t
 }
 inktag_image_store_result_t inktag_image_store_next_compatible(uint8_t a, const epd_screen_config_t *s, uint8_t *id) { return next(a, s, true, id); }
 inktag_image_store_result_t inktag_image_store_next_page(uint8_t a, const epd_screen_config_t *s, uint8_t *id) { return next(a, s, false, id); }
+static inktag_image_store_result_t start_clear(uint8_t type, uint8_t id) {
+    if (!inktag_nrf_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true))
+        return INKTAG_IMAGE_STORE_LOW_POWER;
+    event.type = type;
+    current = id; cursor = 0; phase = CLEAR;
+    return INKTAG_IMAGE_STORE_OK;
+}
 static inktag_image_store_result_t clear(bool all, const epd_screen_config_t *screen, uint8_t id) {
     if (!ready) return INKTAG_IMAGE_STORE_UNSUPPORTED;
     if (phase != IDLE || pending) return INKTAG_IMAGE_STORE_BUSY;
@@ -273,8 +282,8 @@ static inktag_image_store_result_t clear(bool all, const epd_screen_config_t *sc
         mark(clearing, n, true); if (bit(valid, n)) removed++;
     }
     if (!all && !screen && !removed) return INKTAG_IMAGE_STORE_NOT_FOUND;
-    event.type = all ? INKTAG_IMAGE_STORE_EVENT_CLEAR_ALL : screen ? INKTAG_IMAGE_STORE_EVENT_CLEAR_INCOMPATIBLE : INKTAG_IMAGE_STORE_EVENT_DELETE;
-    current = id; cursor = 0; phase = CLEAR; return INKTAG_IMAGE_STORE_OK;
+    return start_clear(all ? INKTAG_IMAGE_STORE_EVENT_CLEAR_ALL :
+        screen ? INKTAG_IMAGE_STORE_EVENT_CLEAR_INCOMPATIBLE : INKTAG_IMAGE_STORE_EVENT_DELETE, id);
 }
 inktag_image_store_result_t inktag_image_store_delete(uint8_t id) { return clear(false, NULL, id); }
 inktag_image_store_result_t inktag_image_store_clear_all(void) { return clear(true, NULL, 0); }
@@ -290,8 +299,8 @@ inktag_image_store_result_t inktag_image_store_clear_selected(const uint8_t *ids
             mark(clearing, ids[n], true); removed++;
         }
     }
-    event.type = incompatible_operation ? INKTAG_IMAGE_STORE_EVENT_CLEAR_INCOMPATIBLE : INKTAG_IMAGE_STORE_EVENT_CLEAR_ALL;
-    current = 0; cursor = 0; phase = CLEAR; return INKTAG_IMAGE_STORE_OK;
+    return start_clear(incompatible_operation ? INKTAG_IMAGE_STORE_EVENT_CLEAR_INCOMPATIBLE :
+        INKTAG_IMAGE_STORE_EVENT_CLEAR_ALL, 0);
 }
 void inktag_image_store_abort(void) {
     target = UINT8_MAX;
@@ -300,7 +309,7 @@ void inktag_image_store_abort(void) {
 void inktag_image_store_process(void) {
     inktag_image_store_result_t result;
     if (phase == ERASE) {
-        result = mutate(address(current) + erase_next * 4096u, NULL, 0);
+        result = mutate(address(current) + erase_next * 4096u, NULL, 0, true);
         if (!erase_next && result == INKTAG_IMAGE_STORE_OK) mark(valid, current, false);
         if (result != INKTAG_IMAGE_STORE_OK || ++erase_next == stride) {
             phase = result == INKTAG_IMAGE_STORE_OK ? CAPTURE : IDLE;
@@ -310,7 +319,7 @@ void inktag_image_store_process(void) {
         while (cursor < slots && !bit(clearing, cursor)) cursor++;
         if (cursor == slots) { finish(event.type, INKTAG_IMAGE_STORE_OK); return; }
         uint32_t zero = 0;
-        result = mutate(address(cursor), &zero, 4);
+        result = mutate(address(cursor), &zero, 4, true);
         if (result != INKTAG_IMAGE_STORE_OK) { finish(event.type, result); return; }
         mark(valid, cursor, false); cursor++;
     }
@@ -328,7 +337,7 @@ bool inktag_image_store_profile_allowed(const epd_screen_config_t *profile) {
  * and new uploads preserve compatible records and skip their entire payload,
  * so image pixels resembling a header never become another record. */
 static inktag_image_store_result_t clear_heads(const epd_screen_config_t *profile,
-                                               uint16_t *count) {
+                                               uint16_t *count, bool use_cached_voltage) {
     if (!ready) return INKTAG_IMAGE_STORE_UNSUPPORTED;
     if (phase != IDLE || pending) return INKTAG_IMAGE_STORE_BUSY;
     *count = 0u;
@@ -344,7 +353,7 @@ static inktag_image_store_result_t clear_heads(const epd_screen_config_t *profil
             sector += header.record_sectors - 1u;
             continue;
         }
-        inktag_image_store_result_t result = mutate(addr, &zero, sizeof(zero));
+        inktag_image_store_result_t result = mutate(addr, &zero, sizeof(zero), use_cached_voltage);
         if (sector % stride == 0u) {
             unsigned id = sector / stride;
             if (id < slots) mark(valid, id, false);
@@ -365,7 +374,7 @@ inktag_image_store_result_t inktag_image_store_prepare_profile(const epd_screen_
         !resolved.frame_bytes || (resolved.frame_bytes + 96u + 4095u) / 4096u > SECTORS)
         return INKTAG_IMAGE_STORE_BAD_ARGUMENT;
     uint16_t count;
-    return clear_heads(profile, &count);
+    return clear_heads(profile, &count, false);
 }
 
 /* Image-only scope includes stale heads from every previous stride. Four-byte
@@ -373,7 +382,7 @@ inktag_image_store_result_t inktag_image_store_prepare_profile(const epd_screen_
 inktag_image_store_result_t inktag_image_store_clear_user_images(uint16_t *count) {
     if (!count) return INKTAG_IMAGE_STORE_BAD_ARGUMENT;
     target = UINT8_MAX;
-    return clear_heads(NULL, count);
+    return clear_heads(NULL, count, false);
 }
 
 inktag_image_store_result_t inktag_image_store_clear_sync(void) {

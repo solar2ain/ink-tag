@@ -43,6 +43,39 @@ const choose=()=>act(async()=>{
   Object.defineProperty(input,'files',{configurable:true,value:[new File(['fixture'],'fixture.png',{type:'image/png'})]})
   input.dispatchEvent(new Event('change',{bubbles:true}))
 })
+it('pastes a clipboard image through the normal loader and leaves text paste alone', async () => {
+  await open()
+  const file = new File(['fixture'], 'clipboard.png', { type: 'image/png' })
+  const paste = (target: EventTarget, files: File[]) => {
+    const event = new Event('paste', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'clipboardData', { value: { files } })
+    target.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  await act(async () => {
+    expect(paste(host, [])).toBe(false)
+    const input = host.querySelector('input')!
+    expect(paste(input, [file])).toBe(false)
+    expect(paste(host, [file])).toBe(true)
+    images[0].onload?.()
+  })
+  expect(images).toHaveLength(1)
+  expect(host.querySelector('[title="clipboard.png"]')).not.toBeNull()
+})
+
+it('waits for the connected screen profile before opening the Bluetooth send dialog', async () => {
+  await open()
+  await choose()
+  await act(async () => images[0].onload?.())
+  await act(async () => vi.advanceTimersByTimeAsync(100))
+  const send = host.querySelector<HTMLButtonElement>('button[title="蓝牙传图"]')!
+  expect(send.disabled).toBe(true)
+  const screen = deviceScreenProfiles.find(profile => profile.id === 'huawei_398_a0')!.config
+  await act(async () => useDeviceStore.setState({ screen }))
+  await act(async () => vi.advanceTimersByTimeAsync(100))
+  expect(send.disabled).toBe(false)
+})
+
 const clear=()=>act(async()=>[...host.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.title==='清除图片')!.click())
 
 it.each([true,false])('keeps NFC screen reading and image transfer unavailable on phones with Web NFC support %s',async supported=>{
@@ -113,9 +146,9 @@ it('adopts the NFC screen, waits for a second send, and closes only on success',
     .mockResolvedValueOnce({ ...replacement, screen, outcome: '已将目标屏幕切换为 400 × 300 · BWRY。请关闭窗口，确认预览后再次点击「NFC 传图」。' })
     .mockImplementationOnce(async (_port, _action, _expected, _signal, progress) => {
       for (let confirmed = 0; confirmed <= 8; confirmed++) {
-        progress(`D2 传图 ${confirmed}/8`, { confirmed, total: 8, bytesPerSecond: 500 })
+        progress(`D2 传图 ${confirmed}/8`, { confirmed, total: 8, totalBytes: 2048, bytesPerSecond: 500 })
         if (confirmed === 2) {
-          progress('已发送 3/8 包 · 已确认 2 包', { confirmed, submitted: 3, total: 8, bytesPerSecond: 500 })
+          progress('已发送 3/8 包 · 已确认 2 包', { confirmed, submitted: 3, total: 8, totalBytes: 2048, bytesPerSecond: 500 })
           await new Promise<void>(resolve => { confirmGroup = resolve })
         }
       }
@@ -152,6 +185,9 @@ it('adopts the NFC screen, waits for a second send, and closes only on success',
     expect(host.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('2')
     expect(host.querySelector<HTMLElement>('.nfc-image-meter-submitted')?.style.width).toBe('37.5%')
     expect(host.querySelector<HTMLElement>('.nfc-image-meter-confirmed')?.style.width).toBe('25%')
+    const stats = host.querySelector('.nfc-image-progress-rates')!.textContent
+    expect(stats).toContain((2048).toLocaleString() + ' B')
+    expect(stats).toContain('0.50 KB/s')
     await act(async () => confirmGroup())
     await act(async () => vi.advanceTimersByTimeAsync(1999))
     expect(host.querySelector('dialog')?.textContent).toContain('9000')

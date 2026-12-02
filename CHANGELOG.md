@@ -1,5 +1,27 @@
 # 更新说明 / Changelog
 
+## 0.2.2.3
+
+### 中文
+
+- WebUI 支持粘贴图片，显示蓝牙和 NFC 实际传图数据量与速度，并改进手机图片页的预览、操作和暖色模式。
+- 提升部分设备的蓝牙传图和图槽保存速度。WebUI 的传图进度更流畅，设备连接后会等屏幕设置读完再开放传图，本地服务在支持时可显示蓝牙连接参数。
+- 优化图库保存、删除和清空，包括兼容设备通过 NFC 保存图片。保留低压保护。
+- TLSR8359 支持配置更多空闲引脚，WebUI 显示引脚名称。修正 Nebular 420R 三色 SSD1683 屏开机后的休眠流程。
+- 修复 DA14585 无线固件更新可能在最后一步失败的问题。
+- **改进 Windows 烧录工具。** 支持按编号选串口或 J-Link 探针，改进烧录、回读进度和日志，修复部分脚本找不到固件或无法启动的问题，并统一各板型的烧录说明。
+
+### English
+
+- WebUI supports pasting images, reports actual Bluetooth and NFC transfer sizes and speeds, and improves mobile previews, controls and warm color rendering.
+- Speeds up Bluetooth image transfers and gallery saves on supported devices. The WebUI shows smoother progress and waits for screen settings after connecting. The local server shows Bluetooth connection details when available.
+- Improves saving, deleting and clearing images in the device gallery, including NFC saves on supported devices. Low-voltage protection remains active.
+- TLSR8359 supports more available pins, and the WebUI displays pin names. Fixes the startup sleep sequence on the Nebular 420R with a three-color SSD1683 screen.
+- Fixes a DA14585 issue that could cause wireless firmware updates to fail at the final step.
+- **Improves Windows flashing tools.** Adds numbered serial port and J-Link probe selection, improves write and verification progress and logs, fixes scripts that could fail to find firmware or start flashing, and standardizes board instructions.
+
+[本期发布说明 / Release notes](RELEASE_NOTES.md)
+
 ## 0.2.2.1
 
 ### 新增 / Features
@@ -16,7 +38,7 @@
 - 统一了固件文件名及发布目录。
 - Standardized firmware filenames and release directories.
 
-[本期发布说明 / Release notes](RELEASE_NOTES.md)
+[0.2.2.1 发布说明 / Release notes](https://github.com/solar2ain/ink-tag/releases/tag/v0.2.2.1-20261127.1)
 
 ## 0.2.2
 

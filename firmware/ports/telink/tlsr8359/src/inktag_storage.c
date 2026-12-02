@@ -3,6 +3,7 @@
 #if INKTAG_BUILD_PRO
 #include "inktag_nfc_command.h"
 #endif
+#include "inktag_tlsr_health.h"
 #include "inktag_tlsr_image_flash.h"
 #include <string.h>
 
@@ -30,8 +31,7 @@ static bool flash_write_bytes(uint32_t address, const uint8_t *data,
         uint16_t count = length < room ? (uint16_t)length : room;
         uint8_t page[256];
         memcpy(page, data, count);
-        if (!inktag_tlsr_flash_write_page(address, count, page,
-                INKTAG_POWER_OPERATION_FLASH)) return false;
+        flash_write_page(address, count, page);
         /* SDK IO has no return code. This detects observed write mismatches,
          * not every possible electrical read failure. */
         flash_read_page(address, count, page);
@@ -58,15 +58,15 @@ static inktag_image_store_result_t image_flash_mutate(
             s_high_image_extent) ||
         (erase && (length || address % INKTAG_IMAGE_STORE_SECTOR_SIZE)))
         return INKTAG_IMAGE_STORE_BAD_ARGUMENT;
-    if (!inktag_tlsr_power_operation_allowed(INKTAG_POWER_OPERATION_FLASH))
+    /* Each operation samples at admission. Honor newly cached low voltage
+     * without re-sampling when the last ADC result was unavailable. */
+    if (inktag_tlsr_health_voltage_valid() &&
+        !inktag_tlsr_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, false))
         return INKTAG_IMAGE_STORE_LOW_POWER;
-    bool ok = erase ?
-        inktag_tlsr_flash_erase_sector(address, INKTAG_POWER_OPERATION_FLASH) &&
-            bytes_are_erased(address, INKTAG_IMAGE_STORE_SECTOR_SIZE) :
-        flash_write_bytes(address, data, length);
-    if (ok) return INKTAG_IMAGE_STORE_OK;
-    return inktag_tlsr_power_operation_allowed(INKTAG_POWER_OPERATION_FLASH) ?
-        INKTAG_IMAGE_STORE_IO_ERROR : INKTAG_IMAGE_STORE_LOW_POWER;
+    if (erase) flash_erase_sector(address);
+    bool ok = erase ? bytes_are_erased(address, INKTAG_IMAGE_STORE_SECTOR_SIZE) :
+                      flash_write_bytes(address, data, length);
+    return ok ? INKTAG_IMAGE_STORE_OK : INKTAG_IMAGE_STORE_IO_ERROR;
 }
 
 static bool image_config_read(epd_screen_config_t *screen) {
@@ -87,7 +87,7 @@ static bool image_config_read(epd_screen_config_t *screen) {
 #define INKTAG_FIXED_STORE_MUTATE image_flash_mutate
 #define INKTAG_FIXED_STORE_CONFIG_READ image_config_read
 #define INKTAG_FIXED_STORE_POWER_ALLOWED() \
-    inktag_tlsr_power_operation_allowed(INKTAG_POWER_OPERATION_FLASH)
+    inktag_tlsr_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true)
 #define INKTAG_FIXED_STORE_RAM RAM
 #define inktag_image_store_begin inktag_fixed_store_begin
 #define inktag_image_store_commit inktag_fixed_store_commit

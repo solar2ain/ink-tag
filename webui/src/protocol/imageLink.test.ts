@@ -26,9 +26,43 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 it.each(['https://example.github.io/', 'https://192.168.1.2:8787/', 'file:///index.html'])
 ('never probes a native bridge on unsupported origin %s', async (url) => {
   window.location = new URL(url) as any
-  const { acquireImageLink } = await import('./imageLink')
+  const { acquireImageLink, readImageLinkSnapshot } = await import('./imageLink')
+  expect(await readImageLinkSnapshot(address, 'anything', () => true)).toBeNull()
   expect(await acquireImageLink(address, 'anything', () => true)).toBeNull()
   expect(fetcher).not.toHaveBeenCalled()
+})
+
+it('reads the connection snapshot without changing the throughput preference', async () => {
+  fetcher.mockResolvedValueOnce(reply({ available: true, csrfToken: csrf }))
+  fetcher.mockResolvedValueOnce(reply({ available: true, parameters: { intervalMs: 15, latency: 0 } }))
+  const { readImageLinkSnapshot, formatBleLinkParameters } = await import('./imageLink')
+  expect(formatBleLinkParameters(await readImageLinkSnapshot(address, 'om6626_zkc42b', () => true)))
+    .toBe('连接间隔 15 ms · 外设延迟 0 个连接事件')
+  expect(fetcher.mock.calls.map(([path]) => path)).toEqual([
+    '/api/v1/image-link/capabilities', '/api/v1/image-link/snapshot',
+  ])
+  expect(fetcher.mock.calls[1][1].headers['X-InkTag-Image-Link-CSRF']).toBe(csrf)
+})
+
+it('ignores a late snapshot from the previous device connection', async () => {
+  let current = true
+  fetcher.mockResolvedValueOnce(reply({ available: true, csrfToken: csrf }))
+  fetcher.mockImplementationOnce(async () => {
+    current = false
+    return reply({ available: true, parameters: { intervalMs: 15, latency: 6 } })
+  })
+  const { readImageLinkSnapshot } = await import('./imageLink')
+  expect(await readImageLinkSnapshot(address, 'om6626_zkc42b', () => current)).toBeNull()
+})
+
+it('allows a later upload when the native handle is briefly busy', async () => {
+  fetcher.mockResolvedValueOnce(reply({ available: true, csrfToken: csrf }))
+  fetcher.mockResolvedValueOnce(reply({ available: false, reason: 'peer_owned' }))
+  const { acquireImageLink } = await import('./imageLink')
+  expect(await acquireImageLink(address, '', () => true)).toBeNull()
+  const lease = await acquireImageLink(address, '', () => true)
+  expect(lease).not.toBeNull()
+  await lease!.close()
 })
 
 it.each(['63CF', '', '00:00:00:00:00:00'])('rejects an unbound peer %s without native lookup', async (peer) => {

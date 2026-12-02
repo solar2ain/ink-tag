@@ -23,7 +23,7 @@ export interface SerialImageProgress {
   submitted?: number
   total: number
   bytesPerSecond: number
-  decodedBytesPerSecond?: number
+  totalBytes: number
 }
 
 export function imagePackets(target: NfcImageTarget, image: EncodedImage, compress: boolean) {
@@ -131,10 +131,11 @@ export async function useSerialTag(port: SerialPort, action: SerialOperation, ex
     }
     const started = performance.now()
     const codec = compress ? 'LZO' : 'D2'
+    const packetHeader = compress ? 7 : 5
+    const totalBytes = packets.reduce((sum, packet) => sum + packet.length - packetHeader, 0)
     let sent = 0
-    let decoded = 0
     let confirmedProgress: SerialImageProgress = {
-      confirmed: 0, total: packets.length, bytesPerSecond: 0, decodedBytesPerSecond: compress ? 0 : undefined,
+      confirmed: 0, total: packets.length, totalBytes, bytesPerSecond: 0,
     }
     progress(`${codec} 传图 0/${packets.length}，请保持贴近。`, confirmedProgress)
     let firstBlockConfirmed = false
@@ -157,23 +158,15 @@ export async function useSerialTag(port: SerialPort, action: SerialOperation, ex
         firstBlockConfirmed = !compress || packets[index][3] === 1
       }
       const end = index + batchSize
-      for (; index < end; index++) {
-        const packet = packets[index]
-        sent += packet.length - (compress ? 7 : 5)
-        if (compress && packet[3]) {
-          decoded += Math.min(LZO_MAX_DECODED_BLOCK, target.planeBytes - decoded % target.planeBytes)
-        }
-      }
+      for (; index < end; index++) sent += packets[index].length - packetHeader
       const seconds = Math.max((performance.now() - started) / 1000, 0.001)
       confirmedProgress = {
-        confirmed: index, total: packets.length,
-        bytesPerSecond: sent / seconds, decodedBytesPerSecond: compress ? decoded / seconds : undefined,
+        confirmed: index, total: packets.length, totalBytes, bytesPerSecond: sent / seconds,
       }
       progress(`${codec} 传图 ${index}/${packets.length} · ${sent} 字节，请保持贴近。`, confirmedProgress)
     }
     const seconds = Math.max((performance.now() - started) / 1000, 0.001)
     const averageSpeed = formatImageRate(sent / seconds)
-    const equivalent = compress ? ` · 原图等效 ${formatImageRate(decoded / seconds)}` : ''
     signal.throwIfAborted()
     progress('正在请求设备刷新（D4）。')
     try {
@@ -181,7 +174,7 @@ export async function useSerialTag(port: SerialPort, action: SerialOperation, ex
     } catch (error) {
       throw new Error(`刷新请求未确认，请查看设备。 ${error instanceof Error ? error.message : ''}`)
     }
-    return { uid, tagType, outcome: `${description} · ${codec} ${sent} 字节 · DATA ${seconds.toFixed(2)} 秒 · ${compress ? '压缩平均' : '平均'} ${averageSpeed}${equivalent}。设备已接受刷新请求（9000）。` }
+    return { uid, tagType, outcome: `${description} · ${codec} · 图片大小 ${totalBytes} B · 平均速度 ${averageSpeed} · 用时 ${seconds.toFixed(2)} 秒。设备已接受刷新请求（9000）。` }
   })
   return { ...result, firmware }
 }

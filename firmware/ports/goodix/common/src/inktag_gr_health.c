@@ -433,22 +433,24 @@ inktag_power_state_t inktag_gr_health_power_state(void) {
                                  &s_thresholds);
 }
 
+static bool cached_operation_allowed(inktag_power_operation_t operation) {
+    if (s_power_samples.operation_active)
+        return inktag_power_operation_allowed(operation, s_power_samples.operation_mv,
+                                              s_power_samples.operation_valid, &s_thresholds);
+    return inktag_power_operation_allowed(operation, s_power_samples.policy_mv,
+                                          s_power_samples.policy_valid, &s_thresholds);
+}
+
+bool inktag_gr_health_cached_flash_allowed(void) {
+    return s_initialized && cached_operation_allowed(INKTAG_POWER_OPERATION_FLASH);
+}
+
 bool inktag_gr_health_operation_allowed(inktag_power_operation_t operation,
                                         bool force_sample) {
     if (!s_initialized) return false;
-    if (s_power_samples.operation_active) {
-        update_display_voltage(force_sample);
-        return inktag_power_operation_allowed(
-            operation,
-            s_power_samples.operation_mv,
-            s_power_samples.operation_valid,
-            &s_thresholds);
-    }
-    update_policy_voltage(force_sample);
-    return inktag_power_operation_allowed(operation,
-                                           s_power_samples.policy_mv,
-                                           s_power_samples.policy_valid,
-                                           &s_thresholds);
+    if (s_power_samples.operation_active) update_display_voltage(force_sample);
+    else update_policy_voltage(force_sample);
+    return cached_operation_allowed(operation);
 }
 
 void inktag_gr_health_display_begin(void) {

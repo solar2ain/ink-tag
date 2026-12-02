@@ -64,11 +64,14 @@ if ($PSBoundParameters.ContainsKey("Verbose") -and $PSBoundParameters["Verbose"]
 if (!$DryRun -and $Host.Name -eq 'ConsoleHost' -and ![Console]::IsOutputRedirected) { $engineArgs += "--console-output" }
 . (Join-Path $repoRoot 'tools/internal/serial/stock-backup.ps1')
 . (Join-Path $repoRoot 'tools/internal/serial/tlsr-stock-archive.ps1')
+$backupRoot = Get-Tlsr8359CaptureRoot
+$env:INKTAG_TLSR_BACKUP_ROOT = $backupRoot
 if ($DryRun) {
-    $plannedRaw = if ($OutputDir) { $OutputDir } else { Join-Path (Get-InkTagBackupRoot $repoRoot) ".local/backup-archive/$Chip/pending/SESSION-TIMESTAMP" }
+    $plannedRaw = if ($OutputDir) { $OutputDir } else { Join-Path $backupRoot ".local/backup-archive/$Chip/pending/SESSION-TIMESTAMP" }
     $engineArgs += @('--factory-session-dir', $plannedRaw)
 } else {
-    $session = New-InkTagStockBackupSession -RepoRoot $repoRoot -Chip $Chip -Board $Board -BoardNote $BoardNote -OutputDir $OutputDir
+    $null = New-Item -ItemType Directory -Path $backupRoot -Force
+    $session = New-InkTagStockBackupSession -RepoRoot $backupRoot -Chip $Chip -Board $Board -BoardNote $BoardNote -OutputDir $OutputDir
     [pscustomobject]@{schema='inktag-tlsr-raw-session-v1';session=$session;factorySourceConfirmed=$true;
         sharedHelperSource='88f4d268c92cb1191dfdb611abc1dbe716138a8c';hardwareAuthority='human-started-read-only-backup'} |
         ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $session.Directory 'session.json') -Encoding UTF8

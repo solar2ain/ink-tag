@@ -90,7 +90,7 @@ try {
     }
     $Port=Resolve-TlsrSerialPort -RequestedPort $Port -RequireQualifiedCh340
     $tag=[DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ')+'-'+[Guid]::NewGuid().ToString('N').Substring(0,8)
-    $directory=Join-Path $repoRoot ('.local/full-config/hardware/{0}/{1}' -f $review.board_marking,$tag)
+    $directory=Join-Path (Get-Tlsr8359CaptureRoot) ('full/hardware/{0}/{1}' -f $review.board_marking,$tag)
     New-Item -ItemType Directory -Path $directory | Out-Null
     $receiptPath=Join-Path $directory 'result.json'
     $factory=Join-Path $directory 'current-factory.bin'; $uidFile=Join-Path $directory 'flash-uid.json'

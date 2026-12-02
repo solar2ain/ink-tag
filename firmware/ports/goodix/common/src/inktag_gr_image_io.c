@@ -1,4 +1,5 @@
 #include "inktag_gr_image_io.h"
+#include "inktag_gr_health.h"
 
 #include <stdbool.h>
 #include <string.h>
@@ -11,7 +12,6 @@
 #include "gr533x.h"
 #endif
 #include "hal_flash.h"
-#include "inktag_gr_health.h"
 #endif
 #include "inktag_gr_board_identity.h"
 #include "inktag_gr_cooperative.h"
@@ -166,16 +166,17 @@ static void mutation_end(bool secure, uint32_t mask) {
 }
 
 inktag_gr_image_io_result_t inktag_gr_image_io_program(uint32_t address,
-    const uint8_t *data, uint16_t length) {
+    const uint8_t *data, uint16_t length, bool force_sample) {
     if (!data) return INKTAG_GR_IMAGE_IO_INVALID;
     inktag_gr_image_io_result_t result = inktag_gr_image_io_span(address, length);
     if (result != INKTAG_GR_IMAGE_IO_OK) return result;
-    if (!inktag_gr_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true))
+    if (!(force_sample ? inktag_gr_image_io_power_allowed() :
+                        inktag_gr_health_cached_flash_allowed()))
         return INKTAG_GR_IMAGE_IO_LOW_POWER;
     uint32_t written;
 #if defined(INKTAG_GOODIX_GR5515) && !defined(INKTAG_GR5513_INTERNAL_IMAGES)
-    if (auxiliary(address)) written = inktag_gr_external_flash_write(
-        address - INKTAG_GR5513_EXTERNAL_FLASH_BOUNDARY, data, length);
+    if (auxiliary(address)) written = inktag_gr_external_flash_program(
+        address - INKTAG_GR5513_EXTERNAL_FLASH_BOUNDARY, data, length, force_sample);
     else
 #endif
     {
@@ -188,18 +189,21 @@ inktag_gr_image_io_result_t inktag_gr_image_io_program(uint32_t address,
     return written == length ? INKTAG_GR_IMAGE_IO_OK : INKTAG_GR_IMAGE_IO_ERROR;
 }
 
-inktag_gr_image_io_result_t inktag_gr_image_io_erase(uint32_t address) {
+inktag_gr_image_io_result_t inktag_gr_image_io_erase(uint32_t address,
+                                                  bool force_sample) {
     if (address & (INKTAG_GR_FLASH_SECTOR_SIZE - 1u))
         return INKTAG_GR_IMAGE_IO_INVALID;
     inktag_gr_image_io_result_t result = inktag_gr_image_io_span(
         address, INKTAG_GR_FLASH_SECTOR_SIZE);
     if (result != INKTAG_GR_IMAGE_IO_OK) return result;
-    if (!inktag_gr_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true))
+    if (!(force_sample ? inktag_gr_image_io_power_allowed() :
+                        inktag_gr_health_cached_flash_allowed()))
         return INKTAG_GR_IMAGE_IO_LOW_POWER;
     bool erased;
 #if defined(INKTAG_GOODIX_GR5515) && !defined(INKTAG_GR5513_INTERNAL_IMAGES)
-    if (auxiliary(address)) erased = inktag_gr_external_flash_erase(
-        address - INKTAG_GR5513_EXTERNAL_FLASH_BOUNDARY, INKTAG_GR_FLASH_SECTOR_SIZE);
+    if (auxiliary(address)) erased = inktag_gr_external_flash_erase_sectors(
+        address - INKTAG_GR5513_EXTERNAL_FLASH_BOUNDARY, INKTAG_GR_FLASH_SECTOR_SIZE,
+        force_sample);
     else
 #endif
     {

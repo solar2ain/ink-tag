@@ -33,8 +33,8 @@ _Static_assert(IMAGE_STORE_PRIMARY_START ==
 #endif
 #include "inktag_om_image_io.inc"
 
-/* NULL means one sector erase. Every physical mutation resamples power;
- * the common engine owns erase progress and magic-last publication. */
+/* The fixed-slot engine samples at admission. Check the current voltage
+ * cache before each mutation, including asynchronous erase and clear steps. */
 static inktag_image_store_result_t store_mutate(
     uint32_t offset, const void *data, uint32_t length) {
     image_store_span_t span;
@@ -42,14 +42,19 @@ static inktag_image_store_result_t store_mutate(
     if ((!data && (length || offset % INKTAG_IMAGE_STORE_SECTOR_SIZE)) ||
         !store_resolve_span(offset, bytes, &span))
         return INKTAG_IMAGE_STORE_BAD_ARGUMENT;
-    if (!inktag_om_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true))
+    if (!inktag_om_health_flash_mutation_allowed(false))
         return INKTAG_IMAGE_STORE_LOW_POWER;
-    bool ok = data ? store_write(offset, data, length) : span.external ?
-        inktag_om_external_flash_erase(span.address, bytes) :
-        flash_erase_sector(span.address);
+    bool ok;
+    if (span.external) {
+        ok = data ? inktag_om_external_flash_write_with_sample(
+            span.address, data, length, false) == length :
+            inktag_om_external_flash_erase_with_sample(span.address, bytes, false);
+    } else {
+        ok = flash_mutate(span.address, data, bytes);
+    }
     inktag_om_health_watchdog_feed();
     if (ok) return INKTAG_IMAGE_STORE_OK;
-    return inktag_om_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, false) ?
+    return inktag_om_health_flash_mutation_allowed(false) ?
         INKTAG_IMAGE_STORE_IO_ERROR : INKTAG_IMAGE_STORE_LOW_POWER;
 }
 

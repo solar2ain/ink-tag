@@ -249,8 +249,8 @@ uint32_t inktag_om_external_flash_read(
     return total;
 }
 
-uint32_t inktag_om_external_flash_write(
-    uint32_t offset, const uint8_t *data, uint32_t length) {
+uint32_t inktag_om_external_flash_write_with_sample(
+    uint32_t offset, const uint8_t *data, uint32_t length, bool force_sample) {
     uint32_t total = 0u;
     if (!data || length == 0u || offset > INKTAG_OM_EXTERNAL_FLASH_CAPACITY ||
         length > INKTAG_OM_EXTERNAL_FLASH_CAPACITY - offset ||
@@ -262,8 +262,7 @@ uint32_t inktag_om_external_flash_write(
                                   ((offset + total) % INKTAG_OM_EXTERNAL_FLASH_PAGE_SIZE);
         uint32_t chunk = length - total;
         if (chunk > page_remaining) chunk = page_remaining;
-        if (!inktag_om_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH,
-                                                 true)) break;
+        if (!inktag_om_health_flash_mutation_allowed(force_sample)) break;
         if (!write_enable()) break;
         s_tx[0] = 0x02u;
         s_tx[1] = (uint8_t)((offset + total) >> 16);
@@ -278,7 +277,8 @@ uint32_t inktag_om_external_flash_write(
     return total;
 }
 
-bool inktag_om_external_flash_erase(uint32_t offset, uint32_t length) {
+bool inktag_om_external_flash_erase_with_sample(
+    uint32_t offset, uint32_t length, bool force_sample) {
     bool ok = true;
     if (length == 0u || offset % INKTAG_OM_EXTERNAL_FLASH_SECTOR_SIZE != 0u ||
         length % INKTAG_OM_EXTERNAL_FLASH_SECTOR_SIZE != 0u ||
@@ -293,8 +293,7 @@ bool inktag_om_external_flash_erase(uint32_t offset, uint32_t length) {
             0x20u, (uint8_t)(address >> 16),
             (uint8_t)(address >> 8), (uint8_t)address,
         };
-        if (!inktag_om_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH,
-                                                 true) ||
+        if (!inktag_om_health_flash_mutation_allowed(force_sample) ||
             !write_enable() || !transfer(command, NULL, sizeof(command), NULL) ||
             !wait_ready(1000u)) {
             ok = false;
@@ -303,4 +302,13 @@ bool inktag_om_external_flash_erase(uint32_t offset, uint32_t length) {
     }
     bus_close();
     return ok;
+}
+
+uint32_t inktag_om_external_flash_write(
+    uint32_t offset, const uint8_t *data, uint32_t length) {
+    return inktag_om_external_flash_write_with_sample(offset, data, length, true);
+}
+
+bool inktag_om_external_flash_erase(uint32_t offset, uint32_t length) {
+    return inktag_om_external_flash_erase_with_sample(offset, length, true);
 }

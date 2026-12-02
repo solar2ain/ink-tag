@@ -1,8 +1,6 @@
 {
-  "appVersion": "0.2.2.1",
+  "appVersion": "0.2.2.3",
   "edition": "BASIC",
-  "firmwareInputsCommit": "f80cbce5798b832b1e5f16b772005eb2b5c6389d",
-  "buildCheckoutCommit": "f80cbce5798b832b1e5f16b772005eb2b5c6389d",
   "targets": {
     "gr5331_zkel": {
       "boardProfiles": [
@@ -14,23 +12,23 @@
       "artifacts": {
         "ota": [
           {
-            "path": "gr5331_zkel/ota/InkTag-BASIC-0.2.2.1-gr5331_zkel-ota.zip",
-            "bytes": 214082,
-            "sha256": "97888eff99d0cabff5a2575b025da37c62704638947605c9241c2dec17e94b47"
+            "path": "gr5331_zkel/ota/InkTag-BASIC-0.2.2.3-gr5331_zkel-ota.zip",
+            "bytes": 214666,
+            "sha256": "e08fa2503cb0e5fe38d6e39af25b5618eb70c1788ada42189ea16ad9c10a3735"
           }
         ],
         "full": [
           {
-            "path": "gr5331_zkel/full/InkTag-BASIC-0.2.2.1-gr5331_zkel-full.zip",
-            "bytes": 325657,
-            "sha256": "f8e8eea10b746cdd0e5165fc3e3f9cd4153d3e98190c1036409463357c2b6b42"
+            "path": "gr5331_zkel/full/InkTag-BASIC-0.2.2.3-gr5331_zkel-full.zip",
+            "bytes": 326241,
+            "sha256": "a2eb58e0a6dab7d9a15ad5fdaa326ce55eacda558acbb3c9f72e6e57a85e8148"
           }
         ],
         "programmer": [
           {
-            "path": "gr5331_zkel/flash-images/ZK_EL_GR5331_2.13_V1.1/InkTag-BASIC-0.2.2.1-gr5331_zkel-ZK_EL_GR5331_2.13_V1.1-flash.bin",
+            "path": "gr5331_zkel/flash-images/ZK_EL_GR5331_2.13_V1.1/InkTag-BASIC-0.2.2.3-gr5331_zkel-ZK_EL_GR5331_2.13_V1.1-flash.bin",
             "bytes": 524288,
-            "sha256": "3e5dced01109a87b298a0907349c9a3479feb829ebc4c8f649e93aa65fc41079"
+            "sha256": "53c88e5ed70ddaf5ea68a3c9b119da3f15012a2b8235d0d1ea5e8bf93b2ac205"
           },
           {
             "path": "gr5331_zkel/flash-images/ZK_EL_GR5331_2.13_V1.1/board.toml",
@@ -40,11 +38,14 @@
           {
             "path": "gr5331_zkel/flash-images/ZK_EL_GR5331_2.13_V1.1/flash-map.json",
             "bytes": 1624,
-            "sha256": "57af7646ab48ec8b474e4aee25d19d91837a540a654037659b70920b36b02e8d"
+            "sha256": "a57e8cd6347b0838e00dad8ceb035ff908ebe54a664f30f75d22d261a1e76937"
           }
         ]
       },
-      "toolsVersion": "0.2.0.13"
+      "toolsVersion": "0.2.0.14",
+      "appVersion": "0.2.2.3",
+      "applicationBytes": 213236,
+      "firmwareInputsCommit": "0c72f5d5b12f77945d54bd02ec5cf922f7ffcc0a"
     },
     "gr551x_zkel": {
       "boardProfiles": [
@@ -59,23 +60,23 @@
       "artifacts": {
         "ota": [
           {
-            "path": "gr551x_zkel/ota/InkTag-BASIC-0.2.2.1-gr551x_zkel-ota.zip",
-            "bytes": 222907,
-            "sha256": "3cfbf74a18c27ca376f80ca9ced318c23433669e635313c04d1d2adf63e49295"
+            "path": "gr551x_zkel/ota/InkTag-BASIC-0.2.2.3-gr551x_zkel-ota.zip",
+            "bytes": 223091,
+            "sha256": "9016f78f84f0d330e475c7ddb9b7f35723fdaa0c9dec25f3ede9a8ee0aff5049"
           }
         ],
         "full": [
           {
-            "path": "gr551x_zkel/full/InkTag-BASIC-0.2.2.1-gr551x_zkel-full.zip",
-            "bytes": 344232,
-            "sha256": "5adece108ef35c7d40ba2ebfb4e775d2eb98e1f7f513ecdc55c7d484db0fea49"
+            "path": "gr551x_zkel/full/InkTag-BASIC-0.2.2.3-gr551x_zkel-full.zip",
+            "bytes": 344416,
+            "sha256": "b5fe31ab460741b93d96811b52dba311bb73caea2d06a0a302f793d46b00f637"
           }
         ],
         "programmer": [
           {
-            "path": "gr551x_zkel/flash-images/ZK_EL_GR42V_V1.2/InkTag-BASIC-0.2.2.1-gr551x_zkel-ZK_EL_GR42V_V1.2-flash.bin",
+            "path": "gr551x_zkel/flash-images/ZK_EL_GR42V_V1.2/InkTag-BASIC-0.2.2.3-gr551x_zkel-ZK_EL_GR42V_V1.2-flash.bin",
             "bytes": 524288,
-            "sha256": "21847b12c0f5757beb07f3de16de53bb2c182214936a8bb2299593ba745651b1"
+            "sha256": "3cd0c654e852856aa7c5d0ef9e9b1a9ce8222b08cb20ad0b7edb0bf2247b980d"
           },
           {
             "path": "gr551x_zkel/flash-images/ZK_EL_GR42V_V1.2/board.toml",
@@ -85,27 +86,12 @@
           {
             "path": "gr551x_zkel/flash-images/ZK_EL_GR42V_V1.2/flash-map.json",
             "bytes": 1622,
-            "sha256": "f12cb57f727de4c6e104de364050c951ce71ce715d5d73d1e63d2b5b04847c02"
+            "sha256": "08f2e68b09bdd8d93438fc33bc592cb3eed2e6b4f0cad19fe51c2ab3232af0d5"
           },
           {
-            "path": "gr551x_zkel/flash-images/ZK_EL_GR42V_V1.2_w_NFC-SSD1683/InkTag-BASIC-0.2.2.1-gr551x_zkel-ZK_EL_GR42V_V1.2_w_NFC-SSD1683-flash.bin",
+            "path": "gr551x_zkel/flash-images/ZK_EL_GR42V_V1.2_w_NFC/InkTag-BASIC-0.2.2.3-gr551x_zkel-ZK_EL_GR42V_V1.2_w_NFC-flash.bin",
             "bytes": 524288,
-            "sha256": "6fdc6c55a764b59fe4f2a9aae954c35d15f6295800e7219693dad1539670cab6"
-          },
-          {
-            "path": "gr551x_zkel/flash-images/ZK_EL_GR42V_V1.2_w_NFC-SSD1683/board.toml",
-            "bytes": 548,
-            "sha256": "7072fba9e93a6107669888ef41b6ad2a6600a620aa5c5a47975de7af78e34c0b"
-          },
-          {
-            "path": "gr551x_zkel/flash-images/ZK_EL_GR42V_V1.2_w_NFC-SSD1683/flash-map.json",
-            "bytes": 1635,
-            "sha256": "5749114b3b6ef4469c4c790b18ace2b4e6c8d6022ad0e7d2406ca5d88ff2fa9e"
-          },
-          {
-            "path": "gr551x_zkel/flash-images/ZK_EL_GR42V_V1.2_w_NFC/InkTag-BASIC-0.2.2.1-gr551x_zkel-ZK_EL_GR42V_V1.2_w_NFC-flash.bin",
-            "bytes": 524288,
-            "sha256": "c7b9204d79d025e61e49d10b086686335612254426e44f4a01109e795a3f9c2d"
+            "sha256": "6ecac34c39917de1a07d05d7c080f698d3cd97e59007701b4f8e6c203122de65"
           },
           {
             "path": "gr551x_zkel/flash-images/ZK_EL_GR42V_V1.2_w_NFC/board.toml",
@@ -115,12 +101,27 @@
           {
             "path": "gr551x_zkel/flash-images/ZK_EL_GR42V_V1.2_w_NFC/flash-map.json",
             "bytes": 1627,
-            "sha256": "c42ac126c6f2f0463d3305671495d3c3da354b3e03035418518c1a048e80c585"
+            "sha256": "5f87e866c412b638bc3991238b3c4376e926b65fba622d7f617d4440efb69ae3"
           },
           {
-            "path": "gr551x_zkel/flash-images/zkc42vm_eailier_version/InkTag-BASIC-0.2.2.1-gr551x_zkel-zkc42vm_eailier_version-flash.bin",
+            "path": "gr551x_zkel/flash-images/ZK_EL_GR42V_V1.2_w_NFC-SSD1683/InkTag-BASIC-0.2.2.3-gr551x_zkel-ZK_EL_GR42V_V1.2_w_NFC-SSD1683-flash.bin",
+            "bytes": 524288,
+            "sha256": "277f345ec4516284491ea0a6bf758c9bf1843d7bd5e9bfd7ba5eaa5c70c829fb"
+          },
+          {
+            "path": "gr551x_zkel/flash-images/ZK_EL_GR42V_V1.2_w_NFC-SSD1683/board.toml",
+            "bytes": 548,
+            "sha256": "7072fba9e93a6107669888ef41b6ad2a6600a620aa5c5a47975de7af78e34c0b"
+          },
+          {
+            "path": "gr551x_zkel/flash-images/ZK_EL_GR42V_V1.2_w_NFC-SSD1683/flash-map.json",
+            "bytes": 1635,
+            "sha256": "552fb95ffb7ef79f3f8f5d807bdb201e7c531c340c8e0d765a02c4dce1ca00a2"
+          },
+          {
+            "path": "gr551x_zkel/flash-images/zkc42vm_eailier_version/InkTag-BASIC-0.2.2.3-gr551x_zkel-zkc42vm_eailier_version-flash.bin",
             "bytes": 1048576,
-            "sha256": "f8b734fe977849594181d034a5289fd6bb27d5e76c97dd6ab1ddf8083b28e74d"
+            "sha256": "d5d6a230549177d6db93c2640544299cc2afe316242d375655ddf2eca86eac87"
           },
           {
             "path": "gr551x_zkel/flash-images/zkc42vm_eailier_version/board.toml",
@@ -130,11 +131,14 @@
           {
             "path": "gr551x_zkel/flash-images/zkc42vm_eailier_version/flash-map.json",
             "bytes": 1633,
-            "sha256": "c429d7ac8d6e44e34e76ecf247fd120c74779976f23a06db655a068eca912dcd"
+            "sha256": "1317c52e550ca3bfe03c9798bb3f8e65b42eebf60e7129642a001e437f4e11f2"
           }
         ]
       },
-      "toolsVersion": "0.2.0.13"
+      "toolsVersion": "0.2.0.14",
+      "appVersion": "0.2.2.3",
+      "applicationBytes": 221656,
+      "firmwareInputsCommit": "0c72f5d5b12f77945d54bd02ec5cf922f7ffcc0a"
     },
     "gr551x_zkel_internal": {
       "boardProfiles": [
@@ -146,23 +150,23 @@
       "artifacts": {
         "ota": [
           {
-            "path": "gr551x_zkel_internal/ota/InkTag-BASIC-0.2.2.1-gr551x_zkel_internal-ota.zip",
-            "bytes": 220925,
-            "sha256": "75ebbf91a4ff39743d98a1d52cda36c4f34299f1da5c7dabb00830782765ffb1"
+            "path": "gr551x_zkel_internal/ota/InkTag-BASIC-0.2.2.3-gr551x_zkel_internal-ota.zip",
+            "bytes": 221125,
+            "sha256": "a6df569beeb83922be2eafa99aa2aef3c99a2ba369f0a1cf84ea7ff3531d2f69"
           }
         ],
         "full": [
           {
-            "path": "gr551x_zkel_internal/full/InkTag-BASIC-0.2.2.1-gr551x_zkel_internal-full.zip",
-            "bytes": 341896,
-            "sha256": "ee04efeaba83a3924ad539e9b35c5f4f604f3797e1414d80d5065651f7175625"
+            "path": "gr551x_zkel_internal/full/InkTag-BASIC-0.2.2.3-gr551x_zkel_internal-full.zip",
+            "bytes": 342096,
+            "sha256": "95f13794142484d36e5286cc8cfe770ad1ee817e3963f10f95254e15a6d4a4cf"
           }
         ],
         "programmer": [
           {
-            "path": "gr551x_zkel_internal/flash-images/ZK_EL_GR_2.13_V1.2/InkTag-BASIC-0.2.2.1-gr551x_zkel_internal-ZK_EL_GR_2.13_V1.2-flash.bin",
+            "path": "gr551x_zkel_internal/flash-images/ZK_EL_GR_2.13_V1.2/InkTag-BASIC-0.2.2.3-gr551x_zkel_internal-ZK_EL_GR_2.13_V1.2-flash.bin",
             "bytes": 524288,
-            "sha256": "cf0dc263e491a6ae9458de121983e31bae0c79abc6ef9a1e705099db716741ea"
+            "sha256": "f0f4e158d835abff161491699a9683abaf6fdedd98c9b20a5da8ada5cc4bb76d"
           },
           {
             "path": "gr551x_zkel_internal/flash-images/ZK_EL_GR_2.13_V1.2/board.toml",
@@ -172,11 +176,14 @@
           {
             "path": "gr551x_zkel_internal/flash-images/ZK_EL_GR_2.13_V1.2/flash-map.json",
             "bytes": 1647,
-            "sha256": "8574784b5b00c2ac114bb4c7a2fed15c411485d8d1c4f75e340389a90764aa7a"
+            "sha256": "390d0743e5c15ae657b995b10cf13f8da76f05b678816ca3513fffd41fddc2e7"
           }
         ]
       },
-      "toolsVersion": "0.2.0.13"
+      "toolsVersion": "0.2.0.14",
+      "appVersion": "0.2.2.3",
+      "applicationBytes": 219684,
+      "firmwareInputsCommit": "0c72f5d5b12f77945d54bd02ec5cf922f7ffcc0a"
     },
     "om6626_zkel": {
       "boardProfiles": [
@@ -190,23 +197,25 @@
       "artifacts": {
         "ota": [
           {
-            "path": "om6626_zkel/ota/InkTag-BASIC-0.2.2.1-om6626_zkel-ota.zip",
+            "path": "om6626_zkel/ota/InkTag-BASIC-0.2.2.3-om6626_zkel-ota.zip",
             "bytes": 253047,
-            "sha256": "d4d57d4e6553ba56f844fb9dffbecba889da73b7ad48451b3315ea4a818f1dbe"
+            "sha256": "1dab4047f6a104c8c4713df1b4cd8f52d3badc7df02ad8ec09151516bb7e2bac"
           }
         ],
         "full": [
           {
-            "path": "om6626_zkel/full/InkTag-BASIC-0.2.2.1-om6626_zkel-full.zip",
-            "bytes": 480062,
-            "sha256": "97b9a2aaf540f0cd9bb5fcb2a2b4442f068510654349b61ea7d073d37cab8357"
+            "path": "om6626_zkel/full/InkTag-BASIC-0.2.2.3-om6626_zkel-full.zip",
+            "bytes": 480109,
+            "sha256": "c43e282d247447705f7040223605edfa9fcf55f0b9ca6a556f0ff5e1541f01f7"
           }
         ],
         "programmer": []
       },
       "toolsVersion": "0.2.0.20",
-      "firmwareInputsCommit": "34024a6927c0459be0c424b00dc39ac5917886b2",
-      "firmwarePortTree": "379c3165f7cc34d655b712fe677b447a916a3670"
+      "firmwareInputsCommit": "a22d8daed48b9d7e600675335c2213a634f9a860",
+      "firmwarePortTree": "8f5dd9d01bd28ad8f4bc23b296c7795d7de61b58",
+      "appVersion": "0.2.2.3",
+      "applicationBytes": 252096
     },
     "tlsr8359_hsel": {
       "boardProfiles": [
@@ -228,132 +237,135 @@
       "artifacts": {
         "ota": [
           {
-            "path": "tlsr8359_hsel/ota/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-ota.zip",
-            "bytes": 188018,
-            "sha256": "7dc5531ad2023d869dcc8f1b1de78709a514b1a468442e162bfc4f4191d91136"
+            "path": "tlsr8359_hsel/ota/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-ota.zip",
+            "bytes": 187954,
+            "sha256": "45acc2315a736aedc1a69be0e9099e725c56a15558f904642e055138699ac0f0"
           }
         ],
         "full": [
           {
-            "path": "tlsr8359_hsel/full/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-full.zip",
-            "bytes": 252543,
-            "sha256": "388e90a2113f280267dc8194555b501785acae8a78c4e4d312ed8da9c3c26671"
+            "path": "tlsr8359_hsel/full/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-full.zip",
+            "bytes": 252463,
+            "sha256": "96e7abb98cdd965e01924c182522ef53b4af5aeef6fe68253b9c9a4a5eff6636"
           }
         ],
         "programmer": [
           {
-            "path": "tlsr8359_hsel/flash-images/HSEL3_02_66M_36/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HSEL3_02_66M_36-flash.bin",
+            "path": "tlsr8359_hsel/flash-images/HS_EL5101_5M_60_04/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HS_EL5101_5M_60_04-flash.bin",
             "bytes": 524288,
-            "sha256": "eb8278a93555d4cf652fc38ddebac4cb5c077f7ed7111384935e17973492e7a0"
+            "sha256": "f7ada5d68bd09474e0cbea2b69a6fcb723fec31376bc67501e320f7161b4f517"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HSEL3_02_66M_36/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HSEL3_02_66M_36-flash.json",
-            "bytes": 2507,
-            "sha256": "1ecf82ffaf412f48c81fc16060930d01e2ec257aad27b7570728183414b1750f"
+            "path": "tlsr8359_hsel/flash-images/HS_EL5101_5M_60_04/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HS_EL5101_5M_60_04-flash.json",
+            "bytes": 2577,
+            "sha256": "e668a5723a6526dd64bba1e4ddc83a366de4300082e876d99b06f893556c7f21"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HSEL4Q_01_54M_31/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HSEL4Q_01_54M_31-flash.bin",
+            "path": "tlsr8359_hsel/flash-images/HS_EL5101_5M_66_05/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HS_EL5101_5M_66_05-flash.bin",
             "bytes": 524288,
-            "sha256": "c90777a13134ac1d33d80cfc34c9356467ad64a6196319d89d3936744ce0a1e3"
+            "sha256": "df7437176596cd5c7a723e4a131976fcb0e011967f52973b9f52493196ab1647"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HSEL4Q_01_54M_31/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HSEL4Q_01_54M_31-flash.json",
-            "bytes": 2385,
-            "sha256": "46a6b688135a4316706e6ac7542ba7ad5d19c2f88c41ee44a23284b4bd51fad8"
+            "path": "tlsr8359_hsel/flash-images/HS_EL5101_5M_66_05/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HS_EL5101_5M_66_05-flash.json",
+            "bytes": 2440,
+            "sha256": "a9b403212fb6889679811d26af688841dd2280f1f479db8480cbf63aa85ccc13"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HSEL4Q_02_13M_30/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HSEL4Q_02_13M_30-flash.bin",
+            "path": "tlsr8359_hsel/flash-images/HS_EL5102_1M_67_33/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HS_EL5102_1M_67_33-flash.bin",
             "bytes": 524288,
-            "sha256": "046e84944379a8b1ae664d7a2ff0d34d54176c10b3a6f1a2c112155e6a7b4d4d"
+            "sha256": "7207a95c581a9529594a0a4038187a08aab40ef37917b0c27b99adbd8289f0c9"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HSEL4Q_02_13M_30/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HSEL4Q_02_13M_30-flash.json",
-            "bytes": 2381,
-            "sha256": "82565253d711a17eb1f13ff3487e1adbee220b0c947b1acd3d1fe55df7ea14a3"
+            "path": "tlsr8359_hsel/flash-images/HS_EL5102_1M_67_33/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HS_EL5102_1M_67_33-flash.json",
+            "bytes": 2440,
+            "sha256": "586fc2d4d9e7eb2f2fff98b36669a40a807e6b40ae17bbc7eee15380bd038d6d"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HSEL4Q_04_20M_33-JD79668/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HSEL4Q_04_20M_33-JD79668-flash.bin",
+            "path": "tlsr8359_hsel/flash-images/HSEL3_02_66M_36/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HSEL3_02_66M_36-flash.bin",
             "bytes": 524288,
-            "sha256": "381c7f4a5eaac09998d7ad3e69654f7179717a91aecf593729af28f6389254d5"
+            "sha256": "89cc838b38de1300eac431350483444f0d5ea60ac73fc09dc71af34ca06d0975"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HSEL4Q_04_20M_33-JD79668/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HSEL4Q_04_20M_33-JD79668-flash.json",
-            "bytes": 2389,
-            "sha256": "ef42c8a7072a6412f0b93a59aa7bdba84b2cb295f40150aeaa783e9cd134405d"
+            "path": "tlsr8359_hsel/flash-images/HSEL3_02_66M_36/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HSEL3_02_66M_36-flash.json",
+            "bytes": 2566,
+            "sha256": "6117a2a7270078a80b8886139582299a8b86298c82e0fd4771f055c9f4e8e63c"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HSEL4Q_04_20M_33-SSD1683/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HSEL4Q_04_20M_33-SSD1683-flash.bin",
+            "path": "tlsr8359_hsel/flash-images/HSEL4Q_01_54M_31/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HSEL4Q_01_54M_31-flash.bin",
             "bytes": 524288,
-            "sha256": "9710f1f02077bf55c39c0f6960c2da8923b49814335c2bd93dad9cfb42af12d8"
+            "sha256": "b34308de359303bc6e5ef38b7f5a13f83b72bcda194a11a0b4d70d76d8f3768b"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HSEL4Q_04_20M_33-SSD1683/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HSEL4Q_04_20M_33-SSD1683-flash.json",
-            "bytes": 2389,
-            "sha256": "f5977d2bdd915b0e83efa525471a048915887b1b67dd57d8ed8541f1e2ee4580"
+            "path": "tlsr8359_hsel/flash-images/HSEL4Q_01_54M_31/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HSEL4Q_01_54M_31-flash.json",
+            "bytes": 2443,
+            "sha256": "b61af5366a956ad61e49c588aee5cb6af38ceb45da6c7a41f0a4708bbf9bf064"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HSEL5Q_01_54M_00/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HSEL5Q_01_54M_00-flash.bin",
+            "path": "tlsr8359_hsel/flash-images/HSEL4Q_02_13M_30/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HSEL4Q_02_13M_30-flash.bin",
             "bytes": 524288,
-            "sha256": "cd3482f0c382614dffb89222e5ca676b20c23471d12cb3c3a5df90258a5ef39c"
+            "sha256": "dd8800538ea5e364f2710732564b6aa807cf6f74f40cccffeccfffd5148152fb"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HSEL5Q_01_54M_00/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HSEL5Q_01_54M_00-flash.json",
-            "bytes": 2385,
-            "sha256": "5b69da4f00510c42455fa24fb1c51b89f4979e9f6ff60f7f57ce2c28e27f9af3"
+            "path": "tlsr8359_hsel/flash-images/HSEL4Q_02_13M_30/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HSEL4Q_02_13M_30-flash.json",
+            "bytes": 2439,
+            "sha256": "e40ef3dd025f7d3528a0aa47d7b3298337b405c60c4f3fb83aeb653f665ef0d6"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HSEL5_01_54M_00/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HSEL5_01_54M_00-flash.bin",
+            "path": "tlsr8359_hsel/flash-images/HSEL4Q_04_20M_33-JD79668/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HSEL4Q_04_20M_33-JD79668-flash.bin",
             "bytes": 524288,
-            "sha256": "39cdf6ecefcfef2b6da39f0a33780fb27d75d3ba445ab1f7aea12add621c769a"
+            "sha256": "4c16f9c8b90c7364e69e2ca635cdbab5c99db9f39838e6a936e8f67752e3d86b"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HSEL5_01_54M_00/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HSEL5_01_54M_00-flash.json",
-            "bytes": 2379,
-            "sha256": "0aa444b4b61f673ab539559ff7bbcd544027befae1bba32c17fa7165d139817c"
+            "path": "tlsr8359_hsel/flash-images/HSEL4Q_04_20M_33-JD79668/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HSEL4Q_04_20M_33-JD79668-flash.json",
+            "bytes": 2447,
+            "sha256": "d03399992d9ac81e4f4a479c9c573ec9f909db274f01457ad7d38f5a232130bc"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HSEL5_01_54M_02/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HSEL5_01_54M_02-flash.bin",
+            "path": "tlsr8359_hsel/flash-images/HSEL4Q_04_20M_33-SSD1683/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HSEL4Q_04_20M_33-SSD1683-flash.bin",
             "bytes": 524288,
-            "sha256": "78f7b760ff08c5e39611ddb2a05826249810d23577998501182af6229bfc257e"
+            "sha256": "0c3aeb1cf44b03094a9b274756525259a06ea8fd609597ef96674c19bfe16b79"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HSEL5_01_54M_02/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HSEL5_01_54M_02-flash.json",
-            "bytes": 2380,
-            "sha256": "e0925af9608949f448436b7ee17b1c1b9d8055ba82fde90488a31adcf785b4fa"
+            "path": "tlsr8359_hsel/flash-images/HSEL4Q_04_20M_33-SSD1683/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HSEL4Q_04_20M_33-SSD1683-flash.json",
+            "bytes": 2447,
+            "sha256": "d2e58208a23519e5921a9f987cd47e2cd979de5fd340eafb30ead77095ab7036"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HS_EL5101_5M_60_04/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HS_EL5101_5M_60_04-flash.bin",
+            "path": "tlsr8359_hsel/flash-images/HSEL5_01_54M_00/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HSEL5_01_54M_00-flash.bin",
             "bytes": 524288,
-            "sha256": "c520f47118ff111bd049d648bb0f868affc4923ee6f89ffdd82ae5fc09c48e30"
+            "sha256": "c1eca62b92ff1e0ac12a987d94730251957c9572c5231aa669b01429b606717b"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HS_EL5101_5M_60_04/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HS_EL5101_5M_60_04-flash.json",
-            "bytes": 2518,
-            "sha256": "51f179531455b4a604c05cae3c611f2dbc6d9ca6889e7c9010295a6f74dbe879"
+            "path": "tlsr8359_hsel/flash-images/HSEL5_01_54M_00/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HSEL5_01_54M_00-flash.json",
+            "bytes": 2437,
+            "sha256": "86d83e61842eb7b929926e59c647f2980e90d6a53a186bab82dd18c297941e6c"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HS_EL5101_5M_66_05/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HS_EL5101_5M_66_05-flash.bin",
+            "path": "tlsr8359_hsel/flash-images/HSEL5_01_54M_02/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HSEL5_01_54M_02-flash.bin",
             "bytes": 524288,
-            "sha256": "f6358371f76dd9ca4cabaa69471cb256f87969f0615b586648a209ebecd40411"
+            "sha256": "6e50e50ae7a7a0fdbdc0e1cccb9632abff75c54ea05afa1e64155da4e332f5e7"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HS_EL5101_5M_66_05/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HS_EL5101_5M_66_05-flash.json",
-            "bytes": 2382,
-            "sha256": "6b859eeaa6c6e20da4b90d3cda90464b6dd405c53533efee573780cfcace23fc"
+            "path": "tlsr8359_hsel/flash-images/HSEL5_01_54M_02/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HSEL5_01_54M_02-flash.json",
+            "bytes": 2438,
+            "sha256": "6570e068387c12e005957127880708d354bb06b1e9c482cb38949747e0b45507"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HS_EL5102_1M_67_33/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HS_EL5102_1M_67_33-flash.bin",
+            "path": "tlsr8359_hsel/flash-images/HSEL5Q_01_54M_00/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HSEL5Q_01_54M_00-flash.bin",
             "bytes": 524288,
-            "sha256": "a65fd3764d8e30b69be8c5d832841153c941b188a126f9ca064fd56413c274dd"
+            "sha256": "be2289d15f1d472ebaf448b09b1bcd2c008952a89a80141e971a00dd014e9594"
           },
           {
-            "path": "tlsr8359_hsel/flash-images/HS_EL5102_1M_67_33/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-HS_EL5102_1M_67_33-flash.json",
-            "bytes": 2382,
-            "sha256": "6f968a4fbc60de9f7c58733f5209baf04697ea6418f587acc7f64d21ec6ef5f6"
+            "path": "tlsr8359_hsel/flash-images/HSEL5Q_01_54M_00/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-HSEL5Q_01_54M_00-flash.json",
+            "bytes": 2443,
+            "sha256": "68a3fd08ae0797c84a6d01b1ff441fb85e469f25c192e140d001468a5f82515c"
           }
         ]
       },
-      "toolsVersion": "0.2.2.9"
+      "toolsVersion": "0.2.2.9",
+      "appVersion": "0.2.2.3",
+      "applicationBytes": 186836,
+      "firmwareInputsCommit": "532df98029a72817b291edc69d63b492ba5d6d8a"
     },
     "nrf52832_priceetag": {
       "boardProfiles": [
@@ -365,42 +377,45 @@
       "artifacts": {
         "ota": [
           {
-            "path": "nrf52832_priceetag/ota/InkTag-BASIC-0.2.2.1-nrf52832_priceetag-ota.zip",
-            "bytes": 88390,
-            "sha256": "fa298879815e12b1b86592ff73c75de422b6286cfcbf676fb35ecc25ea08a467"
+            "path": "nrf52832_priceetag/ota/InkTag-BASIC-0.2.2.3-nrf52832_priceetag-ota.zip",
+            "bytes": 88454,
+            "sha256": "062c08642d0fabdbb0cad225b0d44945a7e2e34e3614243941836133fb73b031"
           }
         ],
         "full": [
           {
-            "path": "nrf52832_priceetag/full/InkTag-BASIC-0.2.2.1-nrf52832_priceetag-full.zip",
-            "bytes": 428584,
-            "sha256": "821dcc68f6be19d93a081a044041077c0d7357f16879297b6f30cf5c1213528f"
+            "path": "nrf52832_priceetag/full/InkTag-BASIC-0.2.2.3-nrf52832_priceetag-full.zip",
+            "bytes": 427064,
+            "sha256": "dfa67a0d36404f8d917089857f2acdd053e1f0eec3f68c4c34b8c66e1c2ee3d4"
           }
         ],
         "programmer": [
           {
-            "path": "nrf52832_priceetag/flash-images/PriceEtag_V1.7/InkTag-BASIC-0.2.2.1-nrf52832_priceetag-PriceEtag_V1.7-flash.hex",
+            "path": "nrf52832_priceetag/flash-images/PriceEtag_V1.7/InkTag-BASIC-0.2.2.3-nrf52832_priceetag-PriceEtag_V1.7-flash.hex",
             "bytes": 1474709,
-            "sha256": "ff28cdc5e9625bd7d1511097196b2b42b26a0298d7b137792f98ca4aad2a3ad5"
+            "sha256": "12cee20cfceba72bd9f2186d9a297c6c201b62a0f541d53be28a1953082e0d6f"
+          },
+          {
+            "path": "nrf52832_priceetag/flash-images/PriceEtag_V1.7/initialization.json",
+            "bytes": 966,
+            "sha256": "188ee6b70a9becd3a273ca2b7b1cf67ca02f87845765d015a9d1c30fe9595aa0"
           },
           {
             "path": "nrf52832_priceetag/flash-images/PriceEtag_V1.7/addresses.json",
             "bytes": 882,
-            "sha256": "1bd071972107924285023687cd93889b08f1c296ae2ed8475cd8309c8a2b94b1"
+            "sha256": "7fce7759e03fc8e840de2242d11d9d99c15ca18e6736f407aaeddb5b90c734f3"
           },
           {
             "path": "nrf52832_priceetag/flash-images/PriceEtag_V1.7/board.toml",
             "bytes": 738,
             "sha256": "3c0215157a3f1758fba335fd014a20b10b8cac4c14db8497130dfb28bbbce3ed"
-          },
-          {
-            "path": "nrf52832_priceetag/flash-images/PriceEtag_V1.7/initialization.json",
-            "bytes": 966,
-            "sha256": "6c06bbc8e6ff9ed1edc42e352a8d9f3e6870c4f6ee60cf7d1b6ab999555a2be9"
           }
         ]
       },
-      "toolsVersion": "0.2.0.9"
+      "toolsVersion": "0.2.0.9",
+      "appVersion": "0.2.2.3",
+      "applicationBytes": 112192,
+      "firmwareInputsCommit": "f2f5ba03a894e7f2274e9e6ad452ab954e4bdce0"
     },
     "nrf52811_aesl": {
       "boardProfiles": [
@@ -413,22 +428,25 @@
       "artifacts": {
         "ota": [
           {
-            "path": "nrf52811_aesl/ota/InkTag-BASIC-0.2.2.1-nrf52811_aesl-ota.zip",
-            "bytes": 54638,
-            "sha256": "b0c12f4aafb3e3c07ae83ab3cdcfe6a09bc3d24119e97375f4a570cb24e57cb7"
+            "path": "nrf52811_aesl/ota/InkTag-BASIC-0.2.2.3-nrf52811_aesl-ota.zip",
+            "bytes": 54724,
+            "sha256": "1cb7787c0638a2198aba5a25db93a746c3c03d20fd316c5fdf9f9228016f7139"
           }
         ],
         "full": [
           {
-            "path": "nrf52811_aesl/full/InkTag-BASIC-0.2.2.1-nrf52811_aesl-full.zip",
-            "bytes": 281452,
-            "sha256": "7c8b769b058fe7d450b8e601b037aafc3ffd3dcbd012c059c40712f4f4388b50"
+            "path": "nrf52811_aesl/full/InkTag-BASIC-0.2.2.3-nrf52811_aesl-full.zip",
+            "bytes": 281692,
+            "sha256": "3026b3439426534002d16117f5a52fe8c41734491859426600dbaec24957db35"
           }
         ],
         "programmer": []
       },
       "otaLayout": "N1V1",
-      "toolsVersion": "0.2.2.5"
+      "toolsVersion": "0.2.2.5",
+      "appVersion": "0.2.2.3",
+      "applicationBytes": 69004,
+      "firmwareInputsCommit": "97818be684e8758bd7f03edac4db94c6752c3716"
     },
     "da14585_aesl": {
       "boardProfiles": [
@@ -436,27 +454,30 @@
         "asel42",
         "asel42-ssd1683"
       ],
-      "recoveryVersion": "1.0.1",
+      "recoveryVersion": "1.0.2",
       "layout": "DAV1",
       "epoch": 1,
       "artifacts": {
         "ota": [
           {
-            "path": "da14585_aesl/ota/InkTag-BASIC-0.2.2.1-da14585_aesl-ota.img",
-            "bytes": 80944,
-            "sha256": "48dd28e0dd4c4b5ae77b5d5a564af93f3f7d06909c63a6a7cfa855e62feefd31"
+            "path": "da14585_aesl/ota/InkTag-BASIC-0.2.2.3-da14585_aesl-ota.img",
+            "bytes": 80992,
+            "sha256": "a46c59b12fcf34f83d57da85bcaa5a19e99e150de873340d9722896730c78b4b"
           }
         ],
         "full": [
           {
-            "path": "da14585_aesl/full/InkTag-BASIC-0.2.2.1-da14585_aesl-full.bin",
+            "path": "da14585_aesl/full/InkTag-BASIC-0.2.2.3-da14585_aesl-full.bin",
             "bytes": 262144,
-            "sha256": "589d78d79f3c40c5375ec0f7bdff81c7053fd9b01f2c5a3c55e745fc567db72f"
+            "sha256": "1712d79408a5721b3e469574b097728c374b7eb6fabfd0292616c485f0b3205d"
           }
         ],
         "programmer": []
       },
-      "toolsVersion": "0.2.0.20"
+      "toolsVersion": "0.2.0.20",
+      "appVersion": "0.2.2.3",
+      "applicationBytes": 80928,
+      "firmwareInputsCommit": "15a1f3bde98435846be511d7ae360062d964d52c"
     }
   }
 }

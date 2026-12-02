@@ -705,10 +705,8 @@ __attribute__((noinline)) static void v2_transfer_begin(
             return;
         }
     }
-    if (!inktag_da_health_operation_allowed(
-            object_type == INKTAG_TRANSFER_OBJECT_STORED_IMAGE ?
-                INKTAG_POWER_OPERATION_FLASH : INKTAG_POWER_OPERATION_DISPLAY,
-            true)) {
+    if (object_type == INKTAG_TRANSFER_OBJECT_DIRECT_FRAME &&
+        !inktag_da_health_operation_allowed(INKTAG_POWER_OPERATION_DISPLAY, true)) {
         send_v2_status(opcode, transaction_id, INKTAG_STATUS_LOW_POWER);
         return;
     }
@@ -782,10 +780,8 @@ __attribute__((noinline)) static void v2_transfer_commit(
         send_v2_status(opcode, transaction_id, INKTAG_STATUS_INVALID_STATE);
         return;
     }
-    if (!inktag_da_health_operation_allowed(
-            s_v2_transfer.object_type == INKTAG_TRANSFER_OBJECT_STORED_IMAGE ?
-                INKTAG_POWER_OPERATION_FLASH : INKTAG_POWER_OPERATION_DISPLAY,
-            false)) {
+    if (s_v2_transfer.object_type == INKTAG_TRANSFER_OBJECT_DIRECT_FRAME &&
+        !inktag_da_health_operation_allowed(INKTAG_POWER_OPERATION_DISPLAY, false)) {
         v2_transfer_reset(true);
         send_v2_status(opcode, transaction_id, INKTAG_STATUS_LOW_POWER);
         return;

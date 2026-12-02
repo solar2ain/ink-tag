@@ -142,7 +142,7 @@ void user_app_connection(uint8_t connection_idx, struct gapc_connection_req_ind 
          * peripheral explicitly asks for the preferred interval. Recovery
          * already does this. Build the one-shot SDK message directly so the
          * SRAM-bound app does not retain the generic helper's active-message
-         * pointer merely to request the same 10-20 ms configuration. */
+         * pointer merely to send the configured connection parameters. */
         update = app_param_update_msg_create(connection_idx);
         update->intv_min = user_connection_param_conf.intv_min;
         update->intv_max = user_connection_param_conf.intv_max;

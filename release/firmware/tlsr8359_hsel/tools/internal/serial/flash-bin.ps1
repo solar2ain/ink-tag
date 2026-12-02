@@ -107,7 +107,7 @@ try {
     $backend=Resolve-Tlsr825xComFlasher -RequestedPath $ToolPath
     if (!$OutputDirectory) {
         $tag=[DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ')+'-'+[Guid]::NewGuid().ToString('N').Substring(0,8)
-        $OutputDirectory=Join-Path $repoRoot ('.local/bin-flash/'+$tag)
+        $OutputDirectory=Join-Path (Get-Tlsr8359CaptureRoot) ('bin/'+$tag)
     }
     if (Test-Path -LiteralPath $OutputDirectory) { throw 'Evidence directory exists; no write.' }
     $null=New-Item -ItemType Directory -Path $OutputDirectory

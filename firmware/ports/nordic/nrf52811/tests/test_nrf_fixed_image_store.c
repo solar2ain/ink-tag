@@ -14,6 +14,7 @@ static jmp_buf cut;
 static unsigned operation, fail_at;
 static unsigned read_operations;
 static bool abrupt, read_error;
+static bool cached_flash_allowed = true;
 static uint8_t saved[TEST_FLASH_SIZE];
 
 bool inktag_nrf_external_flash_read(uint32_t address, void *data, uint32_t length) {
@@ -21,7 +22,15 @@ bool inktag_nrf_external_flash_read(uint32_t address, void *data, uint32_t lengt
     if (read_error) { read_error = false; s_last_error = NRF_ERROR_INTERNAL; return false; }
     return reference_read(address, data, length);
 }
-bool inktag_nrf_external_flash_program(uint32_t address, const void *data, uint16_t length) {
+static bool allow_mutation(bool use_cached_voltage) {
+    if (use_cached_voltage ? cached_flash_allowed :
+        inktag_nrf_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true)) return true;
+    s_last_error = NRF_ERROR_FORBIDDEN;
+    return false;
+}
+bool inktag_nrf_external_flash_program_with_voltage(uint32_t address,
+    const void *data, uint16_t length, bool use_cached_voltage) {
+    if (!allow_mutation(use_cached_voltage)) return false;
     if (++operation == fail_at) {
         const uint8_t *bytes = data;
         for (unsigned i = 0; i < (length + 1u) / 2u; i++) s_flash[address + i] &= bytes[i];
@@ -31,7 +40,9 @@ bool inktag_nrf_external_flash_program(uint32_t address, const void *data, uint1
     }
     return reference_program(address, data, length);
 }
-bool inktag_nrf_external_flash_erase_sector(uint32_t address) {
+bool inktag_nrf_external_flash_erase_sector_with_voltage(uint32_t address,
+    bool use_cached_voltage) {
+    if (!allow_mutation(use_cached_voltage)) return false;
     if (++operation == fail_at) {
         memset(s_flash + address, 255, 512);
         s_last_error = NRF_ERROR_INTERNAL;
@@ -88,7 +99,9 @@ int main(void) {
     memset(s_flash, 0xa5, TEST_IMAGE_STORE_START);
     memset(s_payload, 0x34, sizeof(s_payload));
     reboot();
+    unsigned samples = s_health_checks;
     assert(upload(&screen, "中文图片-1234567890123456789012") == INKTAG_IMAGE_STORE_OK);
+    assert(s_health_checks == samples + 1);
     assert(sizeof(header) == 96 && inktag_image_store_get(0, &header) == INKTAG_IMAGE_STORE_OK);
     assert(header.magic == 0x31494b49u && header.version == 1 && strlen(header.name) == 35);
     /* CRC-correct retired namespaces cannot become pictures after Full/boot. */
@@ -111,8 +124,10 @@ int main(void) {
     assert(inktag_image_store_replace_slot(20));
     assert(upload(&screen, "specified-empty") == INKTAG_IMAGE_STORE_OK);
     assert(inktag_image_store_get(20, &header) == INKTAG_IMAGE_STORE_OK);
+    samples = s_health_checks;
     assert(inktag_image_store_delete(20) == INKTAG_IMAGE_STORE_OK);
     assert(wait_event(INKTAG_IMAGE_STORE_EVENT_DELETE).result == INKTAG_IMAGE_STORE_OK);
+    assert(s_health_checks == samples + 1);
     reboot();
     assert(inktag_image_store_get(20, &header) == INKTAG_IMAGE_STORE_NOT_FOUND);
     assert(inktag_image_store_get(1, &header) == INKTAG_IMAGE_STORE_OK);
@@ -247,8 +262,20 @@ int main(void) {
     configured_frame = 4000;
     assert(!inktag_image_store_profile_allowed(&screen));
     unsigned reads_before_clear = read_operations;
+    unsigned writes_before_clear = operation;
+    samples = s_health_checks;
+    s_allow_health = false;
+    assert(inktag_image_store_clear_all() == INKTAG_IMAGE_STORE_LOW_POWER);
+    assert(operation == writes_before_clear && s_health_checks == samples + 1);
+    s_allow_health = true;
+    assert(inktag_image_store_clear_all() == INKTAG_IMAGE_STORE_OK);
+    cached_flash_allowed = false;
+    assert(wait_event(INKTAG_IMAGE_STORE_EVENT_CLEAR_ALL).result == INKTAG_IMAGE_STORE_LOW_POWER);
+    assert(operation == writes_before_clear && s_health_checks == samples + 2);
+    cached_flash_allowed = true;
     assert(inktag_image_store_clear_all() == INKTAG_IMAGE_STORE_OK);
     assert(wait_event(INKTAG_IMAGE_STORE_EVENT_CLEAR_ALL).removed == 59);
+    assert(operation == writes_before_clear + 59 && s_health_checks == samples + 3);
     assert(read_operations == reads_before_clear);
     assert(inktag_image_store_profile_allowed(&screen));
     reboot(); assert(inktag_image_store_sector_count() == 118);
@@ -257,5 +284,39 @@ int main(void) {
     s_allow_health = false; writes = operation;
     assert(inktag_image_store_begin(&screen, 1, 2, 1, 0, (uint32_t[2]){4000,4000}, 8000, 1, 1, "low", &id) == INKTAG_IMAGE_STORE_LOW_POWER);
     assert(operation == writes);
+    s_allow_health = true;
+    samples = s_health_checks;
+    assert(inktag_image_store_begin(&screen, 1, 2, 1, 0,
+        (uint32_t[2]){4000,4000}, 8000, crc32(s_payload, 8000), 1, "erase-low", &id) ==
+        INKTAG_IMAGE_STORE_OK);
+    cached_flash_allowed = false;
+    assert(wait_event(INKTAG_IMAGE_STORE_EVENT_BEGIN).result == INKTAG_IMAGE_STORE_LOW_POWER);
+    assert(s_health_checks == samples + 1 && operation == writes);
+
+    cached_flash_allowed = true;
+    samples = s_health_checks;
+    assert(inktag_image_store_begin(&screen, 1, 2, 1, 0,
+        (uint32_t[2]){4000,4000}, 8000, crc32(s_payload, 8000), 1, "data-low", &id) ==
+        INKTAG_IMAGE_STORE_OK);
+    assert(wait_event(INKTAG_IMAGE_STORE_EVENT_BEGIN).result == INKTAG_IMAGE_STORE_OK);
+    cached_flash_allowed = false;
+    assert(inktag_image_store_append(s_payload, 200) == INKTAG_IMAGE_STORE_LOW_POWER);
+    assert(s_health_checks == samples + 1);
+    inktag_image_store_abort();
+    assert(wait_event(INKTAG_IMAGE_STORE_EVENT_ABORT).result == INKTAG_IMAGE_STORE_OK);
+
+    cached_flash_allowed = true;
+    samples = s_health_checks;
+    assert(inktag_image_store_begin(&screen, 1, 2, 1, 0,
+        (uint32_t[2]){4000,4000}, 8000, crc32(s_payload, 8000), 1, "commit-low", &id) ==
+        INKTAG_IMAGE_STORE_OK);
+    assert(wait_event(INKTAG_IMAGE_STORE_EVENT_BEGIN).result == INKTAG_IMAGE_STORE_OK);
+    assert(inktag_image_store_append(s_payload, 8000) == INKTAG_IMAGE_STORE_OK);
+    cached_flash_allowed = false;
+    assert(inktag_image_store_commit() == INKTAG_IMAGE_STORE_LOW_POWER);
+    assert(wait_event(INKTAG_IMAGE_STORE_EVENT_COMMIT).result == INKTAG_IMAGE_STORE_LOW_POWER);
+    assert(inktag_image_store_get(id, &header) == INKTAG_IMAGE_STORE_NOT_FOUND);
+    assert(s_health_checks == samples + 1);
+    puts("PASS fixed capture/delete/clear sample once; cached-low erase/data/commit/clear");
     printf("PASS fixed dense arithmetic slots/names/type, specified empty/replace, holes/reboot/read, full59/replace, IO/low power; %u interrupted boundaries; neighbor/protected regions intact\n", cases);
 }

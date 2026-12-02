@@ -63,12 +63,19 @@ static bool io_expired(uint32_t started, unsigned polls) {
 static inktag_image_store_result_t io_submit(uint32_t addr, uint32_t length, bool erase) {
     uint32_t started = app_timer_cnt_get(), result;
     unsigned polls = 0;
+#if defined(INKTAG_NRF_PROTOCOL_V2) && !INKTAG_NFC_R16_STREAMING
+    /* BLE BEGIN or the fixed-store clear admission already sampled.
+     * Later submits defer to the current health cache. */
+    const bool force_sample = false;
+#else
+    const bool force_sample = true;
+#endif
     do {
         /* Poll SDK events, never the application scheduler: RX's execution
          * lease cannot be overwritten, and disconnect/abort can latch cancel. */
         nrf_sdh_evts_poll();
         if (io_cancelled) return INKTAG_IMAGE_STORE_IO_ERROR;
-        if (!inktag_nrf_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true))
+        if (!inktag_nrf_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, force_sample))
             return INKTAG_IMAGE_STORE_LOW_POWER;
         io_result = NRF_ERROR_BUSY; io_pending = true;
         result = erase ? nrf_fstorage_erase(&io_flash, addr, 1u, NULL) :
@@ -98,7 +105,7 @@ static inktag_image_store_result_t io_mutate(uint32_t addr, const void *data, ui
     else while (length && result == INKTAG_IMAGE_STORE_OK) {
         uint32_t aligned = addr & ~3u;
         unsigned skip = addr & 3u;
-        unsigned chunk = sizeof(io_words) - skip;
+        unsigned chunk = 80u - skip;
         if (chunk > length) chunk = length;
         unsigned bytes = (skip + chunk + 3u) & ~3u;
         if (!io_range(aligned, bytes) || !io_read(aligned, io_words, bytes)) {
@@ -134,6 +141,10 @@ static bool io_config(epd_screen_config_t *out) {
 #define INKTAG_FIXED_STORE_READ io_read
 #define INKTAG_FIXED_STORE_MUTATE io_mutate
 #define INKTAG_FIXED_STORE_POWER_ALLOWED() inktag_nrf_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true)
+#if defined(INKTAG_NRF_PROTOCOL_V2) && !INKTAG_NFC_R16_STREAMING
+/* The only BEGIN caller in this profile already took the fresh sample. */
+#define INKTAG_FIXED_STORE_BEGIN_POWER_ALLOWED() true
+#endif
 #define INKTAG_FIXED_STORE_CONFIG_READ io_config
 /* Public wrappers expose outstanding SDK ownership and defer reentrant abort
  * until the current mutation has drained. They add no product state machine. */

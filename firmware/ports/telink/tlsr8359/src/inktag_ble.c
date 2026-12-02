@@ -203,7 +203,7 @@ static _attribute_ram_code_ void connect_callback(uint8_t event, uint8_t *packet
     s_data_length_request_at = 0u;
     notify_queue_clear();
     inktag_app_set_connected(true);
-    bls_l2cap_requestConnParamUpdate(8, 12, 0, 2000);
+    bls_l2cap_requestConnParamUpdate(12, 12, 6, 600);
 }
 
 static _attribute_ram_code_ void suspend_enter_callback(

@@ -56,9 +56,15 @@ static epd_device_info_qr_t* epd_v2_qr_staging(void) {
 
 typedef struct {
     bool active;
+#if defined(INKTAG_NRF_SDK17) && defined(NRF52811_XXAA)
+    bool latency_disabled;
+#endif
     inktag_transfer_descriptor_t descriptor;
     uint8_t transaction_id;
     uint8_t resource_id;
+#if defined(INKTAG_NRF_SDK17) && defined(NRF52811_XXAA)
+    uint16_t latency_conn_handle;
+#endif
     uint32_t written;
     uint32_t running_crc;
     uint32_t last_activity_ticks;
@@ -517,10 +523,31 @@ static uint8_t epd_v2_current_display_mode(void) {
                INKTAG_DISPLAY_MODE_DIRECT_IMAGE : INKTAG_DISPLAY_MODE_RESOURCE;
 }
 
+#if defined(INKTAG_NRF_SDK17) && defined(NRF52811_XXAA)
+static uint32_t epd_v2_set_image_latency(uint16_t conn_handle, uint8_t disable) {
+    const ble_opt_t option = {
+        .gap_opt.slave_latency_disable = {.conn_handle = conn_handle, .disable = disable},
+    };
+    return sd_ble_opt_set(BLE_GAP_OPT_SLAVE_LATENCY_DISABLE, &option);
+}
+
+static void epd_v2_restore_image_latency(void) {
+    if (m_v2_transfer.latency_disabled) {
+        /* A disconnected handle has already lost its SoftDevice override. */
+        (void)epd_v2_set_image_latency(m_v2_transfer.latency_conn_handle,
+                                      BLE_GAP_SLAVE_LATENCY_ENABLE);
+        m_v2_transfer.latency_disabled = false;
+    }
+}
+#endif
+
 /* Every terminal path releases both the protocol lease and its LED scene.
  * Clearing only the descriptor leaves a blue transfer scene after disconnect,
  * because link_closed cannot see an already-cleared active flag. */
 static void epd_v2_transfer_release(void) {
+#if defined(INKTAG_NRF_SDK17) && defined(NRF52811_XXAA)
+    epd_v2_restore_image_latency();
+#endif
 #if INKTAG_NRF_INDICATOR_ENABLED
     epd_v2_indicator_set_active(INKTAG_STATUS_SCENE_TRANSFER, false);
 #endif
@@ -1174,7 +1201,12 @@ static void epd_v2_transfer_begin(ble_epd_t* p_epd, uint8_t opcode,
             return;
         }
     }
-    if (!inktag_nrf_health_operation_allowed(
+    if (
+#if INKTAG_NRF_IMAGE_STORE_ENABLED && INKTAG_NRF_FIXED_IMAGE_SLOTS
+        /* The fixed store samples once at BEGIN, before any slot mutation. */
+        descriptor.object_type != INKTAG_TRANSFER_OBJECT_STORED_IMAGE &&
+#endif
+        !inktag_nrf_health_operation_allowed(
 #if INKTAG_NRF_IMAGE_STORE_ENABLED
             (descriptor.object_type == INKTAG_TRANSFER_OBJECT_STORED_IMAGE ||
              descriptor.object_type == INKTAG_TRANSFER_OBJECT_DEVICE_INFO_QR) ?
@@ -1431,13 +1463,22 @@ static void epd_v2_transfer_write(ble_epd_t* p_epd, uint8_t opcode,
                              INKTAG_STATUS_INVALID_REQUEST);
         return;
     }
-#if INKTAG_NRF_IMAGE_STORE_ENABLED
+#if INKTAG_NRF_IMAGE_STORE_ENABLED && !INKTAG_NRF_FIXED_IMAGE_SLOTS
     if (m_v2_transfer.descriptor.object_type == INKTAG_TRANSFER_OBJECT_STORED_IMAGE &&
         !inktag_nrf_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, false)) {
         epd_v2_transfer_reset(p_epd, true);
         epd_v2_reply_status(p_epd, opcode, transaction_id,
                              INKTAG_STATUS_LOW_POWER);
         return;
+    }
+#endif
+#if defined(INKTAG_NRF_SDK17) && defined(NRF52811_XXAA)
+    if (offset == 0u &&
+        (m_v2_transfer.descriptor.object_type == INKTAG_TRANSFER_OBJECT_DIRECT_FRAME ||
+         m_v2_transfer.descriptor.object_type == INKTAG_TRANSFER_OBJECT_STORED_IMAGE)) {
+        m_v2_transfer.latency_conn_handle = p_epd->conn_handle;
+        m_v2_transfer.latency_disabled =
+            epd_v2_set_image_latency(p_epd->conn_handle, BLE_GAP_SLAVE_LATENCY_DISABLE) == NRF_SUCCESS;
     }
 #endif
     if (compressed)
@@ -1450,6 +1491,10 @@ static void epd_v2_transfer_write(ble_epd_t* p_epd, uint8_t opcode,
         epd_v2_reply_status(p_epd, opcode, transaction_id, decoded.status);
         return;
     }
+#if defined(INKTAG_NRF_SDK17) && defined(NRF52811_XXAA)
+    if (m_v2_transfer.written == m_v2_transfer.descriptor.total_size)
+        epd_v2_restore_image_latency();
+#endif
     m_v2_transfer.last_activity_ticks = app_timer_cnt_get();
     {
         uint8_t response[4];
@@ -1497,6 +1542,7 @@ static void epd_v2_transfer_commit(ble_epd_t* p_epd, uint8_t opcode,
     }
 #if INKTAG_NRF_IMAGE_STORE_ENABLED
     else if (object_type == INKTAG_TRANSFER_OBJECT_STORED_IMAGE) {
+#if !INKTAG_NRF_FIXED_IMAGE_SLOTS
         if (!inktag_nrf_health_operation_allowed(
                 INKTAG_POWER_OPERATION_FLASH, true)) {
             epd_v2_transfer_reset(p_epd, true);
@@ -1504,6 +1550,7 @@ static void epd_v2_transfer_commit(ble_epd_t* p_epd, uint8_t opcode,
                                  INKTAG_STATUS_LOW_POWER);
             return;
         }
+#endif
         inktag_image_store_result_t result = inktag_image_store_commit();
         if (result != INKTAG_IMAGE_STORE_OK) {
             epd_v2_transfer_reset(p_epd, true);
@@ -1981,6 +2028,7 @@ static void epd_v2_delete_resource(ble_epd_t* p_epd, uint8_t opcode,
                              INKTAG_STATUS_DENIED);
         return;
     }
+#if !INKTAG_NRF_FIXED_IMAGE_SLOTS
     if (!inktag_nrf_health_operation_allowed(
             INKTAG_POWER_OPERATION_FLASH, true)) {
         epd_v2_reply_status(p_epd, opcode, transaction_id,
@@ -1988,12 +2036,16 @@ static void epd_v2_delete_resource(ble_epd_t* p_epd, uint8_t opcode,
         return;
     }
     epd_slideshow_stop(p_epd, false);
+#endif
     result = inktag_image_store_delete(payload[0]);
     if (result != INKTAG_IMAGE_STORE_OK) {
         epd_v2_reply_status(p_epd, opcode, transaction_id,
                              epd_v2_store_status(result));
         return;
     }
+#if INKTAG_NRF_FIXED_IMAGE_SLOTS
+    epd_slideshow_stop(p_epd, false);
+#endif
     m_v2_store_pending.type = INKTAG_NRF_V2_STORE_DELETE;
     m_v2_store_pending.opcode = opcode;
     m_v2_store_pending.transaction_id = transaction_id;
@@ -2010,6 +2062,7 @@ static void epd_v2_clear_resources(ble_epd_t* p_epd, uint8_t opcode,
             length == 1u ? INKTAG_STATUS_BUSY : INKTAG_STATUS_INVALID_REQUEST);
         return;
     }
+#if !INKTAG_NRF_FIXED_IMAGE_SLOTS
     if (!inktag_nrf_health_operation_allowed(
             INKTAG_POWER_OPERATION_FLASH, true)) {
         epd_v2_reply_status(p_epd, opcode, transaction_id,
@@ -2017,6 +2070,7 @@ static void epd_v2_clear_resources(ble_epd_t* p_epd, uint8_t opcode,
         return;
     }
     epd_slideshow_stop(p_epd, false);
+#endif
     result = payload[0] == INKTAG_RESOURCE_CLEAR_ALL ?
                  epd_v2_clear_visible_resources(p_epd, false) :
              payload[0] == INKTAG_RESOURCE_CLEAR_INCOMPATIBLE ?
@@ -2027,6 +2081,9 @@ static void epd_v2_clear_resources(ble_epd_t* p_epd, uint8_t opcode,
                              epd_v2_store_status(result));
         return;
     }
+#if INKTAG_NRF_FIXED_IMAGE_SLOTS
+    epd_slideshow_stop(p_epd, false);
+#endif
     m_v2_store_pending.type = INKTAG_NRF_V2_STORE_CLEAR;
     m_v2_store_pending.opcode = opcode;
     m_v2_store_pending.transaction_id = transaction_id;

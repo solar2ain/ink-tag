@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import vectors from '../../../tests/fixtures/lzo1x-image.json'
 import { buildLzo1xBlocks, encodeLzo1x } from './lzo1x'
 import { inktagClient } from './client'
+import { useDeviceStore } from '../store/device'
 import { CapabilityExtensionV2, CapabilityV2, CommandV2, TransferDescriptorFlagV2 } from './generatedCommandsV2'
 import { makeScreenConfig } from './screen'
 import type { ImageTransfer } from './image'
@@ -53,5 +54,9 @@ describe('LZO1X shared image codec',()=>{
       offset+=call[5]!
     }
     expect(offset).toBe(data.length)
+    const sentBytes = writes.mock.calls.reduce((total, call) => total + call[4].byteLength, 0)
+    expect(sentBytes).toBeLessThan(data.length)
+    const transferFinished = useDeviceStore.getState().logs.filter(entry => entry.message.startsWith('图片传输完成：')).at(-1)
+    expect(transferFinished?.message).toContain(sentBytes.toLocaleString() + ' B')
   })
 })

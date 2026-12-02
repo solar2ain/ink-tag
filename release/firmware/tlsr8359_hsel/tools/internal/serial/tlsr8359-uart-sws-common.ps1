@@ -2,6 +2,12 @@
     return (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..\..\..")).Path
 }
 
+function Get-Tlsr8359CaptureRoot {
+    $base = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { [Environment]::GetFolderPath('LocalApplicationData') }
+    if (!$base) { $base = [IO.Path]::GetTempPath() }
+    return Join-Path $base 'InkTag/programmer/tlsr8359'
+}
+
 function Get-Tlsr8359BackupRoots {
     # Include the primary checkout without relying on a worktree's ignored
     # captures or on git.exe being installed. Never search unrelated worktrees.

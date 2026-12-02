@@ -34,6 +34,8 @@ bool inktag_om_health_voltage_valid(void);
 inktag_power_state_t inktag_om_health_power_state(void);
 bool inktag_om_health_operation_allowed(inktag_power_operation_t operation,
                                         bool force_sample);
+/* false checks only the latest health sample, even if a refresh is due. */
+bool inktag_om_health_flash_mutation_allowed(bool force_sample);
 void inktag_om_health_display_begin(void);
 void inktag_om_health_display_end(void);
 bool inktag_om_health_display_continue_allowed(uint32_t now_ms);

@@ -20,7 +20,7 @@
 在本目录运行下面的示例，并替换为对应板型的配置。命令末尾加 `-DryRun` 可离线检查固件和配置。
 
 ```powershell
-.\tools\flash-zh.bat -Firmware ".\full\InkTag-BASIC-0.2.2.1-nrf52811_aesl-full.zip" -Config ".\tools\configs\EL022HWRL-A0.toml"
+.\tools\flash-zh.bat -Firmware ".\full\InkTag-BASIC-0.2.2.3-nrf52811_aesl-full.zip" -Config ".\tools\configs\EL022HWRL-A0.toml"
 ```
 
 ## 数据与验证

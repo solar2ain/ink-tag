@@ -21,7 +21,7 @@ Match the PCB marking and the actual screen. Choose the preset below.
 From this directory, use the example below with the matching preset. Add `-DryRun` to check the package and preset offline.
 
 ```powershell
-.\tools\flash.bat -Firmware ".\full\InkTag-BASIC-0.2.2.1-da14585_aesl-full.bin" -Config ".\tools\configs\asel29.toml"
+.\tools\flash.bat -Firmware ".\full\InkTag-BASIC-0.2.2.3-da14585_aesl-full.bin" -Config ".\tools\configs\asel29.toml"
 ```
 
 ## Data and verification

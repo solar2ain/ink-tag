@@ -20,7 +20,7 @@ Match the PCB marking and the actual screen. Choose the preset below.
 From this directory, use the example below with the matching preset. Add `-DryRun` to check the package and preset offline.
 
 ```powershell
-.\tools\flash.bat -Firmware ".\full\InkTag-BASIC-0.2.2.1-nrf52811_aesl-full.zip" -Config ".\tools\configs\EL022HWRL-A0.toml"
+.\tools\flash.bat -Firmware ".\full\InkTag-BASIC-0.2.2.3-nrf52811_aesl-full.zip" -Config ".\tools\configs\EL022HWRL-A0.toml"
 ```
 
 ## Data and verification

@@ -10,7 +10,7 @@
   "files": {
     "README.md": {
       "bytes": 1533,
-      "sha256": "05dd0ff095684d78f2f5f5599eede48d4497002209ae6e6eb12fe07666bd5d10"
+      "sha256": "32e65e79bcaa73e2f80e8cd2b80720bf0ea69e98c89c40931d81dcef5a163e13"
     },
     "tools/DA14585-SRAM-HELPER-NOTICE.md": {
       "bytes": 2280,
@@ -106,7 +106,7 @@
     },
     "README.en.md": {
       "bytes": 1647,
-      "sha256": "3507f6c993faef4b8700c84fabf6e5c72b31a37be7ccaea5108f59b14571ecba"
+      "sha256": "592cc818eaef2fd37d4d6fe76e308ab887effae19713247e14c379df0c24a40a"
     }
   },
   "baseToolsVersion": "0.2.0.19",

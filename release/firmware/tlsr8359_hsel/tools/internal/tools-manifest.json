@@ -4,8 +4,8 @@
   "chip": "tlsr8359",
   "buildTarget": "tlsr8359_hsel",
   "brand": "hsel",
-  "buildId": "nebular-bin-single-port-20261128",
-  "toolsVersion": "0.2.2.9",
+  "buildId": "private-capture-location-20261130",
+  "toolsVersion": "0.2.2.10",
   "sourceCommit": "514667530b7911f24a931b50a323c096d98f1fe1",
   "firmwareIncluded": false,
   "firmware": null,
@@ -198,8 +198,8 @@
       "sha256": "2c9488efa47d49d86030c94c145f9cbd938172235388ba5d51dffb01cf220248"
     },
     "python/flash-workflow.py": {
-      "bytes": 64039,
-      "sha256": "31f6061bef20482afffa5b6077f00084469bb40fa6daa06df9f3f5480db4a18a"
+      "bytes": 64143,
+      "sha256": "85270409fb59164369acafb093702705b7228bb58f541a272beaebab9108388e"
     },
     "python/inktag_programmer_formats/__init__.py": {
       "bytes": 85,
@@ -354,16 +354,16 @@
       "sha256": "f0a3845f01afe2d9ef2169a781d2b19436b7fd9b6e8505a57387139d72acf358"
     },
     "serial/backup-operation.ps1": {
-      "bytes": 14584,
-      "sha256": "c02e194f7c9b6a90d36466613712b11e9617968812c4620906c498bcf00a7465"
+      "bytes": 14604,
+      "sha256": "81e5f86123a01c79e7fdd8f1f25b8b74e080551a7952c608eac0fa7d6340c122"
     },
     "serial/backup-verify-operation.ps1": {
       "bytes": 5722,
       "sha256": "aab0fe91032398d1f4d2813e851ad564260d5478e96e083df7a0559f2e66ba12"
     },
     "serial/backup.ps1": {
-      "bytes": 8222,
-      "sha256": "2fdbd92e0946e0e363acb6a199b5db0702a35a5aba4285ef6ffc0522fd3db221"
+      "bytes": 8353,
+      "sha256": "b4816cc9ca0bc480cac6f8bf4940639c138c0eb635528388dc3100a71710b70b"
     },
     "serial/backup.sh": {
       "bytes": 312,
@@ -374,20 +374,20 @@
       "sha256": "c7aabba209430658e2d4d25d74ef901ea17b5f4424a370dca91fe6532344b847"
     },
     "serial/flash-bin.ps1": {
-      "bytes": 15857,
-      "sha256": "7f566e185cee68839a0391893e47adcaad9c93782afd04f81322a4fb7818d265"
+      "bytes": 15860,
+      "sha256": "101c8fb764cb4bf00fb188acb32365977acd8405a57ed9b83ec3076f392253c7"
     },
     "serial/flash.ps1": {
-      "bytes": 11909,
-      "sha256": "7d6b5a788879d0572672ea97d7be0f6a33a562424f83a1291acde93840cdb968"
+      "bytes": 11911,
+      "sha256": "c4c598840933c7dd2fc44adfb5b7b77593a06db600dba7b020c03a69e0eb1201"
     },
     "serial/flash.sh": {
       "bytes": 304,
       "sha256": "9804cd229959eba165269fd0c2d215b1fea5532850c1775a76b50b71e7393f83"
     },
     "serial/full-flash.ps1": {
-      "bytes": 20763,
-      "sha256": "ac98b85c8e01c5cfc4d2f8079512492ffad8316e8a97430241b2978e7c29525f"
+      "bytes": 20765,
+      "sha256": "8cd6846fa2ed2f4e19381f4f0928283b0d2017690086a6946ab3366ddeafc292"
     },
     "serial/generate-bin.ps1": {
       "bytes": 3847,
@@ -402,8 +402,8 @@
       "sha256": "2a0651a4cdeff9bc46f3002fa2f6b30aeb0a207932831868c53312c557a570ce"
     },
     "serial/probe-operation.ps1": {
-      "bytes": 6617,
-      "sha256": "4786cf7e78cc713d76d4e9131c4ff5369f25e1b59985d6f1c7eed973ee2c81df"
+      "bytes": 6620,
+      "sha256": "d7b8601d1cdf60a5ccc99ff4cce604c554ea0072ee6675ee140bb9e3d660392c"
     },
     "serial/probe.ps1": {
       "bytes": 4520,
@@ -446,8 +446,8 @@
       "sha256": "bfc91ec20e77a1d40b4eb6a07a131f2e69e14aad0b9063176ee259af89e13709"
     },
     "serial/tlsr8359-uart-sws-common.ps1": {
-      "bytes": 35483,
-      "sha256": "681c93e8bda19ec8ffe9e9fa695959aeff7940ecf62839ba521f03d964354a4c"
+      "bytes": 35755,
+      "sha256": "5dd738b65da545617336b5e06bde29101161953aa67abfd98063f09ce1cc7cc1"
     },
     "vendor/LICENSE": {
       "bytes": 1235,

@@ -21,7 +21,7 @@ static const uint16_t conn_param_uuid = GATT_UUID_PERI_CONN_PARAM;
 static const uint16_t gatt_uuid = SERVICE_UUID_GENERIC_ATTRIBUTE;
 static const uint16_t service_change_uuid = GATT_UUID_SERVICE_CHANGE;
 static const uint16_t appearance = GAP_APPEARE_UNKNOWN;
-static const gap_periConnectParams_t conn_params = {8, 24, 0, 400};
+static const gap_periConnectParams_t conn_params = {12, 12, 6, 600};
 /* The TLSR8359 deep-retention mode keeps only the low 32 KiB SRAM bank.
  * Attribute values and the table itself are mutable BLE state: placing them
  * in ordinary .data/.bss made the scan-response name survive while the GATT

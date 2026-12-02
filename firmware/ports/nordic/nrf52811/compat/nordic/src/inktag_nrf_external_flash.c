@@ -176,8 +176,13 @@ bool inktag_nrf_external_flash_read(uint32_t address, void *data,
     return true;
 }
 
-bool inktag_nrf_external_flash_program(uint32_t address, const void *data,
-                                       uint16_t length) {
+static bool flash_voltage_allows_write(bool use_cached_voltage) {
+    return use_cached_voltage ? inktag_nrf_health_flash_allowed_cached() :
+        inktag_nrf_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true);
+}
+
+bool inktag_nrf_external_flash_program_with_voltage(uint32_t address,
+    const void *data, uint16_t length, bool use_cached_voltage) {
     const uint8_t *input = (const uint8_t *)data;
     if (s_session_depth == 0u || data == NULL ||
         !range_valid(address, length) || length > FLASH_PAGE_SIZE ||
@@ -186,10 +191,7 @@ bool inktag_nrf_external_flash_program(uint32_t address, const void *data,
         s_last_error = NRF_ERROR_INVALID_PARAM;
         return false;
     }
-    /* This is the real Page Program boundary. Re-sample here even when the
-     * command ingress previously passed its voltage check. */
-    if (!inktag_nrf_health_operation_allowed(
-            INKTAG_POWER_OPERATION_FLASH, true)) {
+    if (!flash_voltage_allows_write(use_cached_voltage)) {
         s_last_error = NRF_ERROR_FORBIDDEN;
         return false;
     }
@@ -203,17 +205,15 @@ bool inktag_nrf_external_flash_program(uint32_t address, const void *data,
     return true;
 }
 
-bool inktag_nrf_external_flash_erase_sector(uint32_t address) {
+bool inktag_nrf_external_flash_erase_sector_with_voltage(uint32_t address,
+    bool use_cached_voltage) {
     if (s_session_depth == 0u ||
         (address & (FLASH_SECTOR_SIZE - 1u)) != 0u ||
         !range_valid(address, FLASH_SECTOR_SIZE)) {
         s_last_error = NRF_ERROR_INVALID_PARAM;
         return false;
     }
-    /* This real Sector Erase boundary owns the final software voltage check
-     * for journal compaction, including the unavailable-sample policy. */
-    if (!inktag_nrf_health_operation_allowed(
-            INKTAG_POWER_OPERATION_FLASH, true)) {
+    if (!flash_voltage_allows_write(use_cached_voltage)) {
         s_last_error = NRF_ERROR_FORBIDDEN;
         return false;
     }
@@ -224,6 +224,15 @@ bool inktag_nrf_external_flash_erase_sector(uint32_t address) {
     if (!wait_ready(FLASH_ERASE_POLL_LIMIT)) return false;
     s_last_error = NRF_SUCCESS;
     return true;
+}
+
+bool inktag_nrf_external_flash_program(uint32_t address, const void *data,
+                                       uint16_t length) {
+    return inktag_nrf_external_flash_program_with_voltage(address, data, length, false);
+}
+
+bool inktag_nrf_external_flash_erase_sector(uint32_t address) {
+    return inktag_nrf_external_flash_erase_sector_with_voltage(address, false);
 }
 
 uint32_t inktag_nrf_external_flash_last_error(void) {

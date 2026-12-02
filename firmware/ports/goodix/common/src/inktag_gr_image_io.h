@@ -35,7 +35,8 @@ inktag_gr_image_io_result_t inktag_gr_image_io_span(uint32_t address,
 inktag_gr_image_io_result_t inktag_gr_image_io_read(uint32_t address,
     uint8_t *data, uint16_t length);
 inktag_gr_image_io_result_t inktag_gr_image_io_program(uint32_t address,
-    const uint8_t *data, uint16_t length);
-inktag_gr_image_io_result_t inktag_gr_image_io_erase(uint32_t address);
+    const uint8_t *data, uint16_t length, bool force_sample);
+inktag_gr_image_io_result_t inktag_gr_image_io_erase(uint32_t address,
+                                                  bool force_sample);
 
 #endif

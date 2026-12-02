@@ -5,6 +5,9 @@
 
 /* The application supplies its already validated active profile. */
 bool inktag_gr_image_store_config_read(epd_screen_config_t *screen);
+/* BLE protocol ownership, independent of a slot capture's storage phase. */
+bool inktag_gr_ble_image_store_active(void);
+
 inktag_image_store_result_t inktag_gr_image_store_wait(
     inktag_image_store_result_t admission, inktag_image_store_event_type_t type,
     uint16_t *removed);

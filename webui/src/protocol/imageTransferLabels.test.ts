@@ -75,7 +75,7 @@ describe('image transfer presentation does not redefine wire channels', () => {
       expect(Boolean(begin[0][3] & TransferDescriptorFlagV2.PACKBITS_RLE)).toBe(rle)
       expect(restored).toEqual(encoded.transfers[0].data)
       const messages = action.mock.calls.map((call) => call[2] || '')
-      expect(messages).toContain(`正在传输${label}。`)
+      expect(messages.some(message => message.startsWith(`正在传输${label} · `) && message.endsWith(" KB/s"))).toBe(true)
       expect(messages.some((message) => message.includes('黑白'))).toBe(false)
       if (!rle) expect(log.mock.calls.some(([message]) => message.startsWith(label+' '))).toBe(true)
     })

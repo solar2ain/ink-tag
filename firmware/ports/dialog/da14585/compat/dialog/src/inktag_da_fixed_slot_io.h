@@ -4,7 +4,7 @@
 /* I/O binding draft for the integration-reviewed fixed-slot common core.
  * No indexing/product state here.
  * Each operation owns one balanced SPI wake/sleep session; SDK write_data
- * owns page splitting. The existing physical-point voltage policy is retained.
+ * owns page splitting. Each gallery operation samples once at admission.
  */
 #include <stddef.h>
 #include <stdint.h>
@@ -51,7 +51,10 @@ static inline inktag_status_v2_t inktag_da_fixed_io_mutate(
         (data != NULL ? length == 0u :
          (length != 0u || (address & (INKTAG_DA_FIXED_ERASE_BYTES - 1u)) != 0u)))
         return INKTAG_STATUS_INVALID_REQUEST;
-    if (!inktag_da_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, false))
+    /* Admission refreshed the physical-load cache. Zero is unavailable
+     * and, like a valid reading below the Flash threshold, still refuses. */
+    if (inktag_da_health_last_operation_voltage_mv(NULL) <
+        INKTAG_POWER_POLICY_FLASH_MIN_MV)
         return INKTAG_STATUS_LOW_POWER;
     if (spi_flash_release_from_power_down() != SPI_FLASH_ERR_OK)
         return INKTAG_STATUS_IO_ERROR;

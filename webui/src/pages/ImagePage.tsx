@@ -1,8 +1,8 @@
 import { FeedbackNotice, useFeedbackMessage } from '../components/FeedbackNotice'
 import {
-  AlertTriangle, Crop, Download, Expand, Eye, ImagePlus, Nfc, RefreshCcw, RotateCcw, RotateCw, Send, Trash2, Upload, ZoomIn, ZoomOut,
+  AlertTriangle, Crop, Download, Expand, Eye, ImagePlus, Minus, Nfc, Plus, RectangleHorizontal, RectangleVertical, RefreshCcw, RotateCcw, RotateCw, Send, Trash2, Upload, ZoomIn, ZoomOut,
 } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { DeviceImageSlots } from '../components/DeviceImageSlots'
 import { SendCanvasDialog } from '../components/SendCanvasDialog'
@@ -12,6 +12,7 @@ import { webSerial } from '../nfc/pn532'
 import type { SerialScreen } from '../nfc/serialTag'
 import { useNfcOperation } from '../nfc/useNfcOperation'
 import { PageHeader } from '../components/PageHeader'
+import { useTranslation } from '../preferences'
 import { imageEditorDraft } from '../image/editorDraft'
 import { clampImagePan, clampImageScale, imageDrawSize, zoomPanAtPoint, type ImageFitMode } from '../image/crop'
 import { LatestProcessor } from '../image/latestProcessor'
@@ -43,7 +44,7 @@ const simulatedColors = [
 ] as const
 
 type RenderResult = { adjusted: HTMLCanvasElement; preview: HTMLCanvasElement; device: HTMLCanvasElement }
-const mobilePreviewMargin = 28
+const mobilePreviewMargin = 6
 
 function copyCanvas(source: HTMLCanvasElement, destination: HTMLCanvasElement) {
   destination.width = source.width
@@ -51,7 +52,28 @@ function copyCanvas(source: HTMLCanvasElement, destination: HTMLCanvasElement) {
   destination.getContext('2d')!.drawImage(source, 0, 0)
 }
 
+function ImageSlider({ label, name = label, value, display, min, max, step, buttonStep = step, disabled, onChange }: {
+  label: string; name?: string; value: number; display: string; min: number; max: number; step: number
+  buttonStep?: number; disabled?: boolean; onChange: (value: number) => void
+}) {
+  const t = useTranslation()
+  const id = useId()
+  const adjust = (change: number) => onChange(Number(Math.min(max, Math.max(min, value + change)).toFixed(2)))
+
+  return (
+    <div className="image-slider">
+      <label htmlFor={id}>{t(label)}<output htmlFor={id}>{display}</output></label>
+      <div className="image-slider-track">
+        <button type="button" className="icon-button" aria-label={t(`减小${name}`)} disabled={disabled || value <= min} onClick={() => adjust(-buttonStep)}><Minus /></button>
+        <input id={id} type="range" aria-label={t(name)} min={min} max={max} step={step} value={value} disabled={disabled} onChange={event => onChange(Number(event.target.value))} />
+        <button type="button" className="icon-button" aria-label={t(`增大${name}`)} disabled={disabled || value >= max} onClick={() => adjust(buttonStep)}><Plus /></button>
+      </div>
+    </div>
+  )
+}
+
 export function ImagePage() {
+  const t = useTranslation()
   const state = useDeviceStore(useShallow(device => ({
     connection: device.connection, screen: device.screen, activation: device.activation,
     brandVisible: device.brandVisible, action: device.action,
@@ -67,7 +89,7 @@ export function ImagePage() {
   const deviceCanvas = useRef<HTMLCanvasElement>(null)
   const editionPreviewCanvas = useRef<HTMLCanvasElement>(null)
   const viewportElement = useRef<HTMLDivElement>(null)
-  const [fitZoom, setFitZoom] = useState<number>()
+  const [mobileFit, setMobileFit] = useState<{ zoom: number; pixelRatio: number }>()
   const frameElement = useRef<HTMLDivElement>(null)
   const sourceUrl = useRef(imageEditorDraft.sourceUrl)
   const pendingSource = useRef({generation:0,url:''})
@@ -165,16 +187,26 @@ export function ImagePage() {
     setCanvasTurned(false);setRotationOffset(0);setImageScale(1);setPan({x:0,y:0});setWorkspacePan({x:0,y:0})
     setCropPreview(Boolean(source))
   }, [screenTarget.width,screenTarget.height,source])
-  const displayZoom = previewZoom * (fitZoom ?? 1)
-  const sceneMargin = fitZoom === undefined ? Math.max(160, Math.min(target.width, target.height) * displayZoom * .7) : mobilePreviewMargin
+  const displayZoom = previewZoom * (mobileFit?.zoom ?? 1)
+  const mobilePreviewPercent = Math.round(displayZoom * (mobileFit?.pixelRatio ?? 1) * 1000) / 10
+  const sceneMargin = mobileFit ? mobilePreviewMargin : Math.max(160, Math.min(target.width, target.height) * displayZoom * .7)
   useLayoutEffect(() => {
     const viewport = viewportElement.current
     if (!viewport || typeof ResizeObserver === 'undefined') return
     // The scene can grow scrollbars. Fit to the viewport box independently of that overflow.
-    const update = () => setFitZoom(document.documentElement.classList.contains('mobile-layout')
-      ? Math.min(1, Math.max(1, viewport.offsetWidth - mobilePreviewMargin) / target.width,
+    const update = () => {
+      if (!document.documentElement.classList.contains('mobile-layout')) {
+        setMobileFit(undefined)
+        return
+      }
+      const availableZoom = Math.min(1, Math.max(1, viewport.offsetWidth - mobilePreviewMargin) / target.width,
         Math.max(1, viewport.offsetHeight - mobilePreviewMargin) / target.height)
-      : undefined)
+      const pixelRatio = window.devicePixelRatio || 1
+      // Use a whole number of display pixels per image pixel when the full preview fits.
+      const wholePixels = Math.floor(availableZoom * pixelRatio)
+      const zoom = wholePixels >= 1 ? wholePixels / pixelRatio : availableZoom
+      setMobileFit(previous => previous?.zoom === zoom && previous.pixelRatio === pixelRatio ? previous : { zoom, pixelRatio })
+    }
     update()
     const observer = new ResizeObserver(update)
     observer.observe(viewport, { box: 'border-box' })
@@ -265,7 +297,7 @@ export function ImagePage() {
     copyCanvas(bitmap, canvas)
   }, [source, edition, showBadge, badgeTarget.color, badgeTarget.height, badgeTarget.width])
 
-  const loadFile = (file?: File) => {
+  const loadFile = useCallback((file?: File) => {
     if (!file) return
     if(pendingSource.current.url)URL.revokeObjectURL(pendingSource.current.url)
     const generation=++pendingSource.current.generation
@@ -299,7 +331,20 @@ export function ImagePage() {
       setMessage('无法读取这张图片，请选择浏览器支持的图片格式。')
     }
     image.src = url
-  }
+  }, [setMessage])
+
+  useEffect(() => {
+    const pasteImage = (event: ClipboardEvent) => {
+      if (event.defaultPrevented || (event.target instanceof Element &&
+        event.target.closest('input, textarea, [contenteditable]:not([contenteditable="false"]), [role="dialog"], dialog'))) return
+      const file = Array.from(event.clipboardData?.files ?? []).find(item => item.type.startsWith('image/'))
+      if (!file) return
+      event.preventDefault()
+      loadFile(file)
+    }
+    window.addEventListener('paste', pasteImage)
+    return () => window.removeEventListener('paste', pasteImage)
+  }, [loadFile])
 
   const clearImage = () => {
     ++pendingSource.current.generation
@@ -420,6 +465,9 @@ export function ImagePage() {
   }
 
   const exportButton = <button className="button secondary" disabled={!source || processing} onClick={download}><Download />导出效果</button>
+  const CanvasOrientation = target.width >= target.height ? RectangleHorizontal : RectangleVertical
+  const canRotateCanvas = Boolean(source && target.width !== target.height)
+  const canvasTurnLabel = t('旋转画布')
 
   return (
     <div className="page image-page">
@@ -427,7 +475,7 @@ export function ImagePage() {
         <input ref={fileInput} hidden type="file" accept="image/*" onChange={(event) => { const file = event.target.files?.[0]; event.currentTarget.value = ''; loadFile(file) }} />
         <button className="button secondary image-page-action" title="选择图片" aria-label="选择图片" onClick={() => fileInput.current?.click()}><ImagePlus /><span>选择图片</span><span className="mobile-action-label" aria-hidden="true">选图</span></button>
         <button className="button secondary image-page-action" title="清除图片" aria-label="清除图片" disabled={(!source&&!loading)||!canRunManualImageOperation(state.action)} onClick={clearImage}><Trash2 /><span>清除图片</span><span className="mobile-action-label" aria-hidden="true">清除</span></button>
-        <button className="button primary image-page-action" title="蓝牙传图" disabled={!source || !connected || Boolean(nfcScreen) || !canRunManualImageOperation(state.action) || processing || loading} onClick={() => setSendDialog(true)}><Send /><span>蓝牙传图</span></button>
+        <button className="button primary image-page-action" title="蓝牙传图" disabled={!source || !connected || !state.screen || Boolean(nfcScreen) || !canRunManualImageOperation(state.action) || processing || loading} onClick={() => setSendDialog(true)}><Send /><span>蓝牙传图</span></button>
         {webSerial() && <button className="button secondary image-page-action image-page-nfc-action" title="NFC 传图" aria-label="NFC 传图" disabled={!source || processing || loading} onClick={sendNfcImage}><Nfc /><span>NFC 传图</span></button>}
       </>} />
       {imageNfc.operation && <NfcOperationDialog operation={imageNfc.operation} close={imageNfc.close} />}
@@ -454,22 +502,43 @@ export function ImagePage() {
             <div className="palette-row" title="实屏近似预览色板">{palette.map((item) => <i key={item.name} style={{ background: `rgb(${item.perceived.join(',')})` }} title={item.name} />)}</div>
             {target.color === 10 && <p className="crop-note">E6 六色图片会按当前屏幕的传输格式自动编码并发送。</p>}
           </section>
-          <section className="image-crop-settings"><h2>裁剪与构图</h2><div className="image-fit-control" role="group" aria-label="图片适配方式"><button className={fitMode === 'crop' ? 'active' : ''} disabled={!source} onClick={() => { setFitMode('crop'); setImageScale(1); setPan({ x: 0, y: 0 }); setCropPreview(true) }}><Crop />裁剪</button><button className={fitMode === 'stretch' ? 'active' : ''} disabled={!source} onClick={() => { setFitMode('stretch'); setImageScale(1); setPan({ x: 0, y: 0 }); setCropPreview(true) }}><Expand />拉伸</button></div><div className="crop-actions"><button className="icon-button" disabled={!source} title="向左旋转" onClick={() => rotate(-1)}><RotateCcw /></button><button className="icon-button" disabled={!source} title="向右旋转" onClick={() => rotate(1)}><RotateCw /></button><button className="icon-button" disabled={!source} title="缩小图片" onClick={() => zoomImage(imageScale / 1.15)}><ZoomOut /></button><button className="icon-button" disabled={!source} title="放大图片" onClick={() => zoomImage(imageScale * 1.15)}><ZoomIn /></button><button className="icon-button" disabled={!source} title="还原图片与画布位置" onClick={() => { setImageScale(1); setPan({ x: 0, y: 0 }); setWorkspacePan({ x: 0, y: 0 }); setRotationOffset(0); setCropPreview(true) }}><RefreshCcw /></button></div><label>图片缩放 <output>{Math.round(imageScale * 100)}%</output><input type="range" min="0.25" max="6" step="0.01" value={imageScale} disabled={!source} onChange={(event) => zoomImage(Number(event.target.value))} /></label><p className="crop-note">框内拖动图片、滚轮缩放；框外拖动工作区。</p></section>
+          <section className="image-crop-settings">
+            <h2>裁剪与构图</h2>
+            <div className="image-crop-controls">
+              <div className="image-fit-control" role="group" aria-label="图片适配方式">
+                <button className={fitMode === 'crop' ? 'active' : ''} disabled={!source} onClick={() => { setFitMode('crop'); setImageScale(1); setPan({ x: 0, y: 0 }); setCropPreview(true) }}><Crop />裁剪</button>
+                <button className={fitMode === 'stretch' ? 'active' : ''} disabled={!source} onClick={() => { setFitMode('stretch'); setImageScale(1); setPan({ x: 0, y: 0 }); setCropPreview(true) }}><Expand />拉伸</button>
+              </div>
+              <div className="crop-actions">
+                <button className="icon-button" disabled={!source} title={t('向左旋转')} aria-label={t('向左旋转图片')} onClick={() => rotate(-1)}><RotateCcw /></button>
+                <button className="icon-button" disabled={!source} title={t('向右旋转')} aria-label={t('向右旋转图片')} onClick={() => rotate(1)}><RotateCw /></button>
+                <button className="icon-button crop-zoom-button" disabled={!source} title="缩小图片" onClick={() => zoomImage(imageScale / 1.15)}><ZoomOut /></button>
+                <button className="icon-button crop-zoom-button" disabled={!source} title="放大图片" onClick={() => zoomImage(imageScale * 1.15)}><ZoomIn /></button>
+                <button className="icon-button" disabled={!source} title="还原图片与画布位置" onClick={() => { setImageScale(1); setPan({ x: 0, y: 0 }); setWorkspacePan({ x: 0, y: 0 }); setRotationOffset(0); setCropPreview(true) }}><RefreshCcw /></button>
+              </div>
+            </div>
+            <ImageSlider label="图片缩放" value={imageScale} display={`${Math.round(imageScale * 100)}%`} min={.25} max={6} step={.01} buttonStep={.05} disabled={!source} onChange={zoomImage} />
+            <p className="crop-note">框内拖动图片、滚轮缩放；框外拖动工作区。</p>
+          </section>
           <section className="image-dither-settings">
             <h2>抖动处理</h2>
-            <label>图像预处理<select value={preset} onChange={(event) => setPreset(event.target.value as (typeof processingPresets)[number][0])}>{processingPresets.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-            <label>抖动算法<select value={algorithm} onChange={(event) => { const next = event.target.value as ImageAlgorithm; setAlgorithm(next); if (!usesDirectStrength(next)) setStrength((value) => Math.min(value, 1)) }}>{algorithmGroups.map((group) => <optgroup key={group.label} label={group.label}>{group.options.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</optgroup>)}</select></label>
-            <label>亮度 <output>{brightness > 0 ? '+' : ''}{brightness}%</output><input type="range" aria-label="图片亮度" min="-100" max="100" step="1" value={brightness} onChange={(event) => setBrightness(Number(event.target.value))} /></label>
-            <label>对比度 <output>{contrast.toFixed(1)}</output><input type="range" min="0.5" max="2" step="0.1" value={contrast} onChange={(event) => setContrast(Number(event.target.value))} /></label>
-            <label>抖动强度 <output>{directStrength ? strength.toFixed(1) : `${Math.round(strength * 100)}%`}</output><input type="range" min="0" max={directStrength ? 5 : 1} step={directStrength ? .1 : .05} value={strength} disabled={algorithm === 'none'} onChange={(event) => setStrength(Number(event.target.value))} /></label>
+            <div className="image-dither-selects">
+              <label>图像预处理<select value={preset} onChange={(event) => setPreset(event.target.value as (typeof processingPresets)[number][0])}>{processingPresets.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+              <label>抖动算法<select value={algorithm} onChange={(event) => { const next = event.target.value as ImageAlgorithm; setAlgorithm(next); if (!usesDirectStrength(next)) setStrength((value) => Math.min(value, 1)) }}>{algorithmGroups.map((group) => <optgroup key={group.label} label={group.label}>{group.options.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</optgroup>)}</select></label>
+            </div>
+            <ImageSlider label="亮度" name="图片亮度" value={brightness} display={`${brightness > 0 ? '+' : ''}${brightness}%`} min={-100} max={100} step={1} onChange={setBrightness} />
+            <ImageSlider label="对比度" value={contrast} display={contrast.toFixed(1)} min={.5} max={2} step={.1} onChange={setContrast} />
+            <ImageSlider label="抖动强度" value={strength} display={directStrength ? strength.toFixed(1) : `${Math.round(strength * 100)}%`} min={0} max={directStrength ? 5 : 1} step={directStrength ? .1 : .05} disabled={algorithm === 'none'} onChange={setStrength} />
             <div className="image-ink-modes">
               <label className="setting-check"><input type="checkbox" checked={heavyInk} onChange={(event) => setHeavyInk(event.target.checked)} />重色模式</label>
               {supportsWarmColors(target.color) && <label className="setting-check"><input type="checkbox" checked={warmColors} onChange={(event) => {
                 setProcessing(Boolean(source))
                 setWarmColors(event.target.checked)
-              }} />暖色模式</label>}
+              }} />{t('暖色模式')}</label>}
             </div>
-            {supportsWarmColors(target.color) && <p className="crop-note">将饱和蓝绿色转为屏幕可显示的暖色，保留肤色和中性色。</p>}
+            {supportsWarmColors(target.color) && <p className="crop-note">{t(target.color === 3
+              ? '青绿和亮蓝偏黄，深蓝偏红，保留肤色和中性色。'
+              : '用红色点缀饱和蓝绿色，保留明暗、肤色和中性色。')}</p>}
           </section>
         </aside>
 
@@ -479,11 +548,26 @@ export function ImagePage() {
               <span title={fileName}>{fileName}</span><small>{target.width} × {target.height}</small>
               {exportButton}
             </div>
-            <div className="image-preview-actions"><button className="icon-button" title="缩小预览" onClick={() => setPreviewZoom((value) => Math.max(.25, value - .25))}><ZoomOut /></button><output>{Math.round(previewZoom * 100)}%</output><button className="icon-button" title="放大预览" onClick={() => setPreviewZoom((value) => Math.min(4, value + .25))}><ZoomIn /></button><button className="icon-button" title="旋转画布" aria-label="旋转画布" disabled={!source || target.width === target.height} onClick={rotateCanvas}><RotateCw /></button><div className="image-preview-tabs" role="tablist" aria-label="预览画面"><button role="tab" aria-selected={previewMode === 'adjusted'} className={previewMode === 'adjusted' ? 'active' : ''} onClick={() => { setPreviewMode('adjusted'); setCompareHeld(false) }}>处理后</button><button role="tab" aria-selected={previewMode === 'dithered'} className={previewMode === 'dithered' ? 'active' : ''} onClick={() => { setPreviewMode('dithered'); setCompareHeld(false) }}>抖动后</button></div><button className="button secondary compare-button" title={compareLabel} disabled={!source} onPointerDown={() => setCompareHeld(true)} onPointerUp={() => setCompareHeld(false)} onPointerCancel={() => setCompareHeld(false)} onPointerLeave={() => setCompareHeld(false)}><Eye />{compareLabel}</button></div>
+            <div className="image-preview-actions">
+              <div className="image-preview-action-label">
+                <strong>{t('画布调整')}</strong>
+                {source && <output className={mobilePreviewPercent === 100 ? 'native-preview-scale' : undefined}
+                  aria-label={t('预览倍率')}>{mobilePreviewPercent}%</output>}
+              </div>
+              <button className="icon-button" title="缩小预览" onClick={() => setPreviewZoom((value) => Math.max(.25, value - .25))}><ZoomOut /></button>
+              <output>{Math.round(previewZoom * 100)}%</output>
+              <button className="icon-button" title="放大预览" onClick={() => setPreviewZoom((value) => Math.min(4, value + .25))}><ZoomIn /></button>
+              <button className="icon-button" title={canvasTurnLabel} aria-label={canvasTurnLabel} disabled={!canRotateCanvas} onClick={rotateCanvas}><CanvasOrientation /></button>
+              <div className="image-preview-tabs" role="tablist" aria-label="预览画面">
+                <button role="tab" aria-selected={previewMode === 'adjusted'} className={previewMode === 'adjusted' ? 'active' : ''} onClick={() => { setPreviewMode('adjusted'); setCompareHeld(false) }}>处理后</button>
+                <button role="tab" aria-selected={previewMode === 'dithered'} className={previewMode === 'dithered' ? 'active' : ''} onClick={() => { setPreviewMode('dithered'); setCompareHeld(false) }}>抖动后</button>
+              </div>
+              <button className="button secondary compare-button" title={compareLabel} disabled={!source} onPointerDown={() => setCompareHeld(true)} onPointerUp={() => setCompareHeld(false)} onPointerCancel={() => setCompareHeld(false)} onPointerLeave={() => setCompareHeld(false)}><Eye />{compareLabel}</button>
+            </div>
           </div>
           {source ? <div ref={viewportElement} className="image-viewport" onPointerDown={(event) => { if (event.button !== 0) return; const mode = frameElement.current?.contains(event.target as Node) ? 'image' : 'workspace'; drag.current = { mode, x: event.clientX, y: event.clientY, moved: false }; if (mode === 'image') setCropPreview(true); event.currentTarget.setPointerCapture(event.pointerId) }} onPointerMove={pointerMove} onPointerUp={finishDrag} onPointerCancel={finishDrag}>
             <div className="image-scene" style={{ width: target.width * displayZoom + sceneMargin, height: target.height * displayZoom + sceneMargin }}>
-              <div className="image-crop-bleed" aria-hidden="true"><img src={source.src} alt="" style={{ left: `calc(50% + ${workspacePan.x + pan.x * displayZoom}px)`, top: `calc(50% + ${workspacePan.y + pan.y * displayZoom}px)`, width: (drawSize?.width || 0) * previewZoom, height: (drawSize?.height || 0) * previewZoom, transform: `translate(-50%, -50%) rotate(${rotation}deg)` }} /></div>
+              <div className="image-crop-bleed" aria-hidden="true"><img src={source.src} alt="" style={{ left: `calc(50% + ${workspacePan.x + pan.x * displayZoom}px)`, top: `calc(50% + ${workspacePan.y + pan.y * displayZoom}px)`, width: (drawSize?.width || 0) * displayZoom, height: (drawSize?.height || 0) * displayZoom, transform: `translate(-50%, -50%) rotate(${rotation}deg)` }} /></div>
               <div ref={frameElement} className={`image-device-frame view-${previewLayer}`} style={{ left: `calc(50% + ${workspacePan.x}px)`, top: `calc(50% + ${workspacePan.y}px)`, width: target.width * displayZoom, height: target.height * displayZoom }}>
                 <canvas ref={processedCanvas} className="dithered-layer" aria-label="墨水屏抖动效果" />
                 <canvas ref={adjustedCanvas} className="adjusted-layer" aria-label="预处理后的图片" />
@@ -503,7 +587,7 @@ export function ImagePage() {
                 {processing && <span className="processing-label">处理中</span>}
               </div>
             </div>
-          </div> : <button className="image-drop-zone" onClick={() => fileInput.current?.click()} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); loadFile(event.dataTransfer.files[0]) }}><Upload /><strong>选择或拖入图片</strong><span>PNG、JPEG、WebP 等浏览器支持的格式</span></button>}
+          </div> : <button className="image-drop-zone" onClick={() => fileInput.current?.click()} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); loadFile(event.dataTransfer.files[0]) }}><Upload /><strong>选择、拖入或粘贴图片</strong><span>PNG、JPEG、WebP 等浏览器支持的格式</span></button>}
           {source && <footer><span>{`拖动图片调整构图，滚轮围绕指针缩放；按住空格${compareLabel.slice(2)}。`}</span><div>{exportButton}</div></footer>}
         </section>
       </div>

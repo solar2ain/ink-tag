@@ -213,9 +213,8 @@ bool inktag_da_ota_verify_and_arm(void)
         return false;
     }
 
-    /* Same production CRC reader as resume-app, covering the complete native
-     * payload including the opaque publisher trailer. No ECC/SHA SDK path. */
-    verified = inktag_da_recovery_application_crc_valid();
+    /* The SDK commits the bootable byte only after this full-payload check. */
+    verified = inktag_da_recovery_application_crc_valid(true);
     if (is_unsigned) {
         for (uint8_t i = 32u; i < 64u; ++i)
             if (s_trailer.signature[i] != 0u) verified = false;

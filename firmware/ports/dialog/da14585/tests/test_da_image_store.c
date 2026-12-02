@@ -15,8 +15,9 @@
 #define START 0x24000u
 #define END 0x35000u
 static uint8_t flash[FLASH_SIZE], saved[FLASH_SIZE], payload[30000], readback[30000];
-static unsigned depth, operations, fail_at, mutations, ble_calls, reads;
-static bool allow = true, read_fail, read_short, abrupt, cut_latched, cancel_once;
+static unsigned depth, operations, fail_at, power_samples, ble_calls, reads;
+static uint16_t adc_mv = 3300u, cached_mv;
+static bool read_fail, read_short, abrupt, cut_latched, cancel_once;
 static jmp_buf cut;
 static epd_screen_config_t configured;
 
@@ -58,7 +59,14 @@ int spi_flash_block_erase(uint32_t addr, int mode) {
     return 0;
 }
 bool inktag_da_health_operation_allowed(inktag_power_operation_t op, bool force) {
-    assert(op == INKTAG_POWER_OPERATION_FLASH && !force); mutations++; return allow;
+    assert(op == INKTAG_POWER_OPERATION_FLASH && !force);
+    power_samples++;
+    cached_mv = adc_mv;
+    return adc_mv >= INKTAG_POWER_POLICY_FLASH_MIN_MV;
+}
+uint16_t inktag_da_health_last_operation_voltage_mv(bool *valid) {
+    assert(valid == NULL);
+    return cached_mv;
 }
 void app_service_ble(void) {
     assert(depth == 0); ble_calls++;
@@ -98,17 +106,19 @@ static epd_screen_config_t profile(uint16_t width,uint16_t height) {
     s.width=s.visible_width=width; s.height=s.visible_height=height; return s;
 }
 static void reboot(void) {
-    depth=0; fail_at=0; operations=0; cut_latched=false; read_fail=read_short=false; allow=true;
+    depth=0; fail_at=0; operations=0; cut_latched=false; read_fail=read_short=false; adc_mv=3300u;
     assert(inktag_image_store_init());
 }
 static uint8_t upload_flags=1u;
 static inktag_image_store_result_t upload(const char *name,uint8_t requested,uint8_t type,uint8_t *id) {
+    unsigned samples_before = power_samples;
     epd_screen_t resolved; epd_screen_resolve(&configured,&resolved);
     uint32_t size=resolved.frame_bytes;
     uint32_t segments[2]={size/2,size-size/2};
     inktag_image_store_result_t r=inktag_da_store_begin(&configured,1,2,upload_flags,type,segments,
         size,inktag_crc32_update(UINT32_MAX,payload,size)^UINT32_MAX,1,name,requested,id);
     if(r!=INKTAG_IMAGE_STORE_OK) return r;
+    assert(power_samples == samples_before + 1);
     for(uint32_t off=0;off<size;) {
         uint16_t n=size-off>220?220:size-off;
         r=inktag_image_store_append(payload+off,n);
@@ -116,6 +126,7 @@ static inktag_image_store_result_t upload(const char *name,uint8_t requested,uin
         off+=n;
     }
     r=inktag_da_store_commit(id);
+    assert(power_samples == samples_before + 1);
     if(r!=INKTAG_IMAGE_STORE_OK) inktag_da_store_abort();
     return r;
 }
@@ -170,7 +181,9 @@ int main(void) {
     assert(upload("中文图片-1234567890123456789012",255,0,&id)==INKTAG_IMAGE_STORE_OK && id==0);
     assert(upload("neighbor",255,0,&id)==INKTAG_IMAGE_STORE_OK && id==1);
     assert(upload("specified-empty",7,0,&id)==INKTAG_IMAGE_STORE_OK && id==7);
+    unsigned delete_samples = power_samples;
     assert(inktag_da_store_delete(7)==INKTAG_IMAGE_STORE_OK);
+    assert(power_samples == delete_samples + 1);
     reboot();
     assert(inktag_image_store_get(7,&h)==INKTAG_IMAGE_STORE_NOT_FOUND);
     assert(inktag_image_store_get(1,&h)==INKTAG_IMAGE_STORE_OK);
@@ -192,11 +205,15 @@ int main(void) {
         assert(before==operations && depth==0);
     }
     read_fail=read_short=false;
-    allow=false;
-    assert(upload("low",255,0,&id)==INKTAG_IMAGE_STORE_LOW_POWER);
-    assert(inktag_da_store_delete(1)==INKTAG_IMAGE_STORE_LOW_POWER);
-    assert(inktag_da_store_clear(NULL,&removed)==INKTAG_IMAGE_STORE_LOW_POWER);
-    assert(before==operations); allow=true;
+    unsigned samples_before=power_samples;
+    for (unsigned missing = 0; missing < 2; missing++) {
+        adc_mv = missing ? 0u : INKTAG_POWER_POLICY_FLASH_MIN_MV - 1u;
+        assert(upload("low",255,0,&id)==INKTAG_IMAGE_STORE_LOW_POWER);
+        assert(inktag_da_store_delete(1)==INKTAG_IMAGE_STORE_LOW_POWER);
+        assert(inktag_da_store_clear(NULL,&removed)==INKTAG_IMAGE_STORE_LOW_POWER);
+    }
+    assert(power_samples==samples_before+6 && before==operations);
+    adc_mv=3300u;
     memcpy(saved,flash,sizeof(saved));
     memset(payload,0x78,8000); operations=0;
     assert(upload("replacement",0,0,&id)==INKTAG_IMAGE_STORE_OK);
@@ -226,7 +243,9 @@ int main(void) {
     assert(inktag_image_store_status(&configured,8000,&st)==INKTAG_IMAGE_STORE_OK && st.saved_count==8 && st.free_sectors==0);
     epd_screen_config_t large=profile(400,300);
     assert(!inktag_image_store_profile_allowed(&large));
+    unsigned clear_samples = power_samples;
     assert(inktag_da_store_clear(NULL,&removed)==INKTAG_IMAGE_STORE_OK && removed==8);
+    assert(power_samples == clear_samples + 1);
     assert(inktag_image_store_profile_allowed(&large));
     /* Capacity comes only from the existing 17 sectors and whole-frame slot
      * alignment. Exercise every slot, including IDs above an old quota of two. */
@@ -267,6 +286,18 @@ int main(void) {
     sizes[0]=UINT32_MAX; sizes[1]=0;
     assert(inktag_da_store_begin(&configured,1,1,1,0,sizes,UINT32_MAX,0,0,"overflow",255,&id)==INKTAG_IMAGE_STORE_BAD_ARGUMENT);
     assert(inktag_image_store_status(&configured,UINT32_MAX,&st)==INKTAG_IMAGE_STORE_BAD_ARGUMENT);
+    /* A newly observed low or unavailable physical sample stops DATA without
+     * another ADC read. The next BEGIN must acquire a new sample. */
+    sizes[0]=sizes[1]=4000;
+    for (unsigned missing = 0; missing < 2; missing++) {
+        unsigned admission = power_samples;
+        assert(inktag_da_store_begin(&configured,1,2,1,0,sizes,8000,0,1,"voltage",255,&id)==INKTAG_IMAGE_STORE_OK);
+        unsigned erased = operations;
+        cached_mv = missing ? 0u : INKTAG_POWER_POLICY_FLASH_MIN_MV - 1u;
+        assert(inktag_image_store_append(payload,220)==INKTAG_IMAGE_STORE_LOW_POWER);
+        assert(operations == erased && power_samples == admission + 1);
+        inktag_da_store_abort();
+    }
     /* A completed magic write followed by failed readback is still cleared,
      * and its failure event must not strand the next operation at BUSY. */
     sizes[0]=sizes[1]=4000;
@@ -293,7 +324,7 @@ int main(void) {
     assert(reads==before && inktag_image_store_get(0,&h)==INKTAG_IMAGE_STORE_NO_SPACE);
     assert(inktag_da_store_profile_allowed(&small));
     configured=small; reboot();
-    assert(depth==0 && mutations && ble_calls && reads);
+    assert(depth==0 && power_samples && ble_calls && reads);
     printf("DA v5 actual backend: physical8/5/2 capacity, holes/reboot/name/35B/full replace, IO/low power/cancel/profile; %u interrupted physical boundaries; neighbors/reserved protected\n",cases);
     return 0;
 }

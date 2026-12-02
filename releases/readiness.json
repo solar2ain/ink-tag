@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "edition": "basic",
-  "reviewedReleaseTag": "v0.2.2.1-20261127.1",
+  "reviewedReleaseTag": "v0.2.2.3-20261201.1",
   "publicReleaseApproved": true,
   "cliCorrespondingSourceVerified": false,
   "webuiBinaryTermsApproved": false,
@@ -13,18 +13,18 @@
   "sourceMaterials": [
     {
       "id": "client-source",
-      "bytes": 18241657,
-      "sha256": "ba6b933b6f2e198c1a0e832f21be3f7ee6f7ab7f5116fee59d345ea24a34ab84",
+      "bytes": 18254639,
+      "sha256": "f0cb83ee20ec2a0c42cb6b0715503ff34dd52417c71ce3ed78b8675057bfd25d",
       "forComponents": [
         {
           "path": "cli/src/inktag_cli/_assets/nativePreviewWasm.js",
-          "sha256": "57a98a4a7b397a6f76aaa761c0bce733badf47617c60455b74cb7fdd1aecc88b"
+          "sha256": "2c8bec3f344a772e749b9a00c68673b8139628d3ac873e4ee13fe22a0ac62400"
         }
       ],
       "delivery": {
         "kind": "release-asset",
-        "name": "InkTag-client-source-v0.2.2.1-20261127.1.zip",
-        "url": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.1-20261127.1/InkTag-client-source-v0.2.2.1-20261127.1.zip"
+        "name": "InkTag-client-source-v0.2.2.3-20261201.1.zip",
+        "url": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-client-source-v0.2.2.3-20261201.1.zip"
       }
     }
   ],
@@ -33,7 +33,7 @@
     "cli/src/inktag_cli/app.py": "bfc08a23ffa4a5d9d5e3d1b96a802dfd83e5fcb308288dd79040418cc1f658ca",
     "cli/src/inktag_cli/app_integrity.py": "19b6d9799c6021f63398e9cc70e0050b81918557c7a54c5ebf4b3144c29ce3e9",
     "cli/src/inktag_cli/aux_io.py": "619b02ac79f1b07542dc9c32e79258088dde593d5f430303b38a6247829afabd",
-    "cli/src/inktag_cli/ble_connection.py": "eb40513c380c4d7d0118a95c18a6372a9097879ed8b4a725a1ece917912fa342",
+    "cli/src/inktag_cli/ble_connection.py": "72bfd8dca0eec57acf67afe4b1fb9dda8abd5924178a02952de8fffecdb693cc",
     "cli/src/inktag_cli/board_ids.py": "44dfb28095218690b2e3880f226d3e5069c1473647b2f0f27eb65968ea91c526",
     "cli/src/inktag_cli/clock_accuracy.py": "ac245c01730e2881ee3a583a6de6f9c2da7b62e6bd9cf14ed7cfcc682af33c29",
     "cli/src/inktag_cli/clock_status.py": "e6778f0a66a3b8df7beb9957ad95d4989a03368aa87923d78f6d9c67883dbe77",
@@ -62,14 +62,14 @@
     "cli/src/inktag_cli/host_weather.py": "4488f9a55bea957c74b1c3a165b79f6da0f388aa34b500a2c38c4c5ef735c04e",
     "cli/src/inktag_cli/image_commands.py": "ed2ab7d7bdb88c0210cbcaea7c100e20032c2840d1c7d6830274377aa64afe6d",
     "cli/src/inktag_cli/image_encoding.py": "334cd5ccbee2db5ae8b286a07ab8a6dbc9bb613e90565831bf98c3ee9481d9e2",
-    "cli/src/inktag_cli/image_link_leases.py": "9ba3fc7ad31b18a9ca9c74bf60e0b5ecd4b414646a511ead408e471eb4e45df4",
+    "cli/src/inktag_cli/image_link_leases.py": "1af818727ad1f418263b0b9d09bad0c4c90687903e7b2625128f7e34ce0e1b7d",
     "cli/src/inktag_cli/image_processing.py": "9521a60df093450a5b664cf0657385436ec9af640131032fcca2fcda89bfc28c",
     "cli/src/inktag_cli/image_quota.py": "6ab5ab5af29630c84fa0478e26675ebb937b3490308ad1c2513d6747fc997d84",
     "cli/src/inktag_cli/image_upload.py": "e8aebd6b4291588686cf8e6bc955322743417a5e1a6d2b43c66fe99b5861ae63",
     "cli/src/inktag_cli/indicator.py": "88c01a74f4f374c506b26e97a7419cd6a195a5c2a6081351ee5a4f1ac05204db",
     "cli/src/inktag_cli/led_patterns.py": "d6b586b7b073d4495f636e1049d87f435ec02fddcaa8f62ea98df82d13f55d0a",
     "cli/src/inktag_cli/lifecycle.py": "eed09a3a172950993384d8606c492e8feb89449121d85538307298ce522ead78",
-    "cli/src/inktag_cli/local_server.py": "0a0aece148c71c7173e8053b2b3ec2caf4a87f6d3bef47bed4ae556601cbad3e",
+    "cli/src/inktag_cli/local_server.py": "0ee034fdeb7058dcaff8d9c198929675b4d1c7b4b14f9b4ccfc6080577cb5d69",
     "cli/src/inktag_cli/local_service.py": "a180600772933156b4ea7b97e7a2ab7042c1e5b79fb31deb85de4f049b24615e",
     "cli/src/inktag_cli/lzo1x.py": "c67af1959d54365e5aa711776116b5cf0ee3dec5bc735d69c21c3c4ba94515ab",
     "cli/src/inktag_cli/models.py": "f22e238d43f8885d658c874b10d38d63943c6fb78faf14e422f762162306dcf0",
@@ -107,9 +107,9 @@
     "cli/src/inktag_cli/_assets/fontRoles.js": "79044e1ba45f1b729b721278c7b3ba857e88e94ba3245799d91b9de14de9ec00",
     "cli/src/inktag_cli/_assets/hostScene.js": "3f754a043062f039fbe3eb01d9a7ae2359cc6d7ff55463a6a74cffe0cdcc0b7d",
     "cli/src/inktag_cli/_assets/inktag_dither.js": "20d4ed2ec570e96abfb56905139c11155d4673ac5de17df8c619631a5e618204",
-    "cli/src/inktag_cli/_assets/nativePreview.inputs.json": "1477e6866a72a1ab4bc23189329dbb3e5a3ee78dc0f958290d30ac513c44f63b",
+    "cli/src/inktag_cli/_assets/nativePreview.inputs.json": "cdefdfe62c242ba6841eeb9e80b5c19489c197c18e7c4dfac31c832bd6191ea4",
     "cli/src/inktag_cli/_assets/nativePreview.js": "db3ba58578f53a5308bb65c30814b48990c8c27cdc1fe0c134a34f627b563922",
-    "cli/src/inktag_cli/_assets/nativePreviewWasm.js": "57a98a4a7b397a6f76aaa761c0bce733badf47617c60455b74cb7fdd1aecc88b",
+    "cli/src/inktag_cli/_assets/nativePreviewWasm.js": "2c8bec3f344a772e749b9a00c68673b8139628d3ac873e4ee13fe22a0ac62400",
     "cli/src/inktag_cli/_assets/template-agent-quota.json": "4340d69f4204ca60bacbec2a9644a9da371d28ff15d6c58aaf473e447486e856",
     "cli/src/inktag_cli/_assets/__init__.py": "4dd81165bd15f2c044f6268e906f79f583c894c5c68fe151246c72a835cc57bf",
     "cli/src/inktag_cli/_drivers/ota_da14585.py": "5dde40cc43893534753d74405487aa125cc8dbda30fc075b7b2e3e63ba767dba",
@@ -120,27 +120,27 @@
     "cli/src/inktag_cli/_drivers/__init__.py": "c5aae1dba3a0274d04dfb4f75c9af0c57e3e87d0a8b6b4c270b6c68d589f47e7",
     "webui/dist/static/assets/connect-BolsT6C-.png": "03d51b542d990a660dddc5e5f29ddeee27964a5d17c947d6f96782e26f59d92a",
     "webui/dist/static/assets/creation-font-licenses.txt": "2410d842cc1e0cc395f047d73f88c4de0645775a7ed31aa35bad10e6cbb025fd",
-    "webui/dist/static/assets/editionBadgeBitmap-CjUWlR3j.js": "5dd3d0f9c25e62b5e2cf85cae67028f00756b9889beaaf1e22eb2e50e31669b8",
+    "webui/dist/static/assets/editionBadgeBitmap-Bl8zDUyz.js": "d72a8711dc73fdd2cb72e10898aa0cd0c37811f79bf46c140fad5c3c1701c6f2",
     "webui/dist/static/assets/fonts.generated-D4jh_G4g.js": "3417f7aef8b43cdce4435e07a85cfd70a357a90c1e837d0666de0e8105242807",
     "webui/dist/static/assets/generate-creation-fonts.py": "82befb3886d9a5b05bd8a22cb2dfa5feb684a8fa9e78dc95972f55802b0d268b",
     "webui/dist/static/assets/glyphCatalog.generated-1Xg3yjDx.js": "6eff49672777d8b1339a06848e1309081f072a23bdfbf581277dcde792bf36ee",
-    "webui/dist/static/assets/ImagePage-BwcZdVYI.js": "b5a4540a1dec4dbc8e1e71eb5c34fffb9356dff88f9128fd87c3b1c53ffc2561",
-    "webui/dist/static/assets/imageRaster-BDwDlcNk.js": "404a088df2f9d63f99918ac4f6200faffa92795438e78ca623063e5f79c04339",
-    "webui/dist/static/assets/index-C1XlHDyd.js": "801e234d6ed1d293dec1eecd18c112fb74a96b7ef802f69220a172c721dff4a6",
-    "webui/dist/static/assets/index-DhC3-SEy.css": "1accaed23821cf4a0d02bdcff9a346a12b6d9b475057b4a0070de0ca264242ce",
-    "webui/dist/static/assets/LeaferEditorPage-Di8579y9.js": "10b642a1e34650e5189307ea759c58b436a8343aa36286cfcaf91faa56795e73",
+    "webui/dist/static/assets/ImagePage-C5swrjm7.js": "a8a1cc40213355d9b4a3762d2f3d9ef5426a8d32aaf6e2d1eb62371fb9e43f00",
+    "webui/dist/static/assets/imageRaster-tsNSeIIx.js": "61a4f30ef1067d3dc9513bdb94009f82bec554f0030cfcf9f909c549c0173a0a",
+    "webui/dist/static/assets/index-BSjk2A96.css": "226f2fc7e4453e9d09f14a61e85910d0f32dbec82c0ffb43b84485e133dd4b18",
+    "webui/dist/static/assets/index-BVV2Ht1-.js": "14b42310da88139be113d9fb0aacce2fb699b34c9ea9fb24206a3f81a06d20e2",
     "webui/dist/static/assets/LeaferEditorPage-DX4qUUXJ.css": "b6c65ee9428f319981c7eb3aed47cda5578c251184f0ed78574540bd0dd1f7e1",
+    "webui/dist/static/assets/LeaferEditorPage-iQZEyArt.js": "8d575129d6c0b7c7a17ddc62201867d634124d3f6f2c4e6ceeae4795c45d1c20",
     "webui/dist/static/assets/optional-calligraphy-31563e1b1d107037.js": "d750197baf77e2c0697b4d2eb324989ae46344767781b6b43e2273022bd70c57",
     "webui/dist/static/assets/optional-colorPhoto-87fe784037345f4f.js": "aa05ff76dee1885f62d1d472009bae43aee20817ab643ddb99b171b9177c43d2",
     "webui/dist/static/assets/optional-pixelCompact-2fa396ce5f3598eb.js": "0633a366c1213911ba05adb25e7fe9489e89f6a3c0d6a576eea698529c40ecf6",
     "webui/dist/static/assets/optional-pixelMini-3adcbfd5b9a5af10.js": "46f6abdaa4748f188bcfcb300b42280a00e8b96b80034e5d58c627492a1de4c5",
     "webui/dist/static/assets/optional-pixelSong-7c7b5789264a4727.js": "9d7b22fa8c6cd9cf6cf0eaaa607271627c860a7390597e6157bfa5b4095d61a5",
-    "webui/dist/static/assets/ota-DhIW5LzX.js": "e9b24b6a20d0ec2b90011344dc60da26f4d10484228293697ac14b436ff051f1",
-    "webui/dist/static/assets/scenePreview-CXAhYwvp.js": "753d4dcab523a5fb1c086388d17b8ac0cb2d5d4096f3062cfbbe88c68c2256d1",
+    "webui/dist/static/assets/ota-ryVTU9Nw.js": "35a7c4a74d1fe6b9ca132d3abad3dc65d5f71adedf14ad8827ec0e13ae130d88",
+    "webui/dist/static/assets/scenePreview-BJznr9Sq.js": "189ba35afc49f6e2b7dcb7b456fd81a98750953d06c2693b4e16a8adfdb9cb9c",
     "webui/dist/static/assets/schedule-editor-BwIKmkW2.png": "82fa72ac1bf407f2f7841280d5e99e11a980301358aef288691c22add62e8faf",
     "webui/dist/static/assets/schedule-template-B35vdVFs.png": "2594901ec44951f62cb06238daf21b0ef3dbf9d490f0e2640dce6a82a0fae24f",
     "webui/dist/static/assets/screen-BQVrbDX5.png": "4aa3d04bc7323b422d6afb81d9f8c18df60ef2f1641c86bd8c5e18b61e583f16",
     "webui/dist/static/assets/wenquanyi-bitmap-song-source.tar.gz": "af655fedfb490aabbb8ce73602a08a6a847fafc78dc363ff3901aa6c3384ca5d",
-    "webui/dist/static/assets/zoom-out-B4auZ_nG.js": "56acb103602cbae9e784d5dd15b9fed63228d04c309ed38094ecf55aeadaccd9"
+    "webui/dist/static/assets/zoom-out-BH2qX2pj.js": "e9bd4d4c95f9cb79f490294c4b5b7312a9d3ba5a1337e2de1b0d947df6014e1d"
   }
 }

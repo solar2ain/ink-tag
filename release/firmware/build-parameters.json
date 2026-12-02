@@ -1,7 +1,5 @@
 {
-  "version": "0.2.2",
-  "checkout": "2154379637dc0bb491132ad9d6bb341e564a8561",
-  "firmwareInputsCommit": "e1b8682852df513988482c38710d61a53fa05a41",
+  "version": "0.2.2.3",
   "targets": {
     "gr5331_zkel": {
       "toolchain": "ARM GNU 15.2.rel1 / arm-none-eabi-gcc 15.2.1",
@@ -203,5 +201,15 @@
         }
       }
     }
+  },
+  "targetSourceCommits": {
+    "gr5331_zkel": "0c72f5d5b12f77945d54bd02ec5cf922f7ffcc0a",
+    "gr551x_zkel": "0c72f5d5b12f77945d54bd02ec5cf922f7ffcc0a",
+    "gr551x_zkel_internal": "0c72f5d5b12f77945d54bd02ec5cf922f7ffcc0a",
+    "om6626_zkel": "a22d8daed48b9d7e600675335c2213a634f9a860",
+    "tlsr8359_hsel": "532df98029a72817b291edc69d63b492ba5d6d8a",
+    "nrf52832_priceetag": "f2f5ba03a894e7f2274e9e6ad452ab954e4bdce0",
+    "nrf52811_aesl": "97818be684e8758bd7f03edac4db94c6752c3716",
+    "da14585_aesl": "15a1f3bde98435846be511d7ae360062d964d52c"
   }
 }

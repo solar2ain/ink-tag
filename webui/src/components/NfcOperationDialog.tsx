@@ -42,8 +42,8 @@ export function NfcOperationDialog({ operation, close }: { operation: NfcOperati
           <span>{t('已确认')} {Math.floor(confirmed)}%</span>
         </div>
         <div className="nfc-image-progress-rates">
-          <span>{t(image.decodedBytesPerSecond === undefined ? '传输' : '压缩传输')} {formatImageRate(image.bytesPerSecond)}</span>
-          {image.decodedBytesPerSecond !== undefined && <span>{t('原图等效')} {formatImageRate(image.decodedBytesPerSecond)}</span>}
+          <span>{t('图片大小')} {image.totalBytes.toLocaleString()} B</span>
+          <span>{t('平均速度')} {formatImageRate(image.bytesPerSecond)}</span>
         </div>
       </div>}
     </div>

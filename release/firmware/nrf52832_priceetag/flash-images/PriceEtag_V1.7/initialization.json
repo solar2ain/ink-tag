@@ -1,31 +1,31 @@
 {
+  "sourceProfile": "base",
+  "mainFlashSha256": "6eddd1f6264d975e57a859825224b1e0d4703892e5e2da55019843888c8a6ad3",
+  "buildTarget": "nrf52832_priceetag",
+  "layout": "N3V1",
+  "configurationFile": "board.toml",
   "files": [
-    {
-      "path": "InkTag-BASIC-0.2.2.1-nrf52832_priceetag-PriceEtag_V1.7-flash.hex",
-      "bytes": 1474709,
-      "sha256": "ff28cdc5e9625bd7d1511097196b2b42b26a0298d7b137792f98ca4aad2a3ad5"
-    },
-    {
-      "path": "InkTag-BASIC-0.2.2.1-nrf52832_priceetag-full.zip",
-      "bytes": 428584,
-      "sha256": "821dcc68f6be19d93a081a044041077c0d7357f16879297b6f30cf5c1213528f"
-    },
-    {
-      "path": "addresses.json",
-      "bytes": 882,
-      "sha256": "1bd071972107924285023687cd93889b08f1c296ae2ed8475cd8309c8a2b94b1"
-    },
     {
       "path": "board.toml",
       "bytes": 738,
       "sha256": "3c0215157a3f1758fba335fd014a20b10b8cac4c14db8497130dfb28bbbce3ed"
+    },
+    {
+      "path": "InkTag-BASIC-0.2.2.3-nrf52832_priceetag-PriceEtag_V1.7-flash.hex",
+      "bytes": 1474709,
+      "sha256": "12cee20cfceba72bd9f2186d9a297c6c201b62a0f541d53be28a1953082e0d6f"
+    },
+    {
+      "path": "addresses.json",
+      "bytes": 882,
+      "sha256": "7fce7759e03fc8e840de2242d11d9d99c15ca18e6736f407aaeddb5b90c734f3"
+    },
+    {
+      "path": "InkTag-BASIC-0.2.2.3-nrf52832_priceetag-full.zip",
+      "bytes": 427064,
+      "sha256": "dfa67a0d36404f8d917089857f2acdd053e1f0eec3f68c4c34b8c66e1c2ee3d4"
     }
   ],
   "initializationMode": "clean",
-  "sourceProfile": "base",
-  "buildTarget": "nrf52832_priceetag",
-  "layout": "N3V1",
-  "mainFlashSha256": "6022342594c73d19dd7135a6f1623d1ac41340b0412920ffddd7761dca1c2fcb",
-  "schemaVersion": 3,
-  "configurationFile": "board.toml"
+  "schemaVersion": 3
 }

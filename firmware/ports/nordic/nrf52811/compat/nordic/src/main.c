@@ -80,10 +80,17 @@
                                  .xtal_accuracy = INKTAG_BOARD_LFCLK_ACCURACY}
 #endif
 
+#if defined(INKTAG_NRF_SDK17) && defined(NRF52811_XXAA)
+#define MIN_CONN_INTERVAL                MSEC_TO_UNITS(15, UNIT_1_25_MS)
+#define MAX_CONN_INTERVAL                MIN_CONN_INTERVAL
+#define SLAVE_LATENCY                    6
+#define CONN_SUP_TIMEOUT                 MSEC_TO_UNITS(6000, UNIT_10_MS)
+#else
 #define MIN_CONN_INTERVAL                MSEC_TO_UNITS(7.5, UNIT_1_25_MS)               /**< Minimum connection interval (7.5 ms) */
 #define MAX_CONN_INTERVAL                MSEC_TO_UNITS(90, UNIT_1_25_MS)                /**< Maximum connection interval (90 ms; browsers often choose >30 ms). */
 #define SLAVE_LATENCY                    0                                              /**< Slave latency. Keep browser links responsive during long EPD refreshes. */
 #define CONN_SUP_TIMEOUT                 MSEC_TO_UNITS(30000, UNIT_10_MS)               /**< Connection supervisory timeout (30 s; e-paper refresh can block for multiple seconds). */
+#endif
 #define FIRST_CONN_PARAMS_UPDATE_DELAY   TIMER_TICKS(5000)                              /**< Time from initiating event (connect or start of notification) to first time sd_ble_gap_conn_param_update is called (5 seconds). */
 #define NEXT_CONN_PARAMS_UPDATE_DELAY    TIMER_TICKS(30000)                             /**< Time between each call to sd_ble_gap_conn_param_update after the first call (30 seconds). */
 #define MAX_CONN_PARAMS_UPDATE_COUNT     3                                              /**< Number of attempts before giving up the connection parameter negotiation. */
@@ -578,6 +585,18 @@ static void on_ble_evt(ble_evt_t* p_ble_evt) {
         case BLE_GAP_EVT_CONNECTED:
             NRF_LOG_INFO("CONNECTED\n");
             m_conn_handle = p_ble_evt->evt.gap_evt.conn_handle;
+#if defined(INKTAG_NRF_SDK17) && defined(NRF52811_XXAA)
+            {
+                const ble_gap_conn_params_t *current =
+                    &p_ble_evt->evt.gap_evt.params.connected.conn_params;
+                if (current->max_conn_interval > MAX_CONN_INTERVAL ||
+                    (current->max_conn_interval == MAX_CONN_INTERVAL &&
+                     current->slave_latency != SLAVE_LATENCY)) {
+                    /* Use GAP preferences once; keep the link if the peer declines. */
+                    (void)sd_ble_gap_conn_param_update(m_conn_handle, NULL);
+                }
+            }
+#endif
 #if defined(INKTAG_ENABLE_SOAK_TELEMETRY) && INKTAG_ENABLE_SOAK_TELEMETRY
             inktag_soak_telemetry_connection_started();
 #endif

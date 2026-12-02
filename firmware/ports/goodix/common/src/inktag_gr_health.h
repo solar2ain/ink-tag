@@ -30,6 +30,8 @@ inktag_power_state_t inktag_gr_health_power_state(void);
 bool inktag_gr_health_operation_allowed(inktag_power_operation_t operation,
                                         bool force_sample);
 bool inktag_gr_flash_mutation_allowed(uint32_t address, uint32_t size);
+/* Gallery writes reuse the latest voltage, without starting an ADC read. */
+bool inktag_gr_health_cached_flash_allowed(void);
 void inktag_gr_health_display_begin(void);
 void inktag_gr_health_display_end(void);
 bool inktag_gr_health_display_continue_allowed(uint32_t now_ms);

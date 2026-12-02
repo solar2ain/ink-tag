@@ -140,7 +140,7 @@ static uint32_t crc32_update(uint32_t crc, const uint8_t *data,
     return crc;
 }
 
-bool inktag_da_recovery_application_crc_valid(void)
+bool inktag_da_recovery_application_crc_valid(bool staged)
 {
     uint8_t header[12];
     uint8_t chunk[64];
@@ -154,7 +154,7 @@ bool inktag_da_recovery_application_crc_valid(void)
     if (spi_flash_read_data(header, INKTAG_DA_APPLICATION_START,
                             sizeof(header), &actual) != SPI_FLASH_ERR_OK ||
         actual != sizeof(header) || header[0] != 0x70u ||
-        header[1] != 0x51u || header[2] != 0xAAu) {
+        header[1] != 0x51u || header[2] != (staged ? 0xFFu : 0xAAu)) {
         flash_end();
         return false;
     }
@@ -511,7 +511,7 @@ bool inktag_da_recovery_resume_allowed(void)
 bool inktag_da_recovery_resume_application(void)
 {
     if (!inktag_da_recovery_resume_allowed()) return false;
-    if (!inktag_da_recovery_application_crc_valid())
+    if (!inktag_da_recovery_application_crc_valid(false))
         return resume_rejected(INKTAG_OTA_REJECT_REASON_CHECKSUM_OR_SIGNATURE_FAILED,
             INKTAG_OTA_REJECT_STAGE_IMAGE_VERIFY, INKTAG_DA_APPLICATION_START);
     if (!inktag_da_health_operation_allowed(

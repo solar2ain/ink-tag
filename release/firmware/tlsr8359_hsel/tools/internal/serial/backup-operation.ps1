@@ -79,7 +79,7 @@ if (!$Board) {
     # BLE implementation. Require three actual identical IDs, not a guessed PCB.
     $repoRoot = Get-Tlsr8359RepoRoot
     if ($OutputDir -eq "") {
-        $OutputDir = Join-Path $repoRoot (".local\backups\{0}-{1}" -f $Chip, (Get-Date -Format "yyyyMMdd-HHmmss-fff"))
+        $OutputDir = Join-Path (Get-Tlsr8359CaptureRoot) ("captures\{0}-{1}" -f $Chip, (Get-Date -Format "yyyyMMdd-HHmmss-fff"))
     } else { $OutputDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDir) }
     if (Test-Path -LiteralPath $OutputDir) { throw "Chip-only capture requires a new output directory." }
     New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
@@ -132,7 +132,7 @@ $resolvedTool = Resolve-Tlsr825xComFlasher -RequestedPath $ToolPath
 $pythonExe = Resolve-TlsrPython -RequestedPython $Python
 $repoRoot = Get-Tlsr8359RepoRoot
 if ($OutputDir -eq "") {
-    $OutputDir = Join-Path $repoRoot (".local\backups\{0}-{1}" -f $Board, (Get-Date -Format "yyyyMMdd-HHmmss-fff"))
+    $OutputDir = Join-Path (Get-Tlsr8359CaptureRoot) ("captures\{0}-{1}" -f $Board, (Get-Date -Format "yyyyMMdd-HHmmss-fff"))
 } else {
     $OutputDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDir)
 }

@@ -21,7 +21,8 @@ __attribute__((noinline)) bool inktag_image_store_profile_allowed(const epd_scre
 static inktag_image_store_result_t da_fixed_mutate(
     uint32_t address, const void *data, uint16_t length)
 {
-    inktag_status_v2_t result = inktag_da_fixed_io_mutate(address, data, length);
+    inktag_status_v2_t result = inktag_da_fixed_io_mutate(
+        address, data, length);
     return result == INKTAG_STATUS_OK ? INKTAG_IMAGE_STORE_OK :
            result == INKTAG_STATUS_LOW_POWER ? INKTAG_IMAGE_STORE_LOW_POWER :
            result == INKTAG_STATUS_INVALID_REQUEST ? INKTAG_IMAGE_STORE_BAD_ARGUMENT :

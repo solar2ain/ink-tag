@@ -1321,6 +1321,17 @@ static void on_connect(ble_epd_t *p_epd, ble_evt_t *p_ble_evt) {
 #endif
 }
 
+#if defined(INKTAG_NRF_BOARD_NRF52832_PRICETAG) && defined(INKTAG_NRF_PROTOCOL_V2)
+static volatile bool m_image_data_active;
+
+static void epd_image_data_latency_set(uint16_t conn_handle, bool active) {
+    const ble_opt_t option = {
+        .gap_opt.slave_latency_disable = { .conn_handle = conn_handle, .disable = active },
+    };
+    (void)sd_ble_opt_set(BLE_GAP_OPT_SLAVE_LATENCY_DISABLE, &option);
+}
+#endif
+
 static void on_disconnect(ble_epd_t *p_epd, ble_evt_t *p_ble_evt) {
     (void)p_ble_evt;
     p_epd->conn_handle = BLE_CONN_HANDLE_INVALID;
@@ -2488,8 +2499,17 @@ void ble_epd_on_ble_evt(ble_epd_t *p_epd, ble_evt_t *p_ble_evt) {
             on_connect(p_epd, p_ble_evt);
             return;
         case BLE_GAP_EVT_DISCONNECTED:
+#if defined(INKTAG_NRF_BOARD_NRF52832_PRICETAG) && defined(INKTAG_NRF_PROTOCOL_V2)
+            m_image_data_active = false;
+#endif
             on_disconnect(p_epd, p_ble_evt);
             return;
+#if defined(INKTAG_NRF_BOARD_NRF52832_PRICETAG) && defined(INKTAG_NRF_PROTOCOL_V2)
+        case BLE_GAP_EVT_CONN_PARAM_UPDATE:
+            if (m_image_data_active)
+                epd_image_data_latency_set(p_epd->conn_handle, true);
+            return;
+#endif
 #if defined(INKTAG_NRF_PROTOCOL_V2) && INKTAG_BOARD_INPUT_QUALIFIED && INKTAG_BUILD_PRO
 #define INKTAG_NRF_PRO_SECTION 6
 #include "inktag_nrf_input_simulation_pro.inc"
@@ -2674,6 +2694,22 @@ static void epd_native_timer_update_try(ble_epd_t* p_epd) {
     }
 }
 
+#if defined(INKTAG_NRF_BOARD_NRF52832_PRICETAG) && defined(INKTAG_NRF_PROTOCOL_V2)
+static void epd_image_data_update(ble_epd_t *p_epd) {
+    if (!m_v2_transfer.active && !m_image_data_active) return;
+    CRITICAL_REGION_ENTER();
+    const bool active = m_v2_transfer.active && m_v2_transfer.written != 0u &&
+        m_v2_transfer.written < m_v2_transfer.descriptor.total_size &&
+        (m_v2_transfer.descriptor.object_type == INKTAG_TRANSFER_OBJECT_DIRECT_FRAME ||
+         m_v2_transfer.descriptor.object_type == INKTAG_TRANSFER_OBJECT_STORED_IMAGE);
+    if (active != m_image_data_active && p_epd->conn_handle != BLE_CONN_HANDLE_INVALID) {
+        m_image_data_active = active;
+        epd_image_data_latency_set(p_epd->conn_handle, active);
+    }
+    CRITICAL_REGION_EXIT();
+}
+#endif
+
 void ble_epd_process(ble_epd_t* p_epd) {
     if (p_epd == NULL) return;
 #if defined(INKTAG_NRF_PROTOCOL_V2)
@@ -2747,6 +2783,9 @@ void ble_epd_process(ble_epd_t* p_epd) {
 #endif
     }
 #else
+#endif
+#if defined(INKTAG_NRF_BOARD_NRF52832_PRICETAG) && defined(INKTAG_NRF_PROTOCOL_V2)
+    epd_image_data_update(p_epd);
 #endif
 }
 

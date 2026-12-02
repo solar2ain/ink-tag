@@ -31,7 +31,7 @@
 在本目录运行下面的示例，并替换为对应板型的配置。 TLSR 示例中的 `COM13` 请换成实际串口。命令末尾加 `-DryRun` 可离线检查固件和配置。
 
 ```powershell
-.\tools\flash-zh.bat -Firmware ".\full\InkTag-BASIC-0.2.2.1-tlsr8359_hsel-full.zip" -Config ".\tools\configs\HS_EL5101_5M_60_04.toml" -Port COM13
+.\tools\flash-zh.bat -Firmware ".\full\InkTag-BASIC-0.2.2.3-tlsr8359_hsel-full.zip" -Config ".\tools\configs\HS_EL5101_5M_60_04.toml" -Port COM13
 ```
 
 ## 数据与验证

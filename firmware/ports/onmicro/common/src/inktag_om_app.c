@@ -945,11 +945,15 @@ static inktag_status_v2_t image_store_create_access(
         s_screen_config.visible_width, s_screen_config.visible_height);
 }
 
+static void slideshow_stop(bool notify);
+
 static inktag_image_store_result_t image_store_clear_visible(
     bool incompatible_only, uint16_t *removed) {
-    return image_store_finish(incompatible_only
+    inktag_image_store_result_t result = incompatible_only
         ? inktag_image_store_clear_incompatible(&s_screen_config)
-        : inktag_image_store_clear_all(), incompatible_only
+        : inktag_image_store_clear_all();
+    if (result == INKTAG_IMAGE_STORE_OK) slideshow_stop(false);
+    return image_store_finish(result, incompatible_only
         ? INKTAG_IMAGE_STORE_EVENT_CLEAR_INCOMPATIBLE
         : INKTAG_IMAGE_STORE_EVENT_CLEAR_ALL, removed);
 }
@@ -2765,6 +2769,9 @@ static void app_gap_event_cb(uint16_t evt_id, const omble_evt_t *evt) {
             }
         }
         status_led_set_connected(true);
+        /* Request 15 ms once per connection, even if the initial interval is 15 ms. */
+        const ob_gap_conn_params_t param = {12, 6, 600};
+        (void)ob_gap_conn_param_update(s_conn_idx, &param);
     } else if (evt_id == OB_GAP_EVT_DISCONNECTED) {
         inktag_device_password_session_clear(&s_password);
         v2_find_owner_clear();
@@ -2828,9 +2835,6 @@ static void app_gap_event_cb(uint16_t evt_id, const omble_evt_t *evt) {
             if (s_conn_idx == 0xFFu) schedule_advertising_retry();
 
         }
-    } else if (evt_id == OB_GAP_EVT_CONN_PARAMS_REQUEST) {
-        ob_gap_conn_params_t param = {0x18, 0, 500};
-        ob_gap_conn_param_update(evt->gap.conn_idx, &param);
     }
 }
 

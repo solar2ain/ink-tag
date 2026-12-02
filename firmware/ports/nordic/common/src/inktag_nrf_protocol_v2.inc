@@ -2193,7 +2193,7 @@ static void epd_v2_transfer_commit(ble_epd_t* p_epd, uint8_t opcode,
 #if INKTAG_NRF_IMAGE_STORE_ENABLED
     else if (object_type == INKTAG_TRANSFER_OBJECT_STORED_IMAGE) {
         if (!inktag_nrf_health_operation_allowed(
-                INKTAG_POWER_OPERATION_FLASH, true)) {
+                INKTAG_POWER_OPERATION_FLASH, false)) {
             epd_v2_transfer_reset(p_epd, true);
             epd_v2_send_response(p_epd, opcode, transaction_id,
                                  INKTAG_STATUS_LOW_POWER, NULL, 0u);
@@ -2764,19 +2764,13 @@ static void epd_v2_delete_resource(ble_epd_t* p_epd, uint8_t opcode,
                              INKTAG_STATUS_DENIED, NULL, 0u);
         return;
     }
-    if (!inktag_nrf_health_operation_allowed(
-            INKTAG_POWER_OPERATION_FLASH, true)) {
-        epd_v2_send_response(p_epd, opcode, transaction_id,
-                             INKTAG_STATUS_LOW_POWER, NULL, 0u);
-        return;
-    }
-    epd_slideshow_stop(p_epd, false);
     result = inktag_image_store_delete(payload[0]);
     if (result != INKTAG_IMAGE_STORE_OK) {
         epd_v2_send_response(p_epd, opcode, transaction_id,
                              epd_v2_store_status(result), NULL, 0u);
         return;
     }
+    epd_slideshow_stop(p_epd, false);
     m_v2_store_pending.type = INKTAG_NRF_V2_STORE_DELETE;
     m_v2_store_pending.opcode = opcode;
     m_v2_store_pending.transaction_id = transaction_id;
@@ -2794,13 +2788,6 @@ static void epd_v2_clear_resources(ble_epd_t* p_epd, uint8_t opcode,
             NULL, 0u);
         return;
     }
-    if (!inktag_nrf_health_operation_allowed(
-            INKTAG_POWER_OPERATION_FLASH, true)) {
-        epd_v2_send_response(p_epd, opcode, transaction_id,
-                             INKTAG_STATUS_LOW_POWER, NULL, 0u);
-        return;
-    }
-    epd_slideshow_stop(p_epd, false);
     result = payload[0] == INKTAG_RESOURCE_CLEAR_ALL ?
                  epd_v2_clear_visible_resources(p_epd, false) :
              payload[0] == INKTAG_RESOURCE_CLEAR_INCOMPATIBLE ?
@@ -2811,6 +2798,7 @@ static void epd_v2_clear_resources(ble_epd_t* p_epd, uint8_t opcode,
                              epd_v2_store_status(result), NULL, 0u);
         return;
     }
+    epd_slideshow_stop(p_epd, false);
     m_v2_store_pending.type = INKTAG_NRF_V2_STORE_CLEAR;
     m_v2_store_pending.opcode = opcode;
     m_v2_store_pending.transaction_id = transaction_id;

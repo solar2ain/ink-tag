@@ -4,17 +4,17 @@
   "firmwareIncluded": false,
   "chip": "gr5331",
   "firmwareFamily": "gr5331_zkc21v",
-  "buildId": "native-guide-2736974c0b3c",
-  "sourceCommit": "2736974c0b3c1c536217df6d3aefd601351ebd32",
+  "buildId": "native-guide-25d55397512a",
+  "sourceCommit": "25d55397512a2906d32cf135a0a77d0e50b147d8",
   "runtime": "tools/internal/runtime",
   "files": {
     "README.en.md": {
       "bytes": 2069,
-      "sha256": "7a6b554d3b159a512f9703049d7c8c1b49fc9a8b79c3de9934267612ed8f18e4"
+      "sha256": "1a2d87b6ab98f3fa16fd1e34e106e68858c54cfbd46429b9d19df347bfa48f2f"
     },
     "README.md": {
       "bytes": 1947,
-      "sha256": "16ac6dcae0d7657b2fad53a2c27d33c420778103f1fe393dd8a024db3dd59bca"
+      "sha256": "1e031111ad57d3d98e35a6c7af5dc82266850743bc608a505aa5a5d55368d52e"
     },
     "THIRD_PARTY_NOTICES.md": {
       "bytes": 446,
@@ -109,8 +109,8 @@
       "sha256": "a83c1c2c23c5c8646d9c6200eccc59f9eeccf9c720b908837906206adb86eb2e"
     },
     "tools/internal/runtime/tools/hardware/goodix-clean-format.ps1": {
-      "bytes": 44962,
-      "sha256": "2c55ac18e17ad86cfa981ed7fdf3ed365db451b33ae480a0dc3b20d72db28587"
+      "bytes": 45507,
+      "sha256": "317b69c11a47f184b41de69ad28e597b109fa6afc48821f5b5e7dba898dd39e7"
     },
     "tools/internal/runtime/tools/hardware/goodix-clean-guide.ps1": {
       "bytes": 10441,
@@ -339,7 +339,7 @@
   },
   "buildTarget": "gr5331_zkel",
   "brand": "zkel",
-  "toolsVersion": "0.2.0.13",
+  "toolsVersion": "0.2.0.14",
   "format": "plaintext-directory",
   "baselineManifestSha256": "7d4ee5723fe06480b8c1b63388ec8963a2758f2d2b5070f19199523c94b2efde"
 }

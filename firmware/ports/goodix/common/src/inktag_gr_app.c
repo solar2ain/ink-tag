@@ -280,6 +280,8 @@ static ble_gap_adv_time_param_t s_gap_adv_time_param;
 #line 257 "../Src/user/inktag_gr_app.c"
 #endif
 static uint8_t s_conn_idx = 0xFF;
+static uint16_t s_conn_idle_latency;
+static bool s_image_link_active;
 /* Cleared by link/notification loss, never adopted by a replacement link. */
 static volatile bool s_screen_save_owned;
 /* Remains set across link loss until the original transaction unwinds. */
@@ -3976,6 +3978,11 @@ static void load_default_config_if_needed(void) {
 #pragma GCC push_options
 #pragma GCC optimize ("no-inline-functions-called-once")
 #endif
+bool inktag_gr_ble_image_store_active(void) {
+    return s_v2_transfer.active &&
+           s_v2_transfer.object_type == INKTAG_TRANSFER_OBJECT_STORED_IMAGE;
+}
+
 #include "inktag_gr_protocol_v2.inc"
 #if defined(__GNUC__)
 #pragma GCC pop_options
@@ -4465,6 +4472,7 @@ void ble_evt_handler(const ble_evt_t *p_evt) {
 #endif
             inktag_soak_telemetry_connection_started();
             s_conn_idx = p_evt->evt.gapc_evt.index;
+            s_conn_idle_latency = p_evt->evt.gapc_evt.params.connected.slave_latency;
 #if INKTAG_GR_EXPERIMENTAL_PANEL_TEMPERATURE_SAMPLE
             if (s_panel_temperature_sample_active)
                 s_panel_temperature_sample_cancel = true;
@@ -4500,6 +4508,16 @@ void ble_evt_handler(const ble_evt_t *p_evt) {
              * Current queued screen work opens the GPIOs on demand.
              */
             status_led_set_connected(true);
+            {
+                static const ble_gap_conn_update_param_t params = {
+                    .interval_min = 12u, /* 15 ms, in 1.25 ms units */
+                    .interval_max = 12u,
+                    .slave_latency = 6u,
+                    .sup_timeout = 600u, /* 6 s, in 10 ms units */
+                    .ce_len = 2u,
+                };
+                (void)ble_gap_conn_param_update(s_conn_idx, &params);
+            }
             break;
         case BLE_GAPC_EVT_DISCONNECTED:
             {
@@ -4511,6 +4529,7 @@ void ble_evt_handler(const ble_evt_t *p_evt) {
             s_notify_enabled = false;
             s_screen_save_owned = false;
             s_conn_idx = 0xFF;
+            s_image_link_active = false;
 #if INKTAG_GR_EXPERIMENTAL_PANEL_TEMPERATURE_SAMPLE
             if (s_panel_temperature_sample_active)
                 s_panel_temperature_sample_cancel = true;
@@ -4564,6 +4583,13 @@ void ble_evt_handler(const ble_evt_t *p_evt) {
             break;
         case BLE_GAPC_EVT_CONN_PARAM_UPDATE_REQ:
             ble_gap_conn_param_update_reply(p_evt->evt.gapc_evt.index, true);
+            break;
+        case BLE_GAPC_EVT_CONN_PARAM_UPDATED:
+            if (p_evt->evt_status == BLE_SUCCESS && s_conn_idx == p_evt->evt.gapc_evt.index) {
+                s_conn_idle_latency = p_evt->evt.gapc_evt.params.conn_param_updated.slave_latency;
+                if (s_image_link_active && s_conn_idle_latency)
+                    (void)ble_gap_latency_set(s_conn_idx, 0u);
+            }
             break;
 #if defined(INKTAG_GOODIX_OTA)
         case BLE_GATT_COMMON_EVT_MTU_EXCHANGE:

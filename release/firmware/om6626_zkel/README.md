@@ -21,7 +21,7 @@
 在本目录运行下面的示例，并替换为对应板型的配置。命令末尾加 `-DryRun` 可离线检查固件和配置。
 
 ```powershell
-.\tools\flash-zh.bat -Firmware ".\full\InkTag-BASIC-0.2.2.1-om6626_zkel-full.zip" -Config ".\tools\configs\ZK_EL_OM21BA_V1.1.toml"
+.\tools\flash-zh.bat -Firmware ".\full\InkTag-BASIC-0.2.2.3-om6626_zkel-full.zip" -Config ".\tools\configs\ZK_EL_OM21BA_V1.1.toml"
 ```
 
 ## 数据与验证

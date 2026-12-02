@@ -1119,7 +1119,7 @@ function drawV1DeviceInfo(gfx: DevicePixelGfx, data: NativePageData) {
     ['MCU', data.mcuName],
     ['EPD', `${deviceInfoScreenToken(data.screenInfo)} ${deviceInfoColorName(data)}`],
     ['FW', `v${data.firmwareVersion}`],
-    ['TIER', data.activated ? 'PRO' : 'InkTag'],
+    ['TIER', data.activated ? 'PRO' : 'BASIC'],
   ]
   const visibleRows = data.height < 150 ? [rows[1]!, rows[2]!, rows[4]!, rows[5]!] : rows
   drawV1InfoRows(gfx, data, infoX, contentY, infoWidth, contentHeight, visibleRows, !square)

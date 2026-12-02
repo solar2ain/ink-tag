@@ -27,12 +27,12 @@
   "writeSucceeded": false,
   "files": {
     "config": "board.toml",
-    "firmware": "InkTag-BASIC-0.2.2.1-gr5331_zkel-full.zip",
-    "image": "InkTag-BASIC-0.2.2.1-gr5331_zkel-ZK_EL_GR5331_2.13_V1.1-flash.bin"
+    "firmware": "InkTag-BASIC-0.2.2.3-gr5331_zkel-full.zip",
+    "image": "InkTag-BASIC-0.2.2.3-gr5331_zkel-ZK_EL_GR5331_2.13_V1.1-flash.bin"
   },
   "image": {
     "bytes": 524288,
-    "sha256": "3e5dced01109a87b298a0907349c9a3479feb829ebc4c8f649e93aa65fc41079"
+    "sha256": "53c88e5ed70ddaf5ea68a3c9b119da3f15012a2b8235d0d1ea5e8bf93b2ac205"
   },
   "hardwareAccessed": false,
   "geometry": {
@@ -52,8 +52,8 @@
   "proRetained": false,
   "family": "gr5331_zkc21v",
   "package": {
-    "bytes": 325657,
-    "sha256": "f8e8eea10b746cdd0e5165fc3e3f9cd4153d3e98190c1036409463357c2b6b42"
+    "bytes": 326241,
+    "sha256": "a2eb58e0a6dab7d9a15ad5fdaa326ce55eacda558acbb3c9f72e6e57a85e8148"
   },
   "warnings": [
     "Optional old NVDS unavailable; initializing SDK defaults/unactivated."

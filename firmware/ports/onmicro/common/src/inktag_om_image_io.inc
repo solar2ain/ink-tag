@@ -14,35 +14,17 @@ static OM_IMAGE_STORE_RAM_CODE bool flash_read(uint32_t address, void *data, uin
     return true;
 }
 
-static OM_IMAGE_STORE_RAM_CODE bool flash_write(uint32_t address, const void *data,
-                                                 uint32_t length) {
-    if (!inktag_om_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH,
-                                             true)) {
-        return false;
-    }
+static OM_IMAGE_STORE_RAM_CODE bool flash_mutate(uint32_t address, const void *data,
+                                                uint32_t length) {
     uint32_t primask = __get_PRIMASK();
     __disable_irq();
     __DSB();
     __ISB();
     drv_sfs_unlock_all();
-    drv_sfs_write(address, data, length);
-    __DSB();
-    __ISB();
-    if (primask == 0u) __enable_irq();
-    return true;
-}
-
-static OM_IMAGE_STORE_RAM_CODE bool flash_erase_sector(uint32_t address) {
-    if (!inktag_om_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH,
-                                             true)) {
-        return false;
-    }
-    uint32_t primask = __get_PRIMASK();
-    __disable_irq();
-    __DSB();
-    __ISB();
-    drv_sfs_unlock_all();
-    drv_sfs_erase(address, INKTAG_IMAGE_STORE_SECTOR_SIZE);
+    if (data)
+        drv_sfs_write(address, data, length);
+    else
+        drv_sfs_erase(address, length);
     __DSB();
     __ISB();
     if (primask == 0u) __enable_irq();
@@ -122,13 +104,4 @@ static bool store_read(uint32_t logical_offset, void *data, uint32_t length) {
         return inktag_om_external_flash_read(span.address, data, length) == length;
     }
     return flash_read(span.address, data, length);
-}
-
-static bool store_write(uint32_t logical_offset, const void *data, uint32_t length) {
-    image_store_span_t span;
-    if (!store_resolve_span(logical_offset, length, &span)) return false;
-    if (span.external) {
-        return inktag_om_external_flash_write(span.address, data, length) == length;
-    }
-    return flash_write(span.address, data, length);
 }

@@ -422,6 +422,14 @@ bool inktag_nrf_health_operation_allowed(inktag_power_operation_t operation,
                                            &s_thresholds);
 }
 
+bool inktag_nrf_health_flash_allowed_cached(void) {
+    return inktag_power_operation_allowed(
+        INKTAG_POWER_OPERATION_FLASH,
+        s_power_samples.operation_active ? s_power_samples.operation_mv :
+                                           s_power_samples.policy_mv,
+        inktag_nrf_health_voltage_valid(), &s_thresholds);
+}
+
 void inktag_nrf_health_display_begin(void) {
     s_panel_temperature_valid = false;
     inktag_power_operation_sample_begin(&s_power_samples);

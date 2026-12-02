@@ -2468,9 +2468,17 @@ def patch_user_config(path: Path) -> None:
         raise RuntimeError(f"{path}: missing DA application sleep-mode setting")
     # The InkTag data characteristic carries up to 244 ATT payload bytes.
     text = text.replace("    .max_mtu = 23,", "    .max_mtu = 247,", 1)
+    for old_parameter, new_parameter in (
+        (".intv_min = MS_TO_DOUBLESLOTS(10),", ".intv_min = MS_TO_DOUBLESLOTS(15),"),
+        (".intv_max = MS_TO_DOUBLESLOTS(20),", ".intv_max = MS_TO_DOUBLESLOTS(15),"),
+        (".latency = 0,", ".latency = 6,"),
+    ):
+        if text.count(old_parameter) != 1:
+            raise RuntimeError(f"{path}: missing or ambiguous SDK App parameter {old_parameter}")
+        text = text.replace(old_parameter, new_parameter)
     # The SDK sample's1.25s link supervision timeout is not an InkTag
     # e-paper policy. Match the Nordic App's30s request without weakening
-    # panel deadlines or cooperative BLE service. Interval/latency and the
+    # panel deadlines or cooperative BLE service. Keep the
     # one-second disconnected advertising/sleep policy remain unchanged.
     text, supervision_count = re.subn(
         r"(\.time_out\s*=\s*MS_TO_TIMERUNITS\()1250(\)\s*,)",

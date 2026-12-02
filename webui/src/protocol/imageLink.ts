@@ -61,9 +61,10 @@ async function jsonRequest(path: string, body?: object, csrfToken?: string, time
 }
 
 async function localCapability(): Promise<Capability | null> {
-  if (unavailable || typeof window === 'undefined' || typeof fetch !== 'function') return null
-  if (!['http:', 'https:'].includes(window.location.protocol) ||
-      !['127.0.0.1', 'localhost', '[::1]', '::1'].includes(window.location.hostname)) {
+  const location = typeof window === 'undefined' ? undefined : window.location
+  if (!location || typeof fetch !== 'function') return null
+  if (!['http:', 'https:'].includes(location.protocol) ||
+      !['127.0.0.1', 'localhost', '[::1]', '::1'].includes(location.hostname)) {
     unavailableReason = 'nonlocal_origin'
     return null
   }
@@ -77,12 +78,36 @@ async function localCapability(): Promise<Capability | null> {
   return capability
 }
 
+function hasPeerAddress(address: string) {
+  return /^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(address) && address !== '00:00:00:00:00:00'
+}
+
+export async function readImageLinkSnapshot(
+  address: string, boardId: string, isCurrent: () => boolean,
+): Promise<ImageLinkParameters | null> {
+  if (!isCurrent() || !hasPeerAddress(address)) return null
+  const supported = await localCapability()
+  if (!supported || !isCurrent()) return null
+  try {
+    const reply = await jsonRequest('snapshot', { address, boardId }, supported.csrfToken, 3000)
+    return isCurrent() && reply?.available === true ? parameters(reply.parameters) : null
+  } catch {
+    return null
+  }
+}
+
+export function formatBleLinkParameters(value?: ImageLinkParameters | null) {
+  const details = []
+  if (value?.intervalMs !== undefined) details.push(`连接间隔 ${value.intervalMs} ms`)
+  if (value?.latency !== undefined) details.push(`外设延迟 ${value.latency} 个连接事件`)
+  return details.join(' · ')
+}
+
 export async function acquireImageLink(
   address: string, boardId: string, isCurrent: () => boolean,
   diagnostic?: DiagnosticSink,
 ): Promise<ImageLinkLease | null> {
-  if (!isCurrent() || !/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(address) ||
-      address === '00:00:00:00:00:00') {
+  if (!isCurrent() || !hasPeerAddress(address)) {
     report(diagnostic, { phase: 'unavailable', reason: 'unbound_peer' })
     return null
   }
@@ -95,8 +120,9 @@ export async function acquireImageLink(
     const value = await jsonRequest('acquire', { address, boardId }, supported.csrfToken, 3000)
     if (value?.available !== true || !/^[A-Za-z0-9_-]{32}$/.test(value.lease ?? '') ||
         !Number.isFinite(value.ttlMs) || value.ttlMs < 5000 || value.ttlMs > 30000) {
-      unavailable = true
       unavailableReason = reason(value?.reason, 'invalid_acquire_reply')
+      // A one-shot link snapshot can briefly own this same native handle.
+      if (unavailableReason !== 'peer_owned') unavailable = true
       report(diagnostic, { phase: 'unavailable', reason: unavailableReason, parameters: parameters(value?.parameters) })
       return null
     }

@@ -1,4 +1,5 @@
 """Execute CRC-only OTA and the actual resume CRC reader without crypto SDKs."""
+import ast
 from pathlib import Path
 import runpy
 import struct
@@ -23,6 +24,10 @@ def native(request, tmp_path_factory):
         (out/name).write_text('#error publisher-verification SDK must not be needed\n')
     source = (ROOT/'compat/dialog/src/inktag_da_recovery.c').read_text()
     crc = source[source.index('static uint32_t read_u32_le('):source.index('static bool recovery_markers(')]
+    materializer = ast.parse((ROOT/'build-support/sdk/materialize-dialog-port.py').read_text(encoding='utf-8'))
+    publish = next(node.value.value for node in ast.walk(materializer)
+        if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and
+            target.id == 'guarded_valid_flag' for target in node.targets))
     harness = r'''
 #include <assert.h>
 #include <stdio.h>
@@ -56,13 +61,41 @@ inktag_recovery_result_t inktag_da_recovery_arm_epoch(uint32_t epoch) {
 }
 bool inktag_da_recovery_release_request(void) { ++releases;return mode!=3; }
 ''' + crc + r'''
+#define SUOTAR_EXT_MEM_WRITE_ERR 6
+#define SUOTAR_CMP_OK 2
+typedef struct { int cs; } spi_gpio_config_t;
+static struct { uint32_t mem_base_add; } suota_state = {0x4000};
+static unsigned marker_writes;
+static void app_suotar_spi_config(spi_gpio_config_t *conf) { conf->cs=0; }
+static void app_spi_flash_init(int *cs) { assert(*cs==0); }
+static int app_flash_write_data(uint8_t *data,uint32_t address,unsigned length) {
+    assert(address==0x4002 && length==1 && *data==0xaa && image[2]==0xff);
+    assert(arms==1 && releases==1);
+    ++marker_writes;
+    if(mode==9) return -1; /* interrupted before the bootable byte was programmed */
+    if(mode==10) { image[2]=0xfa;return -1; } /* partially programmed bootable byte */
+    image[2]=*data;
+    return 0;
+}
+static int publish_image(void) {
+    uint8_t flag=0xaa;
+    int ret;
+    spi_gpio_config_t spi_conf;
+''' + publish + r'''
+    return ret;
+}
 int main(int argc,char **argv) {
     assert(argc==3);mode=atoi(argv[2]);
     FILE *f=fopen(argv[1],"rb");assert(f);size=fread(image,1,sizeof image,f);fclose(f);
     bool pre=inktag_da_ota_preflight(image,64);
+    /* Mirror SDK staging, which clears the persisted valid byte before writes. */
+    image[2]=mode==7?0xaa:mode==8?0:0xff;
     if(mode==4)image[60]^=1;
-    bool accepted=inktag_da_ota_verify_and_arm();
-    printf("%u %u %u %u %u\n",pre,accepted,arms,releases,reads);
+    if(mode==6)--size;
+    bool before=inktag_da_recovery_application_crc_valid(false);
+    bool accepted=publish_image()==SUOTAR_CMP_OK;
+    bool after=inktag_da_recovery_application_crc_valid(false);
+    printf("%u %u %u %u %u %u %u\n",pre,accepted,arms,releases,marker_writes,before,after);
     return 0;
 }
 '''
@@ -85,7 +118,9 @@ int main(int argc,char **argv) {
 CASES = ('unsigned', 'signed-opaque', 'bad-native-crc', 'bad-hash-crc-fixed', 'reserved',
     'wrong-board', 'wrong-layout', 'wrong-algorithm', 'wrong-magic', 'wrong-trailer-context',
     'epoch-rollback', 'zero-size', 'over-size', 'wrap-size', 'short-read', 'arm-fail',
-    'release-fail', 'header-changed', 'flash-unavailable', 'max-size')
+    'release-fail', 'header-changed', 'flash-unavailable', 'max-size',
+    'truncated-staging', 'already-bootable', 'invalid-marker', 'power-cut-before-marker',
+    'power-cut-during-marker')
 
 
 @pytest.mark.parametrize('case', CASES)
@@ -125,10 +160,17 @@ def test_integrity_admission(native, case, tmp_path):
         releases = int(mode == 3)
     elif case == 'max-size':
         image = bytearray(OTA(raw+bytes(95648-len(raw)), '0.2.1.0'))
+    if case in ('truncated-staging', 'already-bootable', 'invalid-marker',
+                'power-cut-before-marker', 'power-cut-during-marker'):
+        mode = {'truncated-staging': 6, 'already-bootable': 7, 'invalid-marker': 8,
+                'power-cut-before-marker': 9, 'power-cut-during-marker': 10}[case]
+        accepted = 0
+        arms = releases = int(mode in (9, 10))
     if case != 'bad-native-crc':
         struct.pack_into('<I', image, 8, zlib.crc32(image[64:]))
     path = tmp_path/'app.img'
     path.write_bytes(image)
     result = subprocess.check_output(['wsl', '--exec', linux(native), linux(path), str(mode)], text=True)
     actual = list(map(int, result.split()))
-    assert actual[:4] == [pre, accepted, arms, releases]
+    assert actual == [pre, accepted, arms, releases, int(accepted or mode in (9, 10)),
+                      int(mode == 7), int(accepted or mode == 7)]

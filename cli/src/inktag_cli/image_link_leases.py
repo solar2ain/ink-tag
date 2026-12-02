@@ -84,8 +84,9 @@ class ImageLinkLeases:
     async def _dispatch(self, action: str, body: dict[str, Any]) -> dict[str, Any]:
         if self._closing:
             return {'available': False, 'reason': 'shutting_down'}
-        if action == 'acquire':
-            return await self._acquire(body['address'], body.get('boardId', ''))
+        if action in {'acquire', 'snapshot'}:
+            return await self._acquire(body['address'], body.get('boardId', ''),
+                                       snapshot=action == 'snapshot')
         token = body['lease']
         if token not in self._leases:
             return {'ok': False, 'reason': 'lease_missing'}
@@ -145,7 +146,7 @@ class ImageLinkLeases:
             loop = asyncio.get_running_loop()
             loop.call_later(0.01, loop.stop)
 
-    async def _acquire(self, address: str, board: str) -> dict[str, Any]:
+    async def _acquire(self, address: str, board: str, *, snapshot: bool = False) -> dict[str, Any]:
         address = address.upper()
         if address in self._blocked:
             return {'available': False, 'reason': 'native_close_unconfirmed'}
@@ -171,6 +172,10 @@ class ImageLinkLeases:
             self._owners.discard(address)
             self._maybe_stop()
             return {'available': False, 'reason': 'connected_peer_unavailable'}
+        if snapshot:
+            parameters = None if self._closing else self._parameters(link)
+            self._close_link(address, link)
+            return {'available': parameters is not None, 'parameters': parameters}
         try:
             accepted = not self._closing and link.request_throughput()
         except Exception:

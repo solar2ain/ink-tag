@@ -257,8 +257,8 @@ uint32_t inktag_gr_external_flash_read(
     return length;
 }
 
-uint32_t inktag_gr_external_flash_write(
-    uint32_t offset, const uint8_t *data, uint32_t length) {
+uint32_t inktag_gr_external_flash_program(
+    uint32_t offset, const uint8_t *data, uint32_t length, bool check_voltage) {
     if (!data || length == 0u || offset > EXTERNAL_FLASH_CAPACITY ||
         length > EXTERNAL_FLASH_CAPACITY - offset || !package_has_td40() ||
         !flash_bus_open(&s_td40_bus)) {
@@ -275,8 +275,8 @@ uint32_t inktag_gr_external_flash_write(
                                   ((offset + written) % s_program_chunk);
         uint32_t chunk = length - written;
         if (chunk > page_remaining) chunk = page_remaining;
-        if (!inktag_gr_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH,
-                                                 true)) break;
+        if (check_voltage &&
+            !inktag_gr_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true)) break;
         if (!flash_write_enable(&s_td40_bus)) break;
         spi_select(&s_td40_bus, true);
         (void)spi_byte(&s_td40_bus, 0x02u);
@@ -292,7 +292,8 @@ uint32_t inktag_gr_external_flash_write(
     return written;
 }
 
-bool inktag_gr_external_flash_erase(uint32_t offset, uint32_t length) {
+bool inktag_gr_external_flash_erase_sectors(uint32_t offset, uint32_t length,
+                                            bool check_voltage) {
     if (length == 0u || (offset % EXTERNAL_FLASH_SECTOR_SIZE) != 0u ||
         (length % EXTERNAL_FLASH_SECTOR_SIZE) != 0u ||
         offset > EXTERNAL_FLASH_CAPACITY || length > EXTERNAL_FLASH_CAPACITY - offset ||
@@ -306,8 +307,8 @@ bool inktag_gr_external_flash_erase(uint32_t offset, uint32_t length) {
 
     bool ok = true;
     for (uint32_t erased = 0u; erased < length; erased += EXTERNAL_FLASH_SECTOR_SIZE) {
-        if (!inktag_gr_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH,
-                                                 true)) {
+        if (check_voltage &&
+            !inktag_gr_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true)) {
             ok = false;
             break;
         }
@@ -347,18 +348,30 @@ uint32_t inktag_gr_external_flash_read(
     return 0u;
 }
 
-uint32_t inktag_gr_external_flash_write(
-    uint32_t offset, const uint8_t *data, uint32_t length) {
+uint32_t inktag_gr_external_flash_program(
+    uint32_t offset, const uint8_t *data, uint32_t length, bool check_voltage) {
     (void)offset;
     (void)data;
     (void)length;
+    (void)check_voltage;
     return 0u;
 }
 
-bool inktag_gr_external_flash_erase(uint32_t offset, uint32_t length) {
+bool inktag_gr_external_flash_erase_sectors(uint32_t offset, uint32_t length,
+                                            bool check_voltage) {
     (void)offset;
     (void)length;
+    (void)check_voltage;
     return false;
 }
 
 #endif
+
+uint32_t inktag_gr_external_flash_write(
+    uint32_t offset, const uint8_t *data, uint32_t length) {
+    return inktag_gr_external_flash_program(offset, data, length, true);
+}
+
+bool inktag_gr_external_flash_erase(uint32_t offset, uint32_t length) {
+    return inktag_gr_external_flash_erase_sectors(offset, length, true);
+}

@@ -30,9 +30,10 @@ static inktag_image_store_result_t fixed_mutate(
     uint32_t address, const void *data, uint16_t length) {
     /* Do not perform the next header/magic write after a callback cancels. */
     if (s_abort_pending) return INKTAG_IMAGE_STORE_BUSY;
+    /* BEGIN and gallery delete/clear have already sampled at admission. */
     inktag_gr_image_io_result_t result = data
-        ? inktag_gr_image_io_program(address, data, length)
-        : inktag_gr_image_io_erase(address);
+        ? inktag_gr_image_io_program(address, data, length, false)
+        : inktag_gr_image_io_erase(address, false);
     if (result != INKTAG_GR_IMAGE_IO_OK)
         s_error_sector = (uint16_t)((address - INKTAG_GR_IMAGE_STORE_START) / 4096u);
     return io_result(result);
@@ -44,8 +45,10 @@ static inktag_image_store_result_t fixed_mutate(
 #define INKTAG_FIXED_STORE_ADDRESS inktag_gr_image_io_slot_address
 #define INKTAG_FIXED_STORE_READ fixed_read
 #define INKTAG_FIXED_STORE_MUTATE fixed_mutate
-/* Every mutate independently forces a fresh voltage check in the IO backend. */
 #define INKTAG_FIXED_STORE_POWER_ALLOWED() inktag_gr_image_io_power_allowed()
+/* BLE already checked at TRANSFER_BEGIN. NFC and standalone callers still sample here. */
+#define INKTAG_FIXED_STORE_BEGIN_POWER_ALLOWED() \
+    (inktag_gr_ble_image_store_active() || INKTAG_FIXED_STORE_POWER_ALLOWED())
 #define INKTAG_FIXED_STORE_CONFIG_READ inktag_gr_image_store_config_read
 /* SDK call-boundary guards only; all allocation/validation is the shared core. */
 #define inktag_image_store_init fixed_init

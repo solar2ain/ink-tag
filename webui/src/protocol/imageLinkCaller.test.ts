@@ -8,7 +8,9 @@ import { useDeviceStore } from '../store/device'
 import { db } from '../data/db'
 import Dexie from 'dexie'
 
-vi.mock('./imageLink', () => ({ acquireImageLink: vi.fn() }))
+vi.mock('./imageLink', async (original) => ({
+  ...await original<typeof import('./imageLink')>(), acquireImageLink: vi.fn(),
+}))
 const original = useDeviceStore.getState()
 let order: string[]
 let client: any
@@ -319,4 +321,150 @@ it.each(['data', 'commit'])('lost %s ACK never probes or retries the transaction
     : (InkTagClient.prototype as any).commitV2Transfer.call(client, 7, 1, 3, null)
   await expect(task).rejects.toBe(timeout)
   expect(client.requestV2).toHaveBeenCalledTimes(1)
+})
+
+const qualifiedPanel = makeScreenConfig({ driver: 0x33, recipe: 2, color: 3, transform: 6,
+  width: 400, height: 300, visibleX: 0, visibleY: 0, visibleWidth: 400, visibleHeight: 300 })
+
+function qualifyRawWindow() {
+  vi.stubGlobal('window', globalThis)
+  vi.stubGlobal('isSecureContext', true)
+  vi.stubGlobal('navigator', { userAgent: 'Windows NT 10.0 Chrome/158.0.0.0' })
+  useDeviceStore.setState({ boardId: 'om6626_zkc42b', firmwareVersion: '0.2.2.3' })
+  client.imageMtu = 244
+  client.v2WritePayload = 237
+  client.requestV2.mockImplementation(async (op: number) => {
+    order.push(op === CommandV2.TRANSFER_BEGIN ? 'begin' : 'abort')
+    return { payload: Uint8Array.of(1, 7, 237, 0, 1) }
+  })
+  client.characteristic = {
+    properties: { writeWithoutResponse: true },
+    writeValueWithResponse: vi.fn(),
+    writeValueWithoutResponse: vi.fn(async (_packet: Uint8Array) => {}),
+  }
+  const frames = client.characteristic.writeValueWithoutResponse.mock.calls as [Uint8Array][]
+  const ack = (i: number, status: number = StatusV2.OK) => {
+    const [sent] = frames[i]
+    const reply = new Uint8Array(status === StatusV2.OK ? 7 : 3)
+    reply.set([CommandV2.TRANSFER_WRITE, sent[1], status])
+    if (status === StatusV2.OK) new DataView(reply.buffer).setUint32(3,
+      new DataView(sent.buffer).getUint32(3, true) + sent.byteLength - 7, true)
+    client.handleV2Notification(reply)
+  }
+  const start = (stored: boolean, layers = 1) => client.sendCanvasV2({ toDataURL: () => 'data:image/png;base64,x' },
+    Array.from({ length: layers }, () => ({ step: 'bw', data: new Uint8Array(237 * 6) })),
+    1, qualifiedPanel, 'test', stored, 'image', undefined, false)
+  return { frames, ack, start }
+}
+
+it.each([[false, 4], [true, 2]] as const)('uses the TLSR window on a different panel and waits for every ACK (stored=%s, window=%i)', async (stored, windowSize) => {
+  const { frames, ack, start } = qualifyRawWindow()
+  useDeviceStore.setState({ boardId: 'tlsr8359_hanshow', firmwareBuildEdition: 'basic' })
+  const task = start(stored)
+  await vi.waitFor(() => expect(frames).toHaveLength(1))
+  ack(0)
+  await vi.waitFor(() => expect(frames).toHaveLength(1 + windowSize))
+  for (let i = 1; i < 6; i += 1) {
+    await vi.waitFor(() => expect(frames.length).toBeGreaterThan(i))
+    expect(client.commitV2Transfer).not.toHaveBeenCalled()
+    ack(i)
+  }
+  await task
+  expect(client.writeV2TransferChunk).not.toHaveBeenCalled()
+  expect(client.commitV2Transfer).toHaveBeenCalledOnce()
+})
+
+it('drains the first plane and confirms the next plane’s first DATA before filling the window again', async () => {
+  const { frames, ack, start } = qualifyRawWindow()
+  const task = start(false, 2)
+  for (let i = 0; i < 6; i += 1) {
+    await vi.waitFor(() => expect(frames.length).toBeGreaterThan(i))
+    expect(frames.length).toBeLessThanOrEqual(6)
+    ack(i)
+  }
+  await vi.waitFor(() => expect(frames).toHaveLength(7))
+  const [firstSecondPlane] = frames[6]
+  expect(new DataView(firstSecondPlane.buffer).getUint32(3, true)).toBe(6 * 237)
+  ack(6)
+  await vi.waitFor(() => expect(frames).toHaveLength(11))
+  for (let i = 7; i < 12; i += 1) {
+    await vi.waitFor(() => expect(frames.length).toBeGreaterThan(i))
+    ack(i)
+  }
+  await task
+  expect(client.commitV2Transfer).toHaveBeenCalledOnce()
+})
+
+it('aborts a negative DATA response and uses the serial path on a new attempt', async () => {
+  const { frames, ack, start } = qualifyRawWindow()
+  const result = start(true).catch((error: Error) => error)
+  await vi.waitFor(() => expect(frames).toHaveLength(1))
+  ack(0)
+  await vi.waitFor(() => expect(frames).toHaveLength(3))
+  ack(1, StatusV2.BUSY)
+  expect(await result).toBeInstanceOf(ProtocolV2Error)
+  expect(client.commitV2Transfer).not.toHaveBeenCalled()
+  expect(order).toContain('abort')
+  await start(true)
+  expect(client.writeV2TransferChunk).toHaveBeenCalledTimes(6)
+  expect(frames).toHaveLength(3)
+})
+
+it('uses serial when the device negotiates a smaller DATA frame', async () => {
+  const { frames, start } = qualifyRawWindow()
+  client.requestV2.mockResolvedValue({ payload: Uint8Array.of(1, 7, 120, 0, 1) })
+  await start(true)
+  expect(frames).toHaveLength(0)
+  expect(client.writeV2TransferChunk).toHaveBeenCalled()
+})
+
+it('disconnects when a failed window cannot confirm ABORT', async () => {
+  const { frames, ack, start } = qualifyRawWindow()
+  // One successful BEGIN, followed by an unconfirmed ABORT.
+  client.requestV2.mockReset()
+    .mockResolvedValueOnce({ payload: Uint8Array.of(1, 7, 237, 0, 1) })
+    .mockRejectedValueOnce(new Error('abort timeout'))
+  client.disconnect = vi.fn()
+  const result = start(true).catch((error: Error) => error)
+  await vi.waitFor(() => expect(frames).toHaveLength(1))
+  ack(0, StatusV2.BUSY)
+  expect((await result).message).toContain('重新连接')
+  expect(client.disconnect).toHaveBeenCalledOnce()
+  expect(client.commitV2Transfer).not.toHaveBeenCalled()
+})
+
+it.each([true, false])('releases a RAW DATA link only when cancellation is unconfirmed (confirmed=%s)', async confirmed => {
+  const { frames, start } = qualifyRawWindow()
+  client.disconnect = vi.fn()
+  const transfer = start(true).catch((error: Error) => error)
+  await vi.waitFor(() => expect(frames).toHaveLength(1))
+  if (!confirmed) client.requestV2.mockRejectedValueOnce(new Error('cancel timeout'))
+  const cancellation = client.stopDeviceWork()
+  if (confirmed) await cancellation
+  else await expect(cancellation).rejects.toThrow('重新连接')
+  expect(await transfer).toBeInstanceOf(Error)
+  expect(client.disconnect).toHaveBeenCalledTimes(confirmed ? 0 : 1)
+  expect(frames).toHaveLength(1)
+  expect(client.commitV2Transfer).not.toHaveBeenCalled()
+  expect(client.requestV2.mock.calls.map(([op]: [number]) => op)).toEqual([CommandV2.TRANSFER_BEGIN, CommandV2.CANCEL])
+})
+
+it('keeps the connection when cancellation is unconfirmed after direct DATA has ended', async () => {
+  const { frames, start, ack } = qualifyRawWindow()
+  client.disconnect = vi.fn()
+  let refreshed = () => {}
+  client.waitForV2Completion.mockImplementation(() => new Promise<Uint8Array>(resolve => {
+    refreshed = () => resolve(new Uint8Array())
+  }))
+  const transfer = start(false).catch((error: Error) => error)
+  for (let i = 0; i < 6; i++) {
+    await vi.waitFor(() => expect(frames.length).toBeGreaterThan(i))
+    ack(i)
+  }
+  await vi.waitFor(() => expect(client.commitV2Transfer).toHaveBeenCalledOnce())
+  client.requestV2.mockRejectedValueOnce(new Error('cancel timeout'))
+  await expect(client.stopDeviceWork()).rejects.toThrow('cancel timeout')
+  expect(client.disconnect).not.toHaveBeenCalled()
+  refreshed()
+  await transfer
 })

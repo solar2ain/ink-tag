@@ -24,9 +24,9 @@
   "nativeFirmwareVersion": 65738,
   "ranges": [
     {
-      "sha256": "ff28cdc5e9625bd7d1511097196b2b42b26a0298d7b137792f98ca4aad2a3ad5",
+      "sha256": "12cee20cfceba72bd9f2186d9a297c6c201b62a0f541d53be28a1953082e0d6f",
       "space": "internal-flash",
-      "file": "InkTag-BASIC-0.2.2.1-nrf52832_priceetag-PriceEtag_V1.7-flash.hex",
+      "file": "InkTag-BASIC-0.2.2.3-nrf52832_priceetag-PriceEtag_V1.7-flash.hex",
       "address": 0,
       "bytes": 524288
     }

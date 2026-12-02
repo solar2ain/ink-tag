@@ -215,7 +215,9 @@ def resolve_target(args: argparse.Namespace) -> Board:
 
 
 def primary_root(root: Path) -> Path:
-    """Read Git's worktree pointer, never scan another session's worktree."""
+    """Use the release capture root, or read Git's worktree pointer."""
+    if capture_root := os.environ.get("INKTAG_TLSR_BACKUP_ROOT"):
+        return Path(capture_root).resolve()
     pointer = root / ".git"
     if pointer.is_file():
         line = pointer.read_text(encoding="utf-8").strip()

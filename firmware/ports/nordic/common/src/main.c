@@ -100,13 +100,13 @@
                                  .xtal_accuracy = INKTAG_BOARD_LFCLK_ACCURACY}
 #endif
 
-#define MIN_CONN_INTERVAL                MSEC_TO_UNITS(7.5, UNIT_1_25_MS)               /**< Minimum connection interval (7.5 ms) */
-#define MAX_CONN_INTERVAL                MSEC_TO_UNITS(90, UNIT_1_25_MS)                /**< Maximum connection interval (90 ms; browsers often choose >30 ms). */
-#define SLAVE_LATENCY                    0                                              /**< Slave latency. Keep browser links responsive during long EPD refreshes. */
-#define CONN_SUP_TIMEOUT                 MSEC_TO_UNITS(30000, UNIT_10_MS)               /**< Connection supervisory timeout (30 s; e-paper refresh can block for multiple seconds). */
+#define MIN_CONN_INTERVAL                MSEC_TO_UNITS(15, UNIT_1_25_MS)
+#define MAX_CONN_INTERVAL                MSEC_TO_UNITS(15, UNIT_1_25_MS)
+#define SLAVE_LATENCY                    6u
+#define CONN_SUP_TIMEOUT                 MSEC_TO_UNITS(6000, UNIT_10_MS)                 /**< Link supervision timeout (6 s). */
 #define FIRST_CONN_PARAMS_UPDATE_DELAY   TIMER_TICKS(5000)                              /**< Time from initiating event (connect or start of notification) to first time sd_ble_gap_conn_param_update is called (5 seconds). */
 #define NEXT_CONN_PARAMS_UPDATE_DELAY    TIMER_TICKS(30000)                             /**< Time between each call to sd_ble_gap_conn_param_update after the first call (30 seconds). */
-#define MAX_CONN_PARAMS_UPDATE_COUNT     3                                              /**< Number of attempts before giving up the connection parameter negotiation. */
+#define MAX_CONN_PARAMS_UPDATE_COUNT     1
 
 #define SCHED_MAX_EVENT_DATA_SIZE       EPD_GUI_SCHD_EVENT_DATA_SIZE                    /**< Maximum size of scheduler events. */
 #define SCHED_QUEUE_SIZE                10                                              /**< Maximum number of events in the scheduler queue. */
@@ -598,30 +598,7 @@ static void gap_params_init(void) {
     APP_ERROR_CHECK(sd_ble_gap_ppcp_set(&gap_conn_params));
 }
 
-/**@brief Function for handling an event from the Connection Parameters Module.
- *
- * @details This function will be called for all events in the Connection Parameters Module
- *          which are passed to the application.
- *
- * @note All this function does is to disconnect. This could have been done by simply setting
- *       the disconnect_on_fail config parameter, but instead we use the event handler
- *       mechanism to demonstrate its use.
- *
- * @param[in] p_evt  Event received from the Connection Parameters Module.
- */
 #if defined(NRF52832_XXAA)
-static void on_conn_params_evt(ble_conn_params_evt_t* p_evt) {
-    if (p_evt->evt_type == BLE_CONN_PARAMS_EVT_FAILED) {
-        NRF_LOG_WARNING("Connection parameter negotiation failed; keeping browser BLE link alive.\n");
-    }
-}
-
-/**@brief Function for handling errors from the Connection Parameters module.
- *
- * @param[in] nrf_error  Error code containing information about what went wrong.
- */
-static void conn_params_error_handler(uint32_t nrf_error) { APP_ERROR_HANDLER(nrf_error); }
-
 /**@brief Function for initializing the Connection Parameters module.
  */
 static void conn_params_init(void) {
@@ -635,8 +612,6 @@ static void conn_params_init(void) {
     cp_init.max_conn_params_update_count = MAX_CONN_PARAMS_UPDATE_COUNT;
     cp_init.start_on_notify_cccd_handle = BLE_GATT_HANDLE_INVALID;
     cp_init.disconnect_on_fail = false;
-    cp_init.evt_handler = on_conn_params_evt;
-    cp_init.error_handler = conn_params_error_handler;
 
     APP_ERROR_CHECK(ble_conn_params_init(&cp_init));
 }
@@ -883,6 +858,13 @@ static void on_ble_evt(ble_evt_t* p_ble_evt) {
 #endif
             break;
 #if defined(INKTAG_NRF_SDK17)
+#if defined(NRF52832_XXAA)
+        case BLE_GAP_EVT_CONN_PARAM_UPDATE: {
+            /* The SDK observer runs first and may have armed a retry. */
+            STATIC_ASSERT(BLE_CONN_PARAMS_BLE_OBSERVER_PRIO < APP_BLE_OBSERVER_PRIO);
+            (void)ble_conn_params_stop();
+        } break;
+#endif
         case BLE_GAP_EVT_PHY_UPDATE_REQUEST: {
             NRF_LOG_DEBUG("PHY update request.");
             ble_gap_phys_t const phys = {

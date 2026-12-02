@@ -31,7 +31,7 @@ Match the PCB marking and the actual screen. Choose the preset below.
 From this directory, use the example below with the matching preset. Replace `COM13` with your actual serial port. Add `-DryRun` to check the package and preset offline.
 
 ```powershell
-.\tools\flash.bat -Firmware ".\full\InkTag-BASIC-0.2.2.1-tlsr8359_hsel-full.zip" -Config ".\tools\configs\HS_EL5101_5M_60_04.toml" -Port COM13
+.\tools\flash.bat -Firmware ".\full\InkTag-BASIC-0.2.2.3-tlsr8359_hsel-full.zip" -Config ".\tools\configs\HS_EL5101_5M_60_04.toml" -Port COM13
 ```
 
 ## Data and verification

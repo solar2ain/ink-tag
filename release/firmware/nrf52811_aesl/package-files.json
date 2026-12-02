@@ -1,21 +1,29 @@
 {
   "schemaVersion": 1,
   "files": {
-    "THIRD_PARTY_NOTICES.md": {
-      "bytes": 13008,
-      "sha256": "40e1dda7808f772377f51f267380c4d2e2b973f060f19f2027f16510bc1f4e05"
-    },
     "bundle.json": {
       "bytes": 501,
       "sha256": "62204179a06eef39853faa1993d9f8374bf4d7ae87bfe940efc2deb20ce3e5cb"
     },
-    "full/InkTag-BASIC-0.2.2.1-nrf52811_aesl-full.zip": {
-      "bytes": 281452,
-      "sha256": "7c8b769b058fe7d450b8e601b037aafc3ffd3dcbd012c059c40712f4f4388b50"
+    "full/InkTag-BASIC-0.2.2.3-nrf52811_aesl-full.zip": {
+      "bytes": 281692,
+      "sha256": "3026b3439426534002d16117f5a52fe8c41734491859426600dbaec24957db35"
     },
-    "ota/InkTag-BASIC-0.2.2.1-nrf52811_aesl-ota.zip": {
-      "bytes": 54638,
-      "sha256": "b0c12f4aafb3e3c07ae83ab3cdcfe6a09bc3d24119e97375f4a570cb24e57cb7"
+    "ota/InkTag-BASIC-0.2.2.3-nrf52811_aesl-ota.zip": {
+      "bytes": 54724,
+      "sha256": "1cb7787c0638a2198aba5a25db93a746c3c03d20fd316c5fdf9f9228016f7139"
+    },
+    "README.en.md": {
+      "bytes": 1872,
+      "sha256": "3591ce5015615121db1b00b76a5abbc6b0f9bb88a61eb10b47ae7e257442313d"
+    },
+    "README.md": {
+      "bytes": 1722,
+      "sha256": "9a6fa64104432df20ced2841a993a0ef6fdc3ff2ca15af144abf0e24b28e2baa"
+    },
+    "THIRD_PARTY_NOTICES.md": {
+      "bytes": 13008,
+      "sha256": "40e1dda7808f772377f51f267380c4d2e2b973f060f19f2027f16510bc1f4e05"
     },
     "tools/assets/full-writer.bin": {
       "bytes": 1176,
@@ -100,14 +108,6 @@
     "tools/native-tools.json": {
       "bytes": 3431,
       "sha256": "09e6075fb45058d7486dce7b95cbb9bd277a4c1ea1b04ff7ae3cfdfa7ec9c051"
-    },
-    "README.en.md": {
-      "bytes": 1872,
-      "sha256": "5540114b7d5f28ec63417435911b19f641b3897a79a7fb014cd613cce67c0efd"
-    },
-    "README.md": {
-      "bytes": 1722,
-      "sha256": "177511349d354454cf349ad2f89231c1b2585c3c2befc33f3f2e38ddd836a241"
     }
   }
 }

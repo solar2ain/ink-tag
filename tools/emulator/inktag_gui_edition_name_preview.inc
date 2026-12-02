@@ -1,1 +1,1 @@
-        data->activated ? "PRO" : "InkTag",
+        data->activated ? "PRO" : "BASIC",

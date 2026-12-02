@@ -39,4 +39,11 @@ uint32_t inktag_om_external_flash_write(
     uint32_t offset, const uint8_t *data, uint32_t length);
 bool inktag_om_external_flash_erase(uint32_t offset, uint32_t length);
 
+/* A BLE slot transaction may use the health cache after sampling at BEGIN.
+ * These entry points still check voltage before each physical operation. */
+uint32_t inktag_om_external_flash_write_with_sample(
+    uint32_t offset, const uint8_t *data, uint32_t length, bool force_sample);
+bool inktag_om_external_flash_erase_with_sample(
+    uint32_t offset, uint32_t length, bool force_sample);
+
 #endif

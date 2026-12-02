@@ -39,7 +39,15 @@ static inktag_status_v2_t v2_store_status(inktag_image_store_result_t result) {
     }
 }
 
+static void v2_image_link_set_data(bool active) {
+    if (s_image_link_active == active) return;
+    s_image_link_active = active;
+    if (s_conn_idx != 0xFFu && s_conn_idle_latency)
+        (void)ble_gap_latency_set(s_conn_idx, active ? 0u : s_conn_idle_latency);
+}
+
 static void v2_transfer_reset(bool erase_store) {
+    v2_image_link_set_data(false);
     if (s_v2_transfer.active &&
         s_v2_transfer.object_type == INKTAG_TRANSFER_OBJECT_STORED_IMAGE && erase_store) {
         inktag_image_store_abort();
@@ -1471,6 +1479,9 @@ static void v2_transfer_begin(uint8_t opcode, uint8_t transaction_id,
     /* Store-only is still a user-visible transfer. Keep the same bounded
      * transfer scene for both object types until commit, abort, timeout,
      * disconnect or an I/O failure resets the transaction. */
+    if (object_type == INKTAG_TRANSFER_OBJECT_DIRECT_FRAME ||
+        object_type == INKTAG_TRANSFER_OBJECT_STORED_IMAGE)
+        v2_image_link_set_data(true);
     inktag_status_set_active(&s_status, INKTAG_STATUS_SCENE_TRANSFER,
                              true, s_status_now_ms);
     put_u16_le(&response[2], INKTAG_GR_MAX_DATA_LEN - 7u);
@@ -1651,6 +1662,7 @@ static void v2_transfer_commit(uint8_t opcode, uint8_t transaction_id) {
         send_v2_response(opcode, transaction_id, INKTAG_STATUS_INVALID_STATE, NULL, 0);
         return;
     }
+    v2_image_link_set_data(false);
     uint32_t crc = s_v2_transfer.running_crc ^ 0xFFFFFFFFu;
     if (s_v2_transfer.object_type != INKTAG_TRANSFER_OBJECT_STORED_IMAGE &&
         crc != s_v2_transfer.expected_crc) {
@@ -2339,10 +2351,6 @@ static void v2_delete_resource(uint8_t opcode, uint8_t transaction_id,
         send_v2_response(opcode, transaction_id, INKTAG_STATUS_INVALID_REQUEST, NULL, 0);
         return;
     }
-    if (!inktag_gr_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true)) {
-        send_v2_response(opcode, transaction_id, INKTAG_STATUS_LOW_POWER, NULL, 0u);
-        return;
-    }
     inktag_image_store_header_t header;
     inktag_image_store_result_t lookup =
         inktag_image_store_get(payload[0], &header);
@@ -2354,9 +2362,9 @@ static void v2_delete_resource(uint8_t opcode, uint8_t transaction_id,
         send_v2_response(opcode, transaction_id, INKTAG_STATUS_DENIED, NULL, 0);
         return;
     }
-    slideshow_stop(false);
-    inktag_image_store_result_t result = inktag_gr_image_store_wait(
-        inktag_image_store_delete(payload[0]), INKTAG_IMAGE_STORE_EVENT_DELETE, NULL);
+    inktag_image_store_result_t result = inktag_image_store_delete(payload[0]);
+    if (result != INKTAG_IMAGE_STORE_LOW_POWER) slideshow_stop(false);
+    result = inktag_gr_image_store_wait(result, INKTAG_IMAGE_STORE_EVENT_DELETE, NULL);
     send_v2_response(opcode, transaction_id, v2_store_status(result), NULL, 0);
     if (result == INKTAG_IMAGE_STORE_OK) {
         send_v2_event(INKTAG_EVENT_RESOURCE_CHANGED, INKTAG_STATUS_OK,
@@ -2370,11 +2378,6 @@ static void v2_clear_resources(uint8_t opcode, uint8_t transaction_id,
         send_v2_response(opcode, transaction_id, INKTAG_STATUS_INVALID_REQUEST, NULL, 0);
         return;
     }
-    if (!inktag_gr_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true)) {
-        send_v2_response(opcode, transaction_id, INKTAG_STATUS_LOW_POWER, NULL, 0u);
-        return;
-    }
-    slideshow_stop(false);
     uint16_t removed = 0;
     inktag_image_store_result_t result =
         payload[0] == INKTAG_RESOURCE_CLEAR_INCOMPATIBLE ?
@@ -2382,6 +2385,7 @@ static void v2_clear_resources(uint8_t opcode, uint8_t transaction_id,
         payload[0] == INKTAG_RESOURCE_CLEAR_ALL ?
         image_store_clear_visible(false, &removed) :
         INKTAG_IMAGE_STORE_BAD_ARGUMENT;
+    if (result != INKTAG_IMAGE_STORE_LOW_POWER) slideshow_stop(false);
     uint8_t response[2];
     put_u16_le(response, removed);
     send_v2_response(opcode, transaction_id, v2_store_status(result),

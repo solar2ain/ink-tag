@@ -1,5 +1,25 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;none&#x27;; script-src-attr &#x27;none&#x27;; style-src &#x27;self&#x27;; img-src &#x27;self&#x27; https:; object-src &#x27;none&#x27;; frame-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><title>InkTag manual</title></head><body><nav><a target="_blank" rel="noopener noreferrer" href="../index.html">InkTag WebUI</a></nav><main><h1 id="更新说明-changelog">更新说明 / Changelog</h1>
+<h2 id="0223">0.2.2.3</h2>
+<h3 id="中文">中文</h3>
+<ul>
+<li>WebUI 支持粘贴图片，显示蓝牙和 NFC 实际传图数据量与速度，并改进手机图片页的预览、操作和暖色模式。</li>
+<li>提升部分设备的蓝牙传图和图槽保存速度。WebUI 的传图进度更流畅，设备连接后会等屏幕设置读完再开放传图，本地服务在支持时可显示蓝牙连接参数。</li>
+<li>优化图库保存、删除和清空，包括兼容设备通过 NFC 保存图片。保留低压保护。</li>
+<li>TLSR8359 支持配置更多空闲引脚，WebUI 显示引脚名称。修正 Nebular 420R 三色 SSD1683 屏开机后的休眠流程。</li>
+<li>修复 DA14585 无线固件更新可能在最后一步失败的问题。</li>
+<li><strong>改进 Windows 烧录工具。</strong> 支持按编号选串口或 J-Link 探针，改进烧录、回读进度和日志，修复部分脚本找不到固件或无法启动的问题，并统一各板型的烧录说明。</li>
+</ul>
+<h3 id="english">English</h3>
+<ul>
+<li>WebUI supports pasting images, reports actual Bluetooth and NFC transfer sizes and speeds, and improves mobile previews, controls and warm color rendering.</li>
+<li>Speeds up Bluetooth image transfers and gallery saves on supported devices. The WebUI shows smoother progress and waits for screen settings after connecting. The local server shows Bluetooth connection details when available.</li>
+<li>Improves saving, deleting and clearing images in the device gallery, including NFC saves on supported devices. Low-voltage protection remains active.</li>
+<li>TLSR8359 supports more available pins, and the WebUI displays pin names. Fixes the startup sleep sequence on the Nebular 420R with a three-color SSD1683 screen.</li>
+<li>Fixes a DA14585 issue that could cause wireless firmware updates to fail at the final step.</li>
+<li><strong>Improves Windows flashing tools.</strong> Adds numbered serial port and J-Link probe selection, improves write and verification progress and logs, fixes scripts that could fail to find firmware or start flashing, and standardizes board instructions.</li>
+</ul>
+<p><a target="_blank" rel="noopener noreferrer" href="RELEASE_NOTES.html">本期发布说明 / Release notes</a></p>
 <h2 id="0221">0.2.2.1</h2>
 <h3 id="新增-features">新增 / Features</h3>
 <ul>
@@ -15,7 +35,7 @@
 <li>统一了固件文件名及发布目录。</li>
 <li>Standardized firmware filenames and release directories.</li>
 </ul>
-<p><a target="_blank" rel="noopener noreferrer" href="RELEASE_NOTES.html">本期发布说明 / Release notes</a></p>
+<p><a target="_blank" rel="noopener noreferrer" href="https://github.com/solar2ain/ink-tag/releases/tag/v0.2.2.1-20261127.1">0.2.2.1 发布说明 / Release notes</a></p>
 <h2 id="022">0.2.2</h2>
 <ul>
 <li>各平台固件的 BASIC 部分源码开源。新增创作点阵字体和图片亮度调节，改进设备更新流程。高级版新增 NFC 传图与蓝牙广播延时关闭功能。</li>

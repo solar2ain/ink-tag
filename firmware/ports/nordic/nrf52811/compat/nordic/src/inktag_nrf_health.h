@@ -39,6 +39,8 @@ bool inktag_nrf_health_effective_temperature(int8_t *celsius);
 inktag_power_state_t inktag_nrf_health_power_state(void);
 bool inktag_nrf_health_operation_allowed(inktag_power_operation_t operation,
                                          bool force_sample);
+/* Use the latest applicable sample without acquiring another one. */
+bool inktag_nrf_health_flash_allowed_cached(void);
 void inktag_nrf_health_display_begin(void);
 void inktag_nrf_health_display_end(void);
 uint16_t inktag_nrf_health_encode(uint8_t record_index, uint8_t *output,

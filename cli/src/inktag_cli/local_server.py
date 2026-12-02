@@ -742,7 +742,7 @@ class _LocalRequestHandler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.OK, {'available': links.supported(), 'csrfToken': links.csrf})
             return True
         action = path.rsplit('/', 1)[-1]
-        if action not in {'acquire', 'renew', 'release', 'inspect'}:
+        if action not in {'acquire', 'renew', 'release', 'inspect', 'snapshot'}:
             self._json(HTTPStatus.NOT_FOUND, {'error': 'api_not_found'})
             return True
         if self.command != 'POST':
@@ -762,7 +762,7 @@ class _LocalRequestHandler(BaseHTTPRequestHandler):
             raise LocalServerError('Invalid image link JSON', HTTPStatus.BAD_REQUEST) from error
         if not isinstance(body, dict):
             raise LocalServerError('Invalid image link JSON', HTTPStatus.BAD_REQUEST)
-        if action == 'acquire':
+        if action in {'acquire', 'snapshot'}:
             address, board = body.get('address'), body.get('boardId', '')
             if (not isinstance(address, str) or
                     not re.fullmatch(r'(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}', address) or

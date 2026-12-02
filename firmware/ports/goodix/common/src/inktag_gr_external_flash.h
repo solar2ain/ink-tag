@@ -13,4 +13,10 @@ uint32_t inktag_gr_external_flash_write(
     uint32_t offset, const uint8_t *data, uint32_t length);
 bool inktag_gr_external_flash_erase(uint32_t offset, uint32_t length);
 
+/* The image IO caller checks cached voltage before using check_voltage=false. */
+uint32_t inktag_gr_external_flash_program(uint32_t offset, const uint8_t *data,
+                                         uint32_t length, bool check_voltage);
+bool inktag_gr_external_flash_erase_sectors(uint32_t offset, uint32_t length,
+                                            bool check_voltage);
+
 #endif

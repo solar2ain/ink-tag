@@ -14,6 +14,12 @@ bool inktag_nrf_external_flash_read(uint32_t address, void *data,
 bool inktag_nrf_external_flash_program(uint32_t address, const void *data,
                                        uint16_t length);
 bool inktag_nrf_external_flash_erase_sector(uint32_t address);
+/* A fixed image upload has already sampled voltage at BEGIN.
+ * These entries still apply the voltage gate at each physical mutation. */
+bool inktag_nrf_external_flash_program_with_voltage(uint32_t address,
+    const void *data, uint16_t length, bool use_cached_voltage);
+bool inktag_nrf_external_flash_erase_sector_with_voltage(uint32_t address,
+    bool use_cached_voltage);
 uint32_t inktag_nrf_external_flash_last_error(void);
 
 #endif

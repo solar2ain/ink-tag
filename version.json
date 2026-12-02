@@ -1,12 +1,12 @@
 {
-  "version": "0.2.2.1",
+  "version": "0.2.2.3",
   "recoveryVersion": "1.0.1",
   "telinkRecoveryVersion": "1.0.2",
-  "webuiVersion": "0.2.2.1",
+  "webuiVersion": "0.2.2.3",
   "major": 0,
   "minor": 2,
   "patch": 2,
-  "revision": 1,
+  "revision": 3,
   "protocolVersion": 16,
   "otaVersion": 202
 }

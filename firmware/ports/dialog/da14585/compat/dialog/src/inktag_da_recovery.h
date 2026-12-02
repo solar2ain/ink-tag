@@ -5,9 +5,8 @@
 
 #include "inktag_recovery.h"
 
-/* CRC-only Recovery shares this bounded production reader across OTA and
- * resume-app. It is not an App publisher-authentication API. */
-bool inktag_da_recovery_application_crc_valid(void);
+/* Only OTA finalization reads a staged image before its valid byte is set. */
+bool inktag_da_recovery_application_crc_valid(bool staged);
 
 #define INKTAG_DA_RECOVERY_CONTROL_A 0x00037000u
 #define INKTAG_DA_RECOVERY_CONTROL_B 0x0003B000u

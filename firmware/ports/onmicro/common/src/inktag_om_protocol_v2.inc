@@ -1216,10 +1216,11 @@ static void v2_transfer_begin(uint8_t opcode, uint8_t transaction_id,
         return;
     }
     inktag_power_operation_t power_operation =
-        object_type == INKTAG_TRANSFER_OBJECT_STORED_IMAGE || qr_object ||
-        gui_asset_transfer ?
+        qr_object || gui_asset_transfer ?
             INKTAG_POWER_OPERATION_FLASH : INKTAG_POWER_OPERATION_DISPLAY;
-    if (!inktag_om_health_operation_allowed(power_operation, true)) {
+    /* The image store samples voltage before allowing its first erase. */
+    if (object_type != INKTAG_TRANSFER_OBJECT_STORED_IMAGE &&
+        !inktag_om_health_operation_allowed(power_operation, true)) {
         send_v2_status(opcode, transaction_id, INKTAG_STATUS_LOW_POWER);
         return;
     }
@@ -1432,12 +1433,14 @@ static void v2_transfer_write(uint8_t opcode, uint8_t transaction_id,
         return;
     }
     inktag_power_operation_t power_operation =
-        s_v2_transfer.object_type == INKTAG_TRANSFER_OBJECT_STORED_IMAGE ||
         s_v2_transfer.object_type == INKTAG_TRANSFER_OBJECT_DEVICE_INFO_QR ||
         s_v2_transfer.object_type == INKTAG_TRANSFER_OBJECT_DEVICE_PASSWORD_BUNDLE ||
         s_v2_transfer.object_type == INKTAG_TRANSFER_OBJECT_GUI_ASSET_PACKAGE ?
             INKTAG_POWER_OPERATION_FLASH : INKTAG_POWER_OPERATION_DISPLAY;
-    if (!inktag_om_health_operation_allowed(power_operation, false)) {
+    bool power_ok = s_v2_transfer.object_type == INKTAG_TRANSFER_OBJECT_STORED_IMAGE ?
+        inktag_om_health_flash_mutation_allowed(false) :
+        inktag_om_health_operation_allowed(power_operation, false);
+    if (!power_ok) {
         v2_transfer_reset(true);
         send_v2_status(opcode, transaction_id, INKTAG_STATUS_LOW_POWER);
         return;
@@ -2110,10 +2113,6 @@ static void v2_delete_resource(uint8_t opcode, uint8_t transaction_id,
         send_v2_status(opcode, transaction_id, INKTAG_STATUS_INVALID_REQUEST);
         return;
     }
-    if (!inktag_om_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true)) {
-        send_v2_status(opcode, transaction_id, INKTAG_STATUS_LOW_POWER);
-        return;
-    }
     inktag_image_store_header_t header;
     inktag_image_store_result_t lookup =
         inktag_image_store_get(payload[0], &header);
@@ -2125,9 +2124,9 @@ static void v2_delete_resource(uint8_t opcode, uint8_t transaction_id,
         send_v2_status(opcode, transaction_id, INKTAG_STATUS_DENIED);
         return;
     }
-    slideshow_stop(false);
-    inktag_image_store_result_t result = image_store_finish(
-        inktag_image_store_delete(payload[0]), INKTAG_IMAGE_STORE_EVENT_DELETE, NULL);
+    inktag_image_store_result_t result = inktag_image_store_delete(payload[0]);
+    if (result == INKTAG_IMAGE_STORE_OK) slideshow_stop(false);
+    result = image_store_finish(result, INKTAG_IMAGE_STORE_EVENT_DELETE, NULL);
     send_v2_response(opcode, transaction_id, v2_store_status(result), NULL, 0);
     if (result == INKTAG_IMAGE_STORE_OK) {
         send_v2_event(INKTAG_EVENT_RESOURCE_CHANGED, INKTAG_STATUS_OK,
@@ -2141,11 +2140,6 @@ static void v2_clear_resources(uint8_t opcode, uint8_t transaction_id,
         send_v2_status(opcode, transaction_id, INKTAG_STATUS_INVALID_REQUEST);
         return;
     }
-    if (!inktag_om_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true)) {
-        send_v2_status(opcode, transaction_id, INKTAG_STATUS_LOW_POWER);
-        return;
-    }
-    slideshow_stop(false);
     uint16_t removed = 0;
     inktag_image_store_result_t result =
         payload[0] == INKTAG_RESOURCE_CLEAR_INCOMPATIBLE ?

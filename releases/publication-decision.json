@@ -2,42 +2,42 @@
   "schemaVersion": 2,
   "ownerAuthorizedPublication": true,
   "scope": "clients-and-firmware",
-  "releaseTag": "v0.2.2.1-20261127.1",
+  "releaseTag": "v0.2.2.3-20261201.1",
   "deferredChecks": [
     "cliCorrespondingSourceVerified",
     "thirdPartyInventoryVerified",
     "webuiBinaryTermsApproved"
   ],
   "sourceReviewsRemainIncomplete": true,
-  "readinessSha256": "4eedc61ce54b124bd605adf1e60c0055647f207c529bc64d14cd9a97bd8e34eb",
-  "recordSha256": "d59ff95cf425f22be6d229f2e72dcd26e7849831b2191d528d8b29077a59516a",
-  "permittedPublishedRecordSha256": "d59ff95cf425f22be6d229f2e72dcd26e7849831b2191d528d8b29077a59516a",
-  "manifestSha256": "c595bb090adb8e53f3cb89d44b520aec25b7387039f950dcc6e5418fb38209f6",
+  "readinessSha256": "ab4142cf9ae7dd39c3bbe9873cbcdb803e9ea64db5a15f331e9e91bf8e9f92ee",
+  "recordSha256": "e1036439f8505edb2cfb6c978d64152b80f0bb6e7c498ac1aff3f0c7e12a1984",
+  "permittedPublishedRecordSha256": "e1036439f8505edb2cfb6c978d64152b80f0bb6e7c498ac1aff3f0c7e12a1984",
+  "manifestSha256": "6acfd3d33d7888c3a800f586c724da87f17eaf8fd10f6d7e00e53df7a3ef0df8",
   "programmerToolsIncluded": true,
   "artifacts": {
-    "InkTag-WebUI-static-v0.2.2.1-20261127.1.zip": "c6202661ab215cbe781db44c4bfc61a0444c67b6f4576e1f9f47edad5738217e",
-    "InkTag-WebUI-standalone-v0.2.2.1-20261127.1.zip": "644c505dff92e44c8b095f73b20b8dd526cd9623500dffb99405b3de89246186",
-    "InkTag-cli-v0.2.2.1-20261127.1.zip": "b76e56e554ee95202503d8a7d3c8fb0d7faddbd014c11224f1a2c22e4a9c5ad2",
-    "inktag_cli-0.2.2-py3-none-any.whl": "f66144a3439c8618d9b14241130a47ab1c924a211ffcd7c94b6c5b9e4a75e506",
-    "inktag_cli-0.2.2.tar.gz": "c315f7635025a17992ae30172a6401133950b063b21648c4877621e6ae9dad69",
-    "InkTag-BASIC-0.2.2.1-da14585_aesl-ota.img": "48dd28e0dd4c4b5ae77b5d5a564af93f3f7d06909c63a6a7cfa855e62feefd31",
-    "InkTag-BASIC-0.2.2.1-da14585_aesl-full.bin": "589d78d79f3c40c5375ec0f7bdff81c7053fd9b01f2c5a3c55e745fc567db72f",
-    "InkTag-BASIC-0.2.2.1-gr5331_zkel-ota.zip": "97888eff99d0cabff5a2575b025da37c62704638947605c9241c2dec17e94b47",
-    "InkTag-BASIC-0.2.2.1-gr5331_zkel-full.zip": "f8e8eea10b746cdd0e5165fc3e3f9cd4153d3e98190c1036409463357c2b6b42",
-    "InkTag-BASIC-0.2.2.1-gr551x_zkel-ota.zip": "3cfbf74a18c27ca376f80ca9ced318c23433669e635313c04d1d2adf63e49295",
-    "InkTag-BASIC-0.2.2.1-gr551x_zkel-full.zip": "5adece108ef35c7d40ba2ebfb4e775d2eb98e1f7f513ecdc55c7d484db0fea49",
-    "InkTag-BASIC-0.2.2.1-gr551x_zkel_internal-ota.zip": "75ebbf91a4ff39743d98a1d52cda36c4f34299f1da5c7dabb00830782765ffb1",
-    "InkTag-BASIC-0.2.2.1-gr551x_zkel_internal-full.zip": "ee04efeaba83a3924ad539e9b35c5f4f604f3797e1414d80d5065651f7175625",
-    "InkTag-BASIC-0.2.2.1-nrf52811_aesl-ota.zip": "b0c12f4aafb3e3c07ae83ab3cdcfe6a09bc3d24119e97375f4a570cb24e57cb7",
-    "InkTag-BASIC-0.2.2.1-nrf52811_aesl-full.zip": "7c8b769b058fe7d450b8e601b037aafc3ffd3dcbd012c059c40712f4f4388b50",
-    "InkTag-BASIC-0.2.2.1-nrf52832_priceetag-ota.zip": "fa298879815e12b1b86592ff73c75de422b6286cfcbf676fb35ecc25ea08a467",
-    "InkTag-BASIC-0.2.2.1-nrf52832_priceetag-full.zip": "821dcc68f6be19d93a081a044041077c0d7357f16879297b6f30cf5c1213528f",
-    "InkTag-BASIC-0.2.2.1-om6626_zkel-ota.zip": "d4d57d4e6553ba56f844fb9dffbecba889da73b7ad48451b3315ea4a818f1dbe",
-    "InkTag-BASIC-0.2.2.1-om6626_zkel-full.zip": "97b9a2aaf540f0cd9bb5fcb2a2b4442f068510654349b61ea7d073d37cab8357",
-    "InkTag-BASIC-0.2.2.1-tlsr8359_hsel-ota.zip": "7dc5531ad2023d869dcc8f1b1de78709a514b1a468442e162bfc4f4191d91136",
-    "InkTag-BASIC-0.2.2.1-tlsr8359_hsel-full.zip": "388e90a2113f280267dc8194555b501785acae8a78c4e4d312ed8da9c3c26671",
-    "InkTag-client-source-v0.2.2.1-20261127.1.zip": "ba6b933b6f2e198c1a0e832f21be3f7ee6f7ab7f5116fee59d345ea24a34ab84",
-    "InkTag-BASIC-0.2.2.1-firmware.zip": "5623c1873aaa73f92da5443754acf887f971c59478be5a3cc0ff830f39f16781"
+    "InkTag-WebUI-static-v0.2.2.3-20261201.1.zip": "d4c4e989742f57e43fa42370b057df5b714d539b0fc4b86f6ba988665bc4bcc4",
+    "InkTag-WebUI-standalone-v0.2.2.3-20261201.1.zip": "82e966e454de3469b604f87143a6eb207c0100a057a682af4f20406f8c8d6c5a",
+    "InkTag-cli-v0.2.2.3-20261201.1.zip": "6b345bc4ec452fa4a2f67541b5bd6af530d59ba255eccd0232047fdf49283058",
+    "inktag_cli-0.2.2-py3-none-any.whl": "75d6a69ee44182bea5139950b167bce05c293add505f1e50f7333b17025c143c",
+    "inktag_cli-0.2.2.tar.gz": "1c6f1a8a3150de6c0c43cc8dc3a39a62a49f16fde3e3f9312758029f39b53efe",
+    "InkTag-BASIC-0.2.2.3-da14585_aesl-ota.img": "a46c59b12fcf34f83d57da85bcaa5a19e99e150de873340d9722896730c78b4b",
+    "InkTag-BASIC-0.2.2.3-da14585_aesl-full.bin": "1712d79408a5721b3e469574b097728c374b7eb6fabfd0292616c485f0b3205d",
+    "InkTag-BASIC-0.2.2.3-gr5331_zkel-ota.zip": "e08fa2503cb0e5fe38d6e39af25b5618eb70c1788ada42189ea16ad9c10a3735",
+    "InkTag-BASIC-0.2.2.3-gr5331_zkel-full.zip": "a2eb58e0a6dab7d9a15ad5fdaa326ce55eacda558acbb3c9f72e6e57a85e8148",
+    "InkTag-BASIC-0.2.2.3-gr551x_zkel-ota.zip": "9016f78f84f0d330e475c7ddb9b7f35723fdaa0c9dec25f3ede9a8ee0aff5049",
+    "InkTag-BASIC-0.2.2.3-gr551x_zkel-full.zip": "b5fe31ab460741b93d96811b52dba311bb73caea2d06a0a302f793d46b00f637",
+    "InkTag-BASIC-0.2.2.3-gr551x_zkel_internal-ota.zip": "a6df569beeb83922be2eafa99aa2aef3c99a2ba369f0a1cf84ea7ff3531d2f69",
+    "InkTag-BASIC-0.2.2.3-gr551x_zkel_internal-full.zip": "95f13794142484d36e5286cc8cfe770ad1ee817e3963f10f95254e15a6d4a4cf",
+    "InkTag-BASIC-0.2.2.3-nrf52811_aesl-ota.zip": "1cb7787c0638a2198aba5a25db93a746c3c03d20fd316c5fdf9f9228016f7139",
+    "InkTag-BASIC-0.2.2.3-nrf52811_aesl-full.zip": "3026b3439426534002d16117f5a52fe8c41734491859426600dbaec24957db35",
+    "InkTag-BASIC-0.2.2.3-nrf52832_priceetag-ota.zip": "062c08642d0fabdbb0cad225b0d44945a7e2e34e3614243941836133fb73b031",
+    "InkTag-BASIC-0.2.2.3-nrf52832_priceetag-full.zip": "dfa67a0d36404f8d917089857f2acdd053e1f0eec3f68c4c34b8c66e1c2ee3d4",
+    "InkTag-BASIC-0.2.2.3-om6626_zkel-ota.zip": "1dab4047f6a104c8c4713df1b4cd8f52d3badc7df02ad8ec09151516bb7e2bac",
+    "InkTag-BASIC-0.2.2.3-om6626_zkel-full.zip": "c43e282d247447705f7040223605edfa9fcf55f0b9ca6a556f0ff5e1541f01f7",
+    "InkTag-BASIC-0.2.2.3-tlsr8359_hsel-ota.zip": "45acc2315a736aedc1a69be0e9099e725c56a15558f904642e055138699ac0f0",
+    "InkTag-BASIC-0.2.2.3-tlsr8359_hsel-full.zip": "96e7abb98cdd965e01924c182522ef53b4af5aeef6fe68253b9c9a4a5eff6636",
+    "InkTag-client-source-v0.2.2.3-20261201.1.zip": "f0cb83ee20ec2a0c42cb6b0715503ff34dd52417c71ce3ed78b8675057bfd25d",
+    "InkTag-BASIC-0.2.2.3-firmware.zip": "f1d237209666bedc7c6699b75accae25b079da63423d84dd348138f27a6fef5a"
   },
   "firmwareBindings": {
     "da14585_aesl": {
@@ -48,40 +48,40 @@
         "layout": "DAV1",
         "compatibilityEpoch": 1
       },
-      "version": "0.2.2.1",
+      "version": "0.2.2.3",
       "releaseVersion": 202,
-      "buildId": "sha256:48dd28e0dd4c4b5ae77b5d5a564af93f3f7d06909c63a6a7cfa855e62feefd31",
+      "buildId": "sha256:a46c59b12fcf34f83d57da85bcaa5a19e99e150de873340d9722896730c78b4b",
       "signaturePolicy": {
         "algorithm": "none",
         "packageBoard": "da14585_aesl",
         "keyPolicy": "crc-only"
       },
       "pairing": {
-        "otaSha256": "48dd28e0dd4c4b5ae77b5d5a564af93f3f7d06909c63a6a7cfa855e62feefd31",
-        "fullSha256": "589d78d79f3c40c5375ec0f7bdff81c7053fd9b01f2c5a3c55e745fc567db72f",
+        "otaSha256": "a46c59b12fcf34f83d57da85bcaa5a19e99e150de873340d9722896730c78b4b",
+        "fullSha256": "1712d79408a5721b3e469574b097728c374b7eb6fabfd0292616c485f0b3205d",
         "method": "native-image-role"
       },
       "programmerInventory": {
         "toolsVersion": "0.2.0.20",
         "inventory": "release/firmware/SHA256SUMS.txt",
-        "bytes": 69971,
-        "sha256": "bb52a4dd983f4fddb2518e52f1bd918371eb4b919601c7c5887bd13f302b2b02"
+        "bytes": 71633,
+        "sha256": "fbf9f648d6eca7c68c69230b6cd31a7ca2a0122969f1ba0d7ea9bad484beeb28"
       },
       "artifacts": [
         {
           "type": "ota",
-          "name": "InkTag-BASIC-0.2.2.1-da14585_aesl-ota.img",
-          "bytes": 80944,
-          "sha256": "48dd28e0dd4c4b5ae77b5d5a564af93f3f7d06909c63a6a7cfa855e62feefd31",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.1-20261127.1/InkTag-BASIC-0.2.2.1-da14585_aesl-ota.img",
-          "repositoryPath": "release/firmware/da14585_aesl/ota/InkTag-BASIC-0.2.2.1-da14585_aesl-ota.img"
+          "name": "InkTag-BASIC-0.2.2.3-da14585_aesl-ota.img",
+          "bytes": 80992,
+          "sha256": "a46c59b12fcf34f83d57da85bcaa5a19e99e150de873340d9722896730c78b4b",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-BASIC-0.2.2.3-da14585_aesl-ota.img",
+          "repositoryPath": "release/firmware/da14585_aesl/ota/InkTag-BASIC-0.2.2.3-da14585_aesl-ota.img"
         },
         {
           "type": "full",
-          "name": "InkTag-BASIC-0.2.2.1-da14585_aesl-full.bin",
+          "name": "InkTag-BASIC-0.2.2.3-da14585_aesl-full.bin",
           "bytes": 262144,
-          "sha256": "589d78d79f3c40c5375ec0f7bdff81c7053fd9b01f2c5a3c55e745fc567db72f",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.1-20261127.1/InkTag-BASIC-0.2.2.1-da14585_aesl-full.bin"
+          "sha256": "1712d79408a5721b3e469574b097728c374b7eb6fabfd0292616c485f0b3205d",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-BASIC-0.2.2.3-da14585_aesl-full.bin"
         }
       ],
       "edition": "basic"
@@ -94,40 +94,40 @@
         "layout": "layout-v1",
         "compatibilityEpoch": 1
       },
-      "version": "0.2.2.1",
+      "version": "0.2.2.3",
       "releaseVersion": 202,
-      "buildId": "sha256:97888eff99d0cabff5a2575b025da37c62704638947605c9241c2dec17e94b47",
+      "buildId": "sha256:e08fa2503cb0e5fe38d6e39af25b5618eb70c1788ada42189ea16ad9c10a3735",
       "signaturePolicy": {
         "algorithm": "none",
         "packageBoard": "gr5331_zkc21v",
         "keyPolicy": "crc-only"
       },
       "pairing": {
-        "otaSha256": "97888eff99d0cabff5a2575b025da37c62704638947605c9241c2dec17e94b47",
-        "fullSha256": "f8e8eea10b746cdd0e5165fc3e3f9cd4153d3e98190c1036409463357c2b6b42",
+        "otaSha256": "e08fa2503cb0e5fe38d6e39af25b5618eb70c1788ada42189ea16ad9c10a3735",
+        "fullSha256": "a2eb58e0a6dab7d9a15ad5fdaa326ce55eacda558acbb3c9f72e6e57a85e8148",
         "method": "embedded-ota"
       },
       "programmerInventory": {
-        "toolsVersion": "0.2.0.9",
+        "toolsVersion": "0.2.0.14",
         "inventory": "release/firmware/SHA256SUMS.txt",
-        "bytes": 69971,
-        "sha256": "bb52a4dd983f4fddb2518e52f1bd918371eb4b919601c7c5887bd13f302b2b02"
+        "bytes": 71633,
+        "sha256": "fbf9f648d6eca7c68c69230b6cd31a7ca2a0122969f1ba0d7ea9bad484beeb28"
       },
       "artifacts": [
         {
           "type": "ota",
-          "name": "InkTag-BASIC-0.2.2.1-gr5331_zkel-ota.zip",
-          "bytes": 214082,
-          "sha256": "97888eff99d0cabff5a2575b025da37c62704638947605c9241c2dec17e94b47",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.1-20261127.1/InkTag-BASIC-0.2.2.1-gr5331_zkel-ota.zip",
-          "repositoryPath": "release/firmware/gr5331_zkel/ota/InkTag-BASIC-0.2.2.1-gr5331_zkel-ota.zip"
+          "name": "InkTag-BASIC-0.2.2.3-gr5331_zkel-ota.zip",
+          "bytes": 214666,
+          "sha256": "e08fa2503cb0e5fe38d6e39af25b5618eb70c1788ada42189ea16ad9c10a3735",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-BASIC-0.2.2.3-gr5331_zkel-ota.zip",
+          "repositoryPath": "release/firmware/gr5331_zkel/ota/InkTag-BASIC-0.2.2.3-gr5331_zkel-ota.zip"
         },
         {
           "type": "full",
-          "name": "InkTag-BASIC-0.2.2.1-gr5331_zkel-full.zip",
-          "bytes": 325657,
-          "sha256": "f8e8eea10b746cdd0e5165fc3e3f9cd4153d3e98190c1036409463357c2b6b42",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.1-20261127.1/InkTag-BASIC-0.2.2.1-gr5331_zkel-full.zip"
+          "name": "InkTag-BASIC-0.2.2.3-gr5331_zkel-full.zip",
+          "bytes": 326241,
+          "sha256": "a2eb58e0a6dab7d9a15ad5fdaa326ce55eacda558acbb3c9f72e6e57a85e8148",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-BASIC-0.2.2.3-gr5331_zkel-full.zip"
         }
       ],
       "edition": "basic"
@@ -140,40 +140,40 @@
         "layout": "layout-v1",
         "compatibilityEpoch": 1
       },
-      "version": "0.2.2.1",
+      "version": "0.2.2.3",
       "releaseVersion": 202,
-      "buildId": "sha256:3cfbf74a18c27ca376f80ca9ced318c23433669e635313c04d1d2adf63e49295",
+      "buildId": "sha256:9016f78f84f0d330e475c7ddb9b7f35723fdaa0c9dec25f3ede9a8ee0aff5049",
       "signaturePolicy": {
         "algorithm": "none",
         "packageBoard": "gr551x_zkc42v",
         "keyPolicy": "crc-only"
       },
       "pairing": {
-        "otaSha256": "3cfbf74a18c27ca376f80ca9ced318c23433669e635313c04d1d2adf63e49295",
-        "fullSha256": "5adece108ef35c7d40ba2ebfb4e775d2eb98e1f7f513ecdc55c7d484db0fea49",
+        "otaSha256": "9016f78f84f0d330e475c7ddb9b7f35723fdaa0c9dec25f3ede9a8ee0aff5049",
+        "fullSha256": "b5fe31ab460741b93d96811b52dba311bb73caea2d06a0a302f793d46b00f637",
         "method": "embedded-ota"
       },
       "programmerInventory": {
-        "toolsVersion": "0.2.0.9",
+        "toolsVersion": "0.2.0.14",
         "inventory": "release/firmware/SHA256SUMS.txt",
-        "bytes": 69971,
-        "sha256": "bb52a4dd983f4fddb2518e52f1bd918371eb4b919601c7c5887bd13f302b2b02"
+        "bytes": 71633,
+        "sha256": "fbf9f648d6eca7c68c69230b6cd31a7ca2a0122969f1ba0d7ea9bad484beeb28"
       },
       "artifacts": [
         {
           "type": "ota",
-          "name": "InkTag-BASIC-0.2.2.1-gr551x_zkel-ota.zip",
-          "bytes": 222907,
-          "sha256": "3cfbf74a18c27ca376f80ca9ced318c23433669e635313c04d1d2adf63e49295",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.1-20261127.1/InkTag-BASIC-0.2.2.1-gr551x_zkel-ota.zip",
-          "repositoryPath": "release/firmware/gr551x_zkel/ota/InkTag-BASIC-0.2.2.1-gr551x_zkel-ota.zip"
+          "name": "InkTag-BASIC-0.2.2.3-gr551x_zkel-ota.zip",
+          "bytes": 223091,
+          "sha256": "9016f78f84f0d330e475c7ddb9b7f35723fdaa0c9dec25f3ede9a8ee0aff5049",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-BASIC-0.2.2.3-gr551x_zkel-ota.zip",
+          "repositoryPath": "release/firmware/gr551x_zkel/ota/InkTag-BASIC-0.2.2.3-gr551x_zkel-ota.zip"
         },
         {
           "type": "full",
-          "name": "InkTag-BASIC-0.2.2.1-gr551x_zkel-full.zip",
-          "bytes": 344232,
-          "sha256": "5adece108ef35c7d40ba2ebfb4e775d2eb98e1f7f513ecdc55c7d484db0fea49",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.1-20261127.1/InkTag-BASIC-0.2.2.1-gr551x_zkel-full.zip"
+          "name": "InkTag-BASIC-0.2.2.3-gr551x_zkel-full.zip",
+          "bytes": 344416,
+          "sha256": "b5fe31ab460741b93d96811b52dba311bb73caea2d06a0a302f793d46b00f637",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-BASIC-0.2.2.3-gr551x_zkel-full.zip"
         }
       ],
       "edition": "basic"
@@ -186,40 +186,40 @@
         "layout": "layout-v1",
         "compatibilityEpoch": 1
       },
-      "version": "0.2.2.1",
+      "version": "0.2.2.3",
       "releaseVersion": 202,
-      "buildId": "sha256:75ebbf91a4ff39743d98a1d52cda36c4f34299f1da5c7dabb00830782765ffb1",
+      "buildId": "sha256:a6df569beeb83922be2eafa99aa2aef3c99a2ba369f0a1cf84ea7ff3531d2f69",
       "signaturePolicy": {
         "algorithm": "none",
         "packageBoard": "gr5513_zkel_internal",
         "keyPolicy": "crc-only"
       },
       "pairing": {
-        "otaSha256": "75ebbf91a4ff39743d98a1d52cda36c4f34299f1da5c7dabb00830782765ffb1",
-        "fullSha256": "ee04efeaba83a3924ad539e9b35c5f4f604f3797e1414d80d5065651f7175625",
+        "otaSha256": "a6df569beeb83922be2eafa99aa2aef3c99a2ba369f0a1cf84ea7ff3531d2f69",
+        "fullSha256": "95f13794142484d36e5286cc8cfe770ad1ee817e3963f10f95254e15a6d4a4cf",
         "method": "embedded-ota"
       },
       "programmerInventory": {
-        "toolsVersion": "0.2.0.9",
+        "toolsVersion": "0.2.0.14",
         "inventory": "release/firmware/SHA256SUMS.txt",
-        "bytes": 69971,
-        "sha256": "bb52a4dd983f4fddb2518e52f1bd918371eb4b919601c7c5887bd13f302b2b02"
+        "bytes": 71633,
+        "sha256": "fbf9f648d6eca7c68c69230b6cd31a7ca2a0122969f1ba0d7ea9bad484beeb28"
       },
       "artifacts": [
         {
           "type": "ota",
-          "name": "InkTag-BASIC-0.2.2.1-gr551x_zkel_internal-ota.zip",
-          "bytes": 220925,
-          "sha256": "75ebbf91a4ff39743d98a1d52cda36c4f34299f1da5c7dabb00830782765ffb1",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.1-20261127.1/InkTag-BASIC-0.2.2.1-gr551x_zkel_internal-ota.zip",
-          "repositoryPath": "release/firmware/gr551x_zkel_internal/ota/InkTag-BASIC-0.2.2.1-gr551x_zkel_internal-ota.zip"
+          "name": "InkTag-BASIC-0.2.2.3-gr551x_zkel_internal-ota.zip",
+          "bytes": 221125,
+          "sha256": "a6df569beeb83922be2eafa99aa2aef3c99a2ba369f0a1cf84ea7ff3531d2f69",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-BASIC-0.2.2.3-gr551x_zkel_internal-ota.zip",
+          "repositoryPath": "release/firmware/gr551x_zkel_internal/ota/InkTag-BASIC-0.2.2.3-gr551x_zkel_internal-ota.zip"
         },
         {
           "type": "full",
-          "name": "InkTag-BASIC-0.2.2.1-gr551x_zkel_internal-full.zip",
-          "bytes": 341896,
-          "sha256": "ee04efeaba83a3924ad539e9b35c5f4f604f3797e1414d80d5065651f7175625",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.1-20261127.1/InkTag-BASIC-0.2.2.1-gr551x_zkel_internal-full.zip"
+          "name": "InkTag-BASIC-0.2.2.3-gr551x_zkel_internal-full.zip",
+          "bytes": 342096,
+          "sha256": "95f13794142484d36e5286cc8cfe770ad1ee817e3963f10f95254e15a6d4a4cf",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-BASIC-0.2.2.3-gr551x_zkel_internal-full.zip"
         }
       ],
       "edition": "basic"
@@ -232,40 +232,40 @@
         "layout": "N1V1",
         "compatibilityEpoch": 1
       },
-      "version": "0.2.2.1",
+      "version": "0.2.2.3",
       "releaseVersion": 65738,
-      "buildId": "sha256:b0c12f4aafb3e3c07ae83ab3cdcfe6a09bc3d24119e97375f4a570cb24e57cb7",
+      "buildId": "sha256:1cb7787c0638a2198aba5a25db93a746c3c03d20fd316c5fdf9f9228016f7139",
       "signaturePolicy": {
         "algorithm": "none",
         "packageBoard": "aesl22_nrf",
         "keyPolicy": "crc-only"
       },
       "pairing": {
-        "otaSha256": "b0c12f4aafb3e3c07ae83ab3cdcfe6a09bc3d24119e97375f4a570cb24e57cb7",
-        "fullSha256": "7c8b769b058fe7d450b8e601b037aafc3ffd3dcbd012c059c40712f4f4388b50",
+        "otaSha256": "1cb7787c0638a2198aba5a25db93a746c3c03d20fd316c5fdf9f9228016f7139",
+        "fullSha256": "3026b3439426534002d16117f5a52fe8c41734491859426600dbaec24957db35",
         "method": "embedded-ota"
       },
       "programmerInventory": {
         "toolsVersion": "0.2.2.5",
         "inventory": "release/firmware/SHA256SUMS.txt",
-        "bytes": 69971,
-        "sha256": "bb52a4dd983f4fddb2518e52f1bd918371eb4b919601c7c5887bd13f302b2b02"
+        "bytes": 71633,
+        "sha256": "fbf9f648d6eca7c68c69230b6cd31a7ca2a0122969f1ba0d7ea9bad484beeb28"
       },
       "artifacts": [
         {
           "type": "ota",
-          "name": "InkTag-BASIC-0.2.2.1-nrf52811_aesl-ota.zip",
-          "bytes": 54638,
-          "sha256": "b0c12f4aafb3e3c07ae83ab3cdcfe6a09bc3d24119e97375f4a570cb24e57cb7",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.1-20261127.1/InkTag-BASIC-0.2.2.1-nrf52811_aesl-ota.zip",
-          "repositoryPath": "release/firmware/nrf52811_aesl/ota/InkTag-BASIC-0.2.2.1-nrf52811_aesl-ota.zip"
+          "name": "InkTag-BASIC-0.2.2.3-nrf52811_aesl-ota.zip",
+          "bytes": 54724,
+          "sha256": "1cb7787c0638a2198aba5a25db93a746c3c03d20fd316c5fdf9f9228016f7139",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-BASIC-0.2.2.3-nrf52811_aesl-ota.zip",
+          "repositoryPath": "release/firmware/nrf52811_aesl/ota/InkTag-BASIC-0.2.2.3-nrf52811_aesl-ota.zip"
         },
         {
           "type": "full",
-          "name": "InkTag-BASIC-0.2.2.1-nrf52811_aesl-full.zip",
-          "bytes": 281452,
-          "sha256": "7c8b769b058fe7d450b8e601b037aafc3ffd3dcbd012c059c40712f4f4388b50",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.1-20261127.1/InkTag-BASIC-0.2.2.1-nrf52811_aesl-full.zip"
+          "name": "InkTag-BASIC-0.2.2.3-nrf52811_aesl-full.zip",
+          "bytes": 281692,
+          "sha256": "3026b3439426534002d16117f5a52fe8c41734491859426600dbaec24957db35",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-BASIC-0.2.2.3-nrf52811_aesl-full.zip"
         }
       ],
       "edition": "basic"
@@ -278,40 +278,40 @@
         "layout": "N3V1",
         "compatibilityEpoch": 1
       },
-      "version": "0.2.2.1",
+      "version": "0.2.2.3",
       "releaseVersion": 65738,
-      "buildId": "sha256:fa298879815e12b1b86592ff73c75de422b6286cfcbf676fb35ecc25ea08a467",
+      "buildId": "sha256:062c08642d0fabdbb0cad225b0d44945a7e2e34e3614243941836133fb73b031",
       "signaturePolicy": {
         "algorithm": "none",
         "packageBoard": "nrf52832_priceetag",
         "keyPolicy": "crc-only"
       },
       "pairing": {
-        "otaSha256": "fa298879815e12b1b86592ff73c75de422b6286cfcbf676fb35ecc25ea08a467",
-        "fullSha256": "821dcc68f6be19d93a081a044041077c0d7357f16879297b6f30cf5c1213528f",
+        "otaSha256": "062c08642d0fabdbb0cad225b0d44945a7e2e34e3614243941836133fb73b031",
+        "fullSha256": "dfa67a0d36404f8d917089857f2acdd053e1f0eec3f68c4c34b8c66e1c2ee3d4",
         "method": "embedded-ota"
       },
       "programmerInventory": {
         "toolsVersion": "0.2.0.9",
         "inventory": "release/firmware/SHA256SUMS.txt",
-        "bytes": 69971,
-        "sha256": "bb52a4dd983f4fddb2518e52f1bd918371eb4b919601c7c5887bd13f302b2b02"
+        "bytes": 71633,
+        "sha256": "fbf9f648d6eca7c68c69230b6cd31a7ca2a0122969f1ba0d7ea9bad484beeb28"
       },
       "artifacts": [
         {
           "type": "ota",
-          "name": "InkTag-BASIC-0.2.2.1-nrf52832_priceetag-ota.zip",
-          "bytes": 88390,
-          "sha256": "fa298879815e12b1b86592ff73c75de422b6286cfcbf676fb35ecc25ea08a467",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.1-20261127.1/InkTag-BASIC-0.2.2.1-nrf52832_priceetag-ota.zip",
-          "repositoryPath": "release/firmware/nrf52832_priceetag/ota/InkTag-BASIC-0.2.2.1-nrf52832_priceetag-ota.zip"
+          "name": "InkTag-BASIC-0.2.2.3-nrf52832_priceetag-ota.zip",
+          "bytes": 88454,
+          "sha256": "062c08642d0fabdbb0cad225b0d44945a7e2e34e3614243941836133fb73b031",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-BASIC-0.2.2.3-nrf52832_priceetag-ota.zip",
+          "repositoryPath": "release/firmware/nrf52832_priceetag/ota/InkTag-BASIC-0.2.2.3-nrf52832_priceetag-ota.zip"
         },
         {
           "type": "full",
-          "name": "InkTag-BASIC-0.2.2.1-nrf52832_priceetag-full.zip",
-          "bytes": 428584,
-          "sha256": "821dcc68f6be19d93a081a044041077c0d7357f16879297b6f30cf5c1213528f",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.1-20261127.1/InkTag-BASIC-0.2.2.1-nrf52832_priceetag-full.zip"
+          "name": "InkTag-BASIC-0.2.2.3-nrf52832_priceetag-full.zip",
+          "bytes": 427064,
+          "sha256": "dfa67a0d36404f8d917089857f2acdd053e1f0eec3f68c4c34b8c66e1c2ee3d4",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-BASIC-0.2.2.3-nrf52832_priceetag-full.zip"
         }
       ],
       "edition": "basic"
@@ -324,40 +324,40 @@
         "layout": "layout-v1",
         "compatibilityEpoch": 1
       },
-      "version": "0.2.2.1",
+      "version": "0.2.2.3",
       "releaseVersion": 202,
-      "buildId": "sha256:d4d57d4e6553ba56f844fb9dffbecba889da73b7ad48451b3315ea4a818f1dbe",
+      "buildId": "sha256:1dab4047f6a104c8c4713df1b4cd8f52d3badc7df02ad8ec09151516bb7e2bac",
       "signaturePolicy": {
         "algorithm": "none",
         "packageBoard": "om6626_zkcxxb",
         "keyPolicy": "crc-only"
       },
       "pairing": {
-        "otaSha256": "d4d57d4e6553ba56f844fb9dffbecba889da73b7ad48451b3315ea4a818f1dbe",
-        "fullSha256": "97b9a2aaf540f0cd9bb5fcb2a2b4442f068510654349b61ea7d073d37cab8357",
+        "otaSha256": "1dab4047f6a104c8c4713df1b4cd8f52d3badc7df02ad8ec09151516bb7e2bac",
+        "fullSha256": "c43e282d247447705f7040223605edfa9fcf55f0b9ca6a556f0ff5e1541f01f7",
         "method": "embedded-ota"
       },
       "programmerInventory": {
         "toolsVersion": "0.2.0.20",
         "inventory": "release/firmware/SHA256SUMS.txt",
-        "bytes": 69971,
-        "sha256": "bb52a4dd983f4fddb2518e52f1bd918371eb4b919601c7c5887bd13f302b2b02"
+        "bytes": 71633,
+        "sha256": "fbf9f648d6eca7c68c69230b6cd31a7ca2a0122969f1ba0d7ea9bad484beeb28"
       },
       "artifacts": [
         {
           "type": "ota",
-          "name": "InkTag-BASIC-0.2.2.1-om6626_zkel-ota.zip",
+          "name": "InkTag-BASIC-0.2.2.3-om6626_zkel-ota.zip",
           "bytes": 253047,
-          "sha256": "d4d57d4e6553ba56f844fb9dffbecba889da73b7ad48451b3315ea4a818f1dbe",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.1-20261127.1/InkTag-BASIC-0.2.2.1-om6626_zkel-ota.zip",
-          "repositoryPath": "release/firmware/om6626_zkel/ota/InkTag-BASIC-0.2.2.1-om6626_zkel-ota.zip"
+          "sha256": "1dab4047f6a104c8c4713df1b4cd8f52d3badc7df02ad8ec09151516bb7e2bac",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-BASIC-0.2.2.3-om6626_zkel-ota.zip",
+          "repositoryPath": "release/firmware/om6626_zkel/ota/InkTag-BASIC-0.2.2.3-om6626_zkel-ota.zip"
         },
         {
           "type": "full",
-          "name": "InkTag-BASIC-0.2.2.1-om6626_zkel-full.zip",
-          "bytes": 480062,
-          "sha256": "97b9a2aaf540f0cd9bb5fcb2a2b4442f068510654349b61ea7d073d37cab8357",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.1-20261127.1/InkTag-BASIC-0.2.2.1-om6626_zkel-full.zip"
+          "name": "InkTag-BASIC-0.2.2.3-om6626_zkel-full.zip",
+          "bytes": 480109,
+          "sha256": "c43e282d247447705f7040223605edfa9fcf55f0b9ca6a556f0ff5e1541f01f7",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-BASIC-0.2.2.3-om6626_zkel-full.zip"
         }
       ],
       "edition": "basic"
@@ -370,40 +370,40 @@
         "layout": "layout-v1",
         "compatibilityEpoch": 1
       },
-      "version": "0.2.2.1",
+      "version": "0.2.2.3",
       "releaseVersion": 202,
-      "buildId": "sha256:7dc5531ad2023d869dcc8f1b1de78709a514b1a468442e162bfc4f4191d91136",
+      "buildId": "sha256:45acc2315a736aedc1a69be0e9099e725c56a15558f904642e055138699ac0f0",
       "signaturePolicy": {
         "algorithm": "none",
         "packageBoard": "tlsr8359_hanshow",
         "keyPolicy": "crc-only"
       },
       "pairing": {
-        "otaSha256": "7dc5531ad2023d869dcc8f1b1de78709a514b1a468442e162bfc4f4191d91136",
-        "fullSha256": "388e90a2113f280267dc8194555b501785acae8a78c4e4d312ed8da9c3c26671",
+        "otaSha256": "45acc2315a736aedc1a69be0e9099e725c56a15558f904642e055138699ac0f0",
+        "fullSha256": "96e7abb98cdd965e01924c182522ef53b4af5aeef6fe68253b9c9a4a5eff6636",
         "method": "embedded-ota"
       },
       "programmerInventory": {
-        "toolsVersion": "0.2.2.6",
+        "toolsVersion": "0.2.2.9",
         "inventory": "release/firmware/SHA256SUMS.txt",
-        "bytes": 69971,
-        "sha256": "bb52a4dd983f4fddb2518e52f1bd918371eb4b919601c7c5887bd13f302b2b02"
+        "bytes": 71633,
+        "sha256": "fbf9f648d6eca7c68c69230b6cd31a7ca2a0122969f1ba0d7ea9bad484beeb28"
       },
       "artifacts": [
         {
           "type": "ota",
-          "name": "InkTag-BASIC-0.2.2.1-tlsr8359_hsel-ota.zip",
-          "bytes": 188018,
-          "sha256": "7dc5531ad2023d869dcc8f1b1de78709a514b1a468442e162bfc4f4191d91136",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.1-20261127.1/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-ota.zip",
-          "repositoryPath": "release/firmware/tlsr8359_hsel/ota/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-ota.zip"
+          "name": "InkTag-BASIC-0.2.2.3-tlsr8359_hsel-ota.zip",
+          "bytes": 187954,
+          "sha256": "45acc2315a736aedc1a69be0e9099e725c56a15558f904642e055138699ac0f0",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-ota.zip",
+          "repositoryPath": "release/firmware/tlsr8359_hsel/ota/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-ota.zip"
         },
         {
           "type": "full",
-          "name": "InkTag-BASIC-0.2.2.1-tlsr8359_hsel-full.zip",
-          "bytes": 252543,
-          "sha256": "388e90a2113f280267dc8194555b501785acae8a78c4e4d312ed8da9c3c26671",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.1-20261127.1/InkTag-BASIC-0.2.2.1-tlsr8359_hsel-full.zip"
+          "name": "InkTag-BASIC-0.2.2.3-tlsr8359_hsel-full.zip",
+          "bytes": 252463,
+          "sha256": "96e7abb98cdd965e01924c182522ef53b4af5aeef6fe68253b9c9a4a5eff6636",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-BASIC-0.2.2.3-tlsr8359_hsel-full.zip"
         }
       ],
       "edition": "basic"
@@ -413,51 +413,51 @@
     "da14585_aesl": {
       "toolsVersion": "0.2.0.20",
       "inventory": "release/firmware/SHA256SUMS.txt",
-      "bytes": 69971,
-      "sha256": "bb52a4dd983f4fddb2518e52f1bd918371eb4b919601c7c5887bd13f302b2b02"
+      "bytes": 71633,
+      "sha256": "fbf9f648d6eca7c68c69230b6cd31a7ca2a0122969f1ba0d7ea9bad484beeb28"
     },
     "gr5331_zkel": {
-      "toolsVersion": "0.2.0.9",
+      "toolsVersion": "0.2.0.14",
       "inventory": "release/firmware/SHA256SUMS.txt",
-      "bytes": 69971,
-      "sha256": "bb52a4dd983f4fddb2518e52f1bd918371eb4b919601c7c5887bd13f302b2b02"
+      "bytes": 71633,
+      "sha256": "fbf9f648d6eca7c68c69230b6cd31a7ca2a0122969f1ba0d7ea9bad484beeb28"
     },
     "gr551x_zkel": {
-      "toolsVersion": "0.2.0.9",
+      "toolsVersion": "0.2.0.14",
       "inventory": "release/firmware/SHA256SUMS.txt",
-      "bytes": 69971,
-      "sha256": "bb52a4dd983f4fddb2518e52f1bd918371eb4b919601c7c5887bd13f302b2b02"
+      "bytes": 71633,
+      "sha256": "fbf9f648d6eca7c68c69230b6cd31a7ca2a0122969f1ba0d7ea9bad484beeb28"
     },
     "gr551x_zkel_internal": {
-      "toolsVersion": "0.2.0.9",
+      "toolsVersion": "0.2.0.14",
       "inventory": "release/firmware/SHA256SUMS.txt",
-      "bytes": 69971,
-      "sha256": "bb52a4dd983f4fddb2518e52f1bd918371eb4b919601c7c5887bd13f302b2b02"
+      "bytes": 71633,
+      "sha256": "fbf9f648d6eca7c68c69230b6cd31a7ca2a0122969f1ba0d7ea9bad484beeb28"
     },
     "nrf52811_aesl": {
       "toolsVersion": "0.2.2.5",
       "inventory": "release/firmware/SHA256SUMS.txt",
-      "bytes": 69971,
-      "sha256": "bb52a4dd983f4fddb2518e52f1bd918371eb4b919601c7c5887bd13f302b2b02"
+      "bytes": 71633,
+      "sha256": "fbf9f648d6eca7c68c69230b6cd31a7ca2a0122969f1ba0d7ea9bad484beeb28"
     },
     "nrf52832_priceetag": {
       "toolsVersion": "0.2.0.9",
       "inventory": "release/firmware/SHA256SUMS.txt",
-      "bytes": 69971,
-      "sha256": "bb52a4dd983f4fddb2518e52f1bd918371eb4b919601c7c5887bd13f302b2b02"
+      "bytes": 71633,
+      "sha256": "fbf9f648d6eca7c68c69230b6cd31a7ca2a0122969f1ba0d7ea9bad484beeb28"
     },
     "om6626_zkel": {
       "toolsVersion": "0.2.0.20",
       "inventory": "release/firmware/SHA256SUMS.txt",
-      "bytes": 69971,
-      "sha256": "bb52a4dd983f4fddb2518e52f1bd918371eb4b919601c7c5887bd13f302b2b02"
+      "bytes": 71633,
+      "sha256": "fbf9f648d6eca7c68c69230b6cd31a7ca2a0122969f1ba0d7ea9bad484beeb28"
     },
     "tlsr8359_hsel": {
-      "toolsVersion": "0.2.2.6",
+      "toolsVersion": "0.2.2.9",
       "inventory": "release/firmware/SHA256SUMS.txt",
-      "bytes": 69971,
-      "sha256": "bb52a4dd983f4fddb2518e52f1bd918371eb4b919601c7c5887bd13f302b2b02"
+      "bytes": 71633,
+      "sha256": "fbf9f648d6eca7c68c69230b6cd31a7ca2a0122969f1ba0d7ea9bad484beeb28"
     }
   },
-  "publicationStatus": "release-assets-downloaded-and-verified"
+  "publicationStatus": "owner-authorized-reviewed-attachments"
 }

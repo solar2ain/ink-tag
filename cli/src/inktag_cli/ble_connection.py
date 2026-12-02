@@ -118,9 +118,10 @@ class ConnectedImageLink:
         # not hide a usable interval/latency observation (or vice versa).
         try:
             params = self._device.get_connection_parameters()
-            result.update(intervalUnits=params.connection_interval,
-                intervalMs=params.connection_interval * 1.25,
-                latency=params.connection_latency, timeoutUnits=params.link_timeout)
+            if params.connection_interval:
+                result.update(intervalUnits=params.connection_interval,
+                    intervalMs=params.connection_interval * 1.25,
+                    latency=params.connection_latency, timeoutUnits=params.link_timeout)
         except (AttributeError, OSError, RuntimeError, NotImplementedError):
             pass
         try:

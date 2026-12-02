@@ -363,20 +363,32 @@ inktag_power_state_t inktag_om_health_power_state(void) {
                                  &s_thresholds);
 }
 
-bool inktag_om_health_operation_allowed(inktag_power_operation_t operation,
-                                        bool force_sample) {
+static bool operation_allowed_from_sample(inktag_power_operation_t operation) {
     if (!s_initialized) return false;
-    if (s_power_samples.operation_active) {
-        update_display_voltage(force_sample);
+    if (s_power_samples.operation_active)
         return inktag_power_operation_allowed(
             operation, s_power_samples.operation_mv,
             s_power_samples.operation_valid, &s_thresholds);
-    }
-    update_policy_voltage(force_sample);
     return inktag_power_operation_allowed(operation,
                                            s_power_samples.policy_mv,
                                            s_power_samples.policy_valid,
                                            &s_thresholds);
+}
+
+bool inktag_om_health_operation_allowed(inktag_power_operation_t operation,
+                                        bool force_sample) {
+    if (!s_initialized) return false;
+    if (s_power_samples.operation_active)
+        update_display_voltage(force_sample);
+    else
+        update_policy_voltage(force_sample);
+    return operation_allowed_from_sample(operation);
+}
+
+bool inktag_om_health_flash_mutation_allowed(bool force_sample) {
+    if (force_sample)
+        return inktag_om_health_operation_allowed(INKTAG_POWER_OPERATION_FLASH, true);
+    return operation_allowed_from_sample(INKTAG_POWER_OPERATION_FLASH);
 }
 
 void inktag_om_health_display_begin(void) {

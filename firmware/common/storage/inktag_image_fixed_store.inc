@@ -15,6 +15,9 @@
     !defined(INKTAG_FIXED_STORE_CONFIG_READ)
 #error "fixed store requires explicit compile-time physical IO/extent bindings"
 #endif
+#ifndef INKTAG_FIXED_STORE_BEGIN_POWER_ALLOWED
+#define INKTAG_FIXED_STORE_BEGIN_POWER_ALLOWED INKTAG_FIXED_STORE_POWER_ALLOWED
+#endif
 #ifndef INKTAG_FIXED_STORE_SECTOR_SIZE
 #define INKTAG_FIXED_STORE_SECTOR_SIZE 4096u
 #endif
@@ -218,7 +221,7 @@ inktag_image_store_result_t inktag_image_store_begin(const epd_screen_config_t *
     uint8_t requested = target; target = UINT8_MAX;
     if (!ready) return init_result;
     if (phase != IDLE || pending) return INKTAG_IMAGE_STORE_BUSY;
-    if (!INKTAG_FIXED_STORE_POWER_ALLOWED()) return INKTAG_IMAGE_STORE_LOW_POWER;
+    if (!INKTAG_FIXED_STORE_BEGIN_POWER_ALLOWED()) return INKTAG_IMAGE_STORE_LOW_POWER;
     if (!screen || !sizes || !id || payload != frame || !segments || segments > 2 ||
         (black & (uint8_t)~INKTAG_IMAGE_STORED_FLAGS_MASK) ||
         type > INKTAG_IMAGE_CONTENT_MAX || sizes[0] > payload ||

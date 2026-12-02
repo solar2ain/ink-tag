@@ -162,12 +162,14 @@ function Read-GrApp {
     $members=Read-GrArchive $Raw @{'manifest.json'=16384;'application.bin'=1048576}
     $m=Get-GrJson $members['manifest.json'];$a=$m.application;$app=$members['application.bin'];$family=$m.board
     $chip=if($family -ceq 'gr5331_zkc21v'){'GR5331'}else{'GR5513'};$g=Get-GrGeometry $family $chip;$layout=Get-GrLayout $family
-    Assert-Gr ($m.format -ceq 'inktag-ota-v1' -and $m.transport -ceq 'goodix-otas-v2' -and $m.layout -ceq 'layout-v1' -and $m.compatibilityEpoch -eq 1 -and $m.release -cin @('0.2.2','0.2.2.1')) 'Wrong App container/version/epoch/layout'
+    Assert-Gr ($m.format -ceq 'inktag-ota-v1' -and $m.transport -ceq 'goodix-otas-v2' -and $m.layout -ceq 'layout-v1' -and $m.compatibilityEpoch -eq 1 -and $m.release -is [string] -and $m.release -cmatch '^0\.2\.2(?:\.(?:0|[1-9][0-9]{0,2}))?$') 'Wrong App container/version/epoch/layout'
     Assert-Gr ($a.file -ceq 'application.bin' -and $a.size -is [int] -and $a.size -gt 40 -and $a.size -le $g.appEnd-$g.app-904 -and $a.transfer_size -eq $app.Length -and $app.Length -le $g.appEnd-$g.app -and $a.active_address -eq $g.base+$g.app -and $a.slot_size -eq $g.appEnd-$g.app) 'Wrong native App size/address'
     Assert-Gr ([InkTag.GoodixBytes]::Sha($app) -ceq $a.sha256) 'App SHA mismatch'
     $n=$a.size;$body=[InkTag.GoodixBytes]::Slice($app,0,$n);$info=[InkTag.GoodixBytes]::Slice($app,$n,48)
     Assert-Gr ([InkTag.GoodixBytes]::U16($info,0) -eq 0x4744 -and [InkTag.GoodixBytes]::U16($info,2) -eq 1 -and [InkTag.GoodixBytes]::U32($info,4) -eq $n -and [InkTag.GoodixBytes]::U32($info,8) -eq $a.checksum -and [InkTag.GoodixBytes]::Sum($body) -eq $a.checksum -and [InkTag.GoodixBytes]::U32($info,12) -eq $g.base+$g.app -and [InkTag.GoodixBytes]::U32($info,16) -eq $g.base+$g.app -and [InkTag.GoodixBytes]::U32($info,40) -eq $layout -and [InkTag.GoodixBytes]::U32($info,44) -eq ([uint32]::MaxValue -bxor $layout)) 'Native App descriptor mismatch'
-    $versionBytes=if($m.release -ceq '0.2.2.1'){[byte[]]@($m.protocol,0,2,2,1)}else{[byte[]]@($m.protocol,0,2,2)}
+    $versionParts=$m.release.Split('.')
+    Assert-Gr ($versionParts.Count -eq 3 -or [int]$versionParts[3] -le 255) 'Native App revision out of range'
+    $versionBytes=[byte[]](@($m.protocol) + $versionParts)
     Assert-Gr ($m.releaseVersion -eq 202 -and $m.protocol -is [int] -and $m.protocol -ge 0 -and $m.protocol -le 255 -and [InkTag.GoodixBytes]::Contains($body,$versionBytes)) 'Native App release mismatch'
     $public=$null;$rsa=$family -cne 'gr5331_zkc21v'
     if($Base) {

@@ -21,7 +21,7 @@ Match the PCB marking and the actual screen. Choose the preset below.
 From this directory, use the example below with the matching preset. Add `-DryRun` to check the package and preset offline.
 
 ```powershell
-.\tools\flash.bat -Firmware ".\full\InkTag-BASIC-0.2.2.1-gr551x_zkel_internal-full.zip" -Config ".\tools\configs\ZK_EL_GR_2.13_V1.2.toml"
+.\tools\flash.bat -Firmware ".\full\InkTag-BASIC-0.2.2.3-gr551x_zkel_internal-full.zip" -Config ".\tools\configs\ZK_EL_GR_2.13_V1.2.toml"
 ```
 
 ## Data and verification
