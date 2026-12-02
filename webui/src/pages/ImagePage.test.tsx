@@ -186,7 +186,7 @@ it('adopts the NFC screen, waits for a second send, and closes only on success',
     expect(host.querySelector<HTMLElement>('.nfc-image-meter-submitted')?.style.width).toBe('37.5%')
     expect(host.querySelector<HTMLElement>('.nfc-image-meter-confirmed')?.style.width).toBe('25%')
     const stats = host.querySelector('.nfc-image-progress-rates')!.textContent
-    expect(stats).toContain((2048).toLocaleString() + ' B')
+    expect(stats).toContain('2.05 KB')
     expect(stats).toContain('0.50 KB/s')
     await act(async () => confirmGroup())
     await act(async () => vi.advanceTimersByTimeAsync(1999))

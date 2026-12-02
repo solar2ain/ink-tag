@@ -57,6 +57,6 @@ describe('LZO1X shared image codec',()=>{
     const sentBytes = writes.mock.calls.reduce((total, call) => total + call[4].byteLength, 0)
     expect(sentBytes).toBeLessThan(data.length)
     const transferFinished = useDeviceStore.getState().logs.filter(entry => entry.message.startsWith('图片传输完成：')).at(-1)
-    expect(transferFinished?.message).toContain(sentBytes.toLocaleString() + ' B')
+    expect(transferFinished?.message).toContain((sentBytes/1000).toFixed(2) + ' KB')
   })
 })

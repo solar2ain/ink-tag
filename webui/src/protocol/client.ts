@@ -41,13 +41,13 @@ import { imageSlotContentTypeIds, type ButtonActionSettings, type ButtonBehavior
 import { encodeUploadImageName } from './imageNames'
 import { resourceReadBudget, retryResourceRead, type ResourceReadBudget } from './resourceRead'
 import { resourceInfoFailureMessage } from '../image/storageAvailability'
-import { formatImageRate } from '../image/transferRate'
+import { formatImageRate, formatImageSize } from '../image/transferRate'
 import { acquireImageLink, formatBleLinkParameters, readImageLinkSnapshot, type ImageLinkLease } from './imageLink'
 import { ImageTransferTiming, decodeTlsrNotifyCounters, imageDocumentVisibility, observeImageTiming, type ImageTimingSink } from './imageTransferTiming'
 import { buildBluetoothRequestOptions, type BluetoothDiscoveryOptions } from './bluetoothDiscovery'
 import { parseRuntimeBuildInfo } from './runtimeBuild'
-import { sendRawImageWindow, type RawImageDataListener } from './rawImageWindow'
-import { rawImageWindowSize } from './rawImageWindowPolicy'
+import { sendImageWindow, type ImageDataListener } from './imageWindow'
+import { imageWindowSize } from './imageWindowPolicy'
 import { BluetoothConnectionTimeoutError, withConnectionTimeout } from './connectionTimeout'
 import { isBluetoothDeviceOutOfRange, waitForBluetoothRetry, waitForDeviceAdvertisement } from './bluetoothReconnect'
 import { encodeTimeSetTest, encodeTimeShiftTest, type TimeTestDisplayMode } from './timeTest'
@@ -301,8 +301,8 @@ export class InkTagClient {
   private screenResolver: ((reply: ScreenReply) => void) | null = null
   private expectedScreen: ScreenConfig | null = null
   private runtimeImageInfo: RuntimeImageInfo | null = null
-  private rawImageData: (RawImageDataListener & { transactionId: number; sending: boolean }) | null = null
-  private rawImageWindowDisabled = false
+  private windowImageData: (ImageDataListener & { transactionId: number; sending: boolean }) | null = null
+  private imageWindowDisabled = false
   private transferGeneration = 0
   private connectionGeneration = 0
   private resourceReadAbort = new AbortController()
@@ -1062,9 +1062,9 @@ export class InkTagClient {
   }
 
   private resetImageTransport() {
-    this.rawImageData?.cancel(new Error('蓝牙传输已重置'))
-    this.rawImageData = null
-    this.rawImageWindowDisabled = false
+    this.windowImageData?.cancel(new Error('蓝牙传输已重置'))
+    this.windowImageData = null
+    this.imageWindowDisabled = false
     this.rejectV2Transactions('蓝牙传输已重置')
     this.protocolV2 = false
     this.passwordStatus = null
@@ -1134,7 +1134,7 @@ export class InkTagClient {
     for (let attempt = 0; attempt < 255; attempt += 1) {
       this.v2Transaction = this.v2Transaction >= 255 ? 1 : this.v2Transaction + 1
       if (!this.v2Pending.has(this.v2Transaction) && !this.v2Completions.has(this.v2Transaction) &&
-          this.rawImageData?.transactionId !== this.v2Transaction) {
+          this.windowImageData?.transactionId !== this.v2Transaction) {
         return this.v2Transaction
       }
     }
@@ -2754,13 +2754,13 @@ export class InkTagClient {
 
   private async stopDeviceWork() {
     const generation = this.connectionGeneration
-    const rawSending = this.rawImageData?.sending
+    const windowSending = this.windowImageData?.sending
     this.transferGeneration++
-    this.rawImageData?.cancel(new Error('图片传输已取消'))
+    this.windowImageData?.cancel(new Error('图片传输已取消'))
     try {
       await this.requestV2(CommandV2.CANCEL)
     } catch (error) {
-      if (rawSending && generation === this.connectionGeneration && !this.disconnectRequested) {
+      if (windowSending && generation === this.connectionGeneration && !this.disconnectRequested) {
         void this.disconnect()
         throw new Error('无法确认图片传输已取消，请重新连接设备', { cause: error })
       }
@@ -3311,7 +3311,7 @@ export class InkTagClient {
     let transferActive = false
     let imageLink: ImageLinkLease | null = null
     let progressTimer: ReturnType<typeof setTimeout> | undefined
-    let rawListener: typeof this.rawImageData = null
+    let windowListener: typeof this.windowImageData = null
     try {
       store.setAction('picture', 0, saveToSlot ? '正在准备设备图槽。' : '正在初始化屏幕和传输通道。')
       const currentApp = () => {
@@ -3357,12 +3357,12 @@ export class InkTagClient {
         }
       }
       let offset = 0
-      const rawWindow = !this.rawImageWindowDisabled && !usePackBits && replaceSlotId === undefined &&
+      const dataWindow = !this.imageWindowDisabled && replaceSlotId === undefined &&
         globalThis.isSecureContext && currentApp() && beginReply.length >= 4 && deviceChunk === 237 &&
         chunkSize === 237 && this.imageMtu === 244 &&
         characteristic?.properties?.writeWithoutResponse === true &&
         typeof characteristic.writeValueWithoutResponse === 'function'
-        ? rawImageWindowSize(store.boardId, store.firmwareVersion, saveToSlot, navigator.userAgent)
+        ? imageWindowSize(store.boardId, store.firmwareVersion, saveToSlot)
         : 1
       const wireBytes = usePackBits
         ? compressedBlocks.reduce((size, { block }) => size + block.encoded.byteLength, 0)
@@ -3378,16 +3378,16 @@ export class InkTagClient {
         lastProgressAt = performance.now()
         const elapsed = Math.max(0.001, (lastProgressAt - startedAt) / 1000)
         store.setAction('picture', measuredEncoded / wireBytes,
-          `正在传输${progressLabel} · ${measuredEncoded.toLocaleString()} / ${wireBytes.toLocaleString()} B · ${formatImageRate(measuredEncoded / elapsed)}`)
+          `正在传输${progressLabel} · ${formatImageSize(measuredEncoded)} / ${formatImageSize(wireBytes)} · ${formatImageRate(measuredEncoded / elapsed)}`)
       }
       const updateDataProgress = (label: string) => {
         progressLabel = label
         const now = performance.now()
-        const wait = (rawWindow === 1 ? 100 : 400) - (now - lastProgressAt)
+        const wait = (dataWindow === 1 ? 100 : 400) - (now - lastProgressAt)
         if (offset === totalSize || wait <= 0) publishProgress()
         else progressTimer ??= setTimeout(publishProgress, wait)
         // Fast consecutive ACKs can otherwise keep the browser in microtasks.
-        if (rawWindow === 1 && offset < totalSize && now - lastYieldAt >= 50 && imageDocumentVisibility() !== 'hidden') {
+        if (dataWindow === 1 && offset < totalSize && now - lastYieldAt >= 50 && imageDocumentVisibility() !== 'hidden') {
           return new Promise<void>(resolve => setTimeout(() => { lastYieldAt = performance.now(); resolve() }, 0))
         }
       }
@@ -3402,22 +3402,29 @@ export class InkTagClient {
           // Acquisition observes once before BEGIN; lease renewal is local.
         }
       }
-      store.setAction('picture', 0, `正在通过蓝牙传输图片 · ${wireBytes.toLocaleString()} B`)
-      if (rawWindow !== 1) {
-        rawListener = { transactionId, sending: true, receive: () => undefined, cancel: () => undefined }
-        this.rawImageData = rawListener
-        store.addLog(`蓝牙传图 · ${saveToSlot ? '写图槽' : '直传'} · 最多 ${rawWindow} 包待确认`)
+      store.setAction('picture', 0, `正在通过蓝牙传输图片 · ${formatImageSize(wireBytes)}`)
+      if (usePackBits) store.addLog(`图片数据适合无损压缩，已按设备能力启用 ${codec === 'lzo1x' ? 'LZO1X' : 'RLE'} 传输`)
+      if (dataWindow !== 1) {
+        windowListener = { transactionId, sending: true, receive: () => undefined, cancel: () => undefined }
+        this.windowImageData = windowListener
+        store.addLog(`蓝牙传图 · ${saveToSlot ? '写图槽' : '直传'} · 最多 ${dataWindow} 包待确认`)
         for (const transfer of transfers) {
           const label = this.stepLabel(transfer.step, format, screen)
           store.addLog(`${label} ${transfer.data.length} bytes`)
-          await sendRawImageWindow({
-            size: rawWindow, data: transfer.data, chunkSize, start: offset, listener: rawListener, isCurrent: currentApp,
+          const start = offset
+          const end = start + transfer.data.length
+          const blocks = usePackBits ? compressedBlocks.map(({ block }) => block)
+            .filter(block => block.decodedOffset >= start && block.decodedOffset < end) : undefined
+          await sendImageWindow({
+            size: dataWindow, data: transfer.data, chunkSize, start, blocks, listener: windowListener, isCurrent: currentApp,
             firstTimeout: !saveToSlot && segmentStarts.has(offset) ? 90000 : 12000,
-            write: (start, chunk, canWrite) => {
-              const frame = new Uint8Array(7 + chunk.byteLength)
+            write: (start, chunk, canWrite, decodedLength) => {
+              const frame = new Uint8Array((decodedLength === undefined ? 7 : 9) + chunk.byteLength)
               frame.set([CommandV2.TRANSFER_WRITE, transactionId, encodeReleaseRequestFlags(RequestFlagV2.NONE)])
-              new DataView(frame.buffer).setUint32(3, start, true)
-              frame.set(chunk, 7)
+              const view = new DataView(frame.buffer)
+              view.setUint32(3, start, true)
+              if (decodedLength !== undefined) view.setUint16(7, decodedLength, true)
+              frame.set(chunk, decodedLength === undefined ? 7 : 9)
               return this.writePacket(frame, false, true, canWrite, hostTiming.record)
             },
             onAck: (end, bytes) => {
@@ -3427,9 +3434,8 @@ export class InkTagClient {
             },
           })
         }
-        rawListener.sending = false
+        windowListener.sending = false
       } else if (usePackBits) {
-        store.addLog(`图片数据适合无损压缩，已按设备能力启用 ${codec === 'lzo1x' ? 'LZO1X' : 'RLE'} 传输`)
         for (const { block, step } of compressedBlocks) {
           assertImageOwner()
           await this.writeV2TransferChunk(
@@ -3464,7 +3470,7 @@ export class InkTagClient {
         }
       }
       const elapsed = Math.max(0.001, (performance.now() - startedAt) / 1000)
-      store.addLog(`图片传输完成：${measuredEncoded.toLocaleString()} B · ${elapsed.toFixed(1)} 秒 · ${formatImageRate(measuredEncoded / elapsed)}`, 'success')
+      store.addLog(`图片传输完成：${formatImageSize(measuredEncoded)} · ${elapsed.toFixed(1)} 秒 · ${formatImageRate(measuredEncoded / elapsed)}`, 'success')
       store.addLog(`图片统计：decoded=${totalSize} encoded=${measuredEncoded} chunks=${measuredChunks} decoded_crc32=${beginView.getUint32(8, true).toString(16).padStart(8, '0')} quarter_s=${[...quarters, Number(elapsed.toFixed(3))].join(',')}`)
       store.addLog(`图片主机耗时 100%（平均/最大）：${hostTiming.summary()} visibility=${imageDocumentVisibility()}`)
       await imageLink?.close()
@@ -3543,14 +3549,14 @@ export class InkTagClient {
       await imageLink?.close()
       imageLink = null
       if (transferActive && ownsImage()) {
-        if (rawListener) {
-          this.rawImageWindowDisabled = true
+        if (windowListener) {
+          this.imageWindowDisabled = true
           store.addLog('多包传图已停止，本次连接后续使用逐包确认', 'warning')
         }
         try {
           await this.requestV2(CommandV2.TRANSFER_ABORT, new Uint8Array(0), RequestFlagV2.NONE, 5000, transactionId)
         } catch {
-          if (rawListener && ownsImage()) {
+          if (windowListener && ownsImage()) {
             void this.disconnect()
             throw new Error('无法确认图片传输已中止，请重新连接设备', { cause: error })
           }
@@ -3558,7 +3564,7 @@ export class InkTagClient {
       }
       throw error
     } finally {
-      if (rawListener && this.rawImageData === rawListener) this.rawImageData = null
+      if (windowListener && this.windowImageData === windowListener) this.windowImageData = null
       await imageLink?.close()
     }
   }
@@ -3826,7 +3832,7 @@ export class InkTagClient {
       }
       if (opcode === EventV2.PROGRESS) {
         const phase = payload.length > 0 ? payload[0] : BusyPhaseV2.IDLE
-        if (phase === BusyPhaseV2.TRANSFER && this.rawImageData) return
+        if (phase === BusyPhaseV2.TRANSFER && this.windowImageData) return
         const progress = phase === BusyPhaseV2.TRANSFER && payload.length > 1
           ? payload[1] / 100
           : null
@@ -3869,7 +3875,7 @@ export class InkTagClient {
       }
       return
     }
-    const raw = this.rawImageData
+    const raw = this.windowImageData
     if (raw?.transactionId === transactionId && opcode === CommandV2.TRANSFER_WRITE) {
       raw.receive(status === StatusV2.OK ? bytes.subarray(3) : new ProtocolV2Error(status))
       return

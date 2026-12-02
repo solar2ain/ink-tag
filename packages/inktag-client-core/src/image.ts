@@ -14,6 +14,13 @@ export type ImageGeometry = Pick<ScreenProfileLikeV2,
   'width' | 'height' | 'visibleX' | 'visibleY' | 'visibleWidth' | 'visibleHeight' | 'transform' | 'color'>
 
 
+export function formatImageSize(bytes: number) {
+  return `${(bytes / 1000).toFixed(2)} KB`
+}
+
+export function formatImageRate(bytesPerSecond: number) {
+  return `${(bytesPerSecond / 1000).toFixed(2)} KB/s`
+}
 function luminance(r: number, g: number, b: number): number { return .299 * r + .587 * g + .114 * b }
 function colorDistance(r: number, g: number, b: number, target: readonly [number, number, number]): number {
   if (neutralPaletteMismatch(r, g, b, target)) return Number.POSITIVE_INFINITY

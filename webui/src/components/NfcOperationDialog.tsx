@@ -1,6 +1,6 @@
 import { Nfc, X } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
-import { formatImageRate } from '../image/transferRate'
+import { formatImageRate, formatImageSize } from '../image/transferRate'
 import type { NfcOperationState } from '../nfc/useNfcOperation'
 import { useTranslation } from '../preferences'
 
@@ -42,7 +42,7 @@ export function NfcOperationDialog({ operation, close }: { operation: NfcOperati
           <span>{t('已确认')} {Math.floor(confirmed)}%</span>
         </div>
         <div className="nfc-image-progress-rates">
-          <span>{t('图片大小')} {image.totalBytes.toLocaleString()} B</span>
+          <span>{t('图片大小')} {formatImageSize(image.totalBytes)}</span>
           <span>{t('平均速度')} {formatImageRate(image.bytesPerSecond)}</span>
         </div>
       </div>}

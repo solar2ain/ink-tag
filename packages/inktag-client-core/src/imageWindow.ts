@@ -1,25 +1,29 @@
-export type RawImageDataListener = {
+import type { PackBitsBlock } from './packbits'
+
+export type ImageDataListener = {
   receive(value: Uint8Array | Error): void
   cancel(reason: Error): void
 }
 
 /** Send ordered GATT writes while allowing a bounded number of product ACKs to be pending. */
-export async function sendRawImageWindow({
-  size, data, chunkSize, start, listener, isCurrent, write, onAck, firstTimeout, timeout = 12000,
+export async function sendImageWindow({
+  size, data, chunkSize, start, blocks, listener, isCurrent, write, onAck, firstTimeout, timeout = 12000,
 }: {
   size: 2 | 4
   data: Uint8Array
   chunkSize: number
   start: number
-  listener: RawImageDataListener
+  blocks?: readonly PackBitsBlock[]
+  listener: ImageDataListener
   isCurrent: () => boolean
-  write: (offset: number, chunk: Uint8Array, canWrite: () => boolean) => Promise<void>
+  write: (offset: number, chunk: Uint8Array, canWrite: () => boolean, decodedLength?: number) => Promise<void>
   onAck: (end: number, bytes: number) => void
   firstTimeout?: number
   timeout?: number
 }) {
+  const now = () => globalThis.performance?.now?.() ?? Date.now()
   const pending: Array<{ end: number; length: number; deadline: number }> = []
-  let cursor = 0, confirmed = start
+  let cursor = 0, confirmed = start, blockIndex = 0
   let failure: Error | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let writeDeadline: number | undefined
@@ -37,7 +41,7 @@ export async function sendRawImageWindow({
     const deadline = pending[0]?.deadline ?? writeDeadline
     if (deadline !== undefined) {
       timer = setTimeout(() => stop(new Error('蓝牙图片分块发送或确认超时')),
-        Math.max(0, deadline - performance.now()))
+        Math.max(0, deadline - now()))
     }
   }
   const changed = () => new Error('图片传输已停止：设备连接或任务已改变')
@@ -77,14 +81,21 @@ export async function sendRawImageWindow({
         wake = undefined
         continue
       }
-      const chunk = data.subarray(cursor, cursor + chunkSize)
-      writeDeadline = performance.now() + (cursor === 0 ? firstTimeout ?? timeout : timeout)
-      pending.push({ end: start + cursor + chunk.byteLength, length: chunk.byteLength, deadline: writeDeadline })
+      const offset = start + cursor
+      const block = blocks?.[blockIndex++]
+      if (blocks && (!block || block.decodedOffset !== offset || block.decodedLength <= 0 ||
+          cursor + block.decodedLength > data.byteLength)) {
+        throw new Error('压缩图片分块偏移异常')
+      }
+      const chunk = block?.encoded ?? data.subarray(cursor, cursor + chunkSize)
+      const length = block?.decodedLength ?? chunk.byteLength
+      writeDeadline = now() + (cursor === 0 ? firstTimeout ?? timeout : timeout)
+      pending.push({ end: offset + length, length: chunk.byteLength, deadline: writeDeadline })
       if (pending.length === 1) arm()
-      await wait(write(start + cursor, chunk, active))
+      await wait(write(offset, chunk, active, block?.decodedLength))
       writeDeadline = undefined
       if (!pending.length) clearTimeout(timer)
-      cursor += chunk.byteLength
+      cursor += length
     }
     if (failure) throw failure
     if (!isCurrent()) throw changed()

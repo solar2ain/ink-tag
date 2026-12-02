@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi, type Mock } from 'vitest'
 import { acquireImageLink } from './imageLink'
 import { InkTagClient, ProtocolV2Error } from './client'
-import { CommandV2, StatusV2, CapabilityV2 } from './generatedCommandsV2'
+import { CommandV2, StatusV2, CapabilityV2, CapabilityExtensionV2, TransferDescriptorFlagV2 } from './generatedCommandsV2'
 import * as packbits from './packbits'
 import { makeScreenConfig } from './screen'
 import { useDeviceStore } from '../store/device'
@@ -326,7 +326,7 @@ it.each(['data', 'commit'])('lost %s ACK never probes or retries the transaction
 const qualifiedPanel = makeScreenConfig({ driver: 0x33, recipe: 2, color: 3, transform: 6,
   width: 400, height: 300, visibleX: 0, visibleY: 0, visibleWidth: 400, visibleHeight: 300 })
 
-function qualifyRawWindow() {
+function qualifyRawWindow(compressed = false) {
   vi.stubGlobal('window', globalThis)
   vi.stubGlobal('isSecureContext', true)
   vi.stubGlobal('navigator', { userAgent: 'Windows NT 10.0 Chrome/158.0.0.0' })
@@ -348,11 +348,13 @@ function qualifyRawWindow() {
     const reply = new Uint8Array(status === StatusV2.OK ? 7 : 3)
     reply.set([CommandV2.TRANSFER_WRITE, sent[1], status])
     if (status === StatusV2.OK) new DataView(reply.buffer).setUint32(3,
-      new DataView(sent.buffer).getUint32(3, true) + sent.byteLength - 7, true)
+      new DataView(sent.buffer).getUint32(3, true) + (compressed ? new DataView(sent.buffer).getUint16(7, true) : sent.byteLength - 7), true)
     client.handleV2Notification(reply)
   }
   const start = (stored: boolean, layers = 1) => client.sendCanvasV2({ toDataURL: () => 'data:image/png;base64,x' },
-    Array.from({ length: layers }, () => ({ step: 'bw', data: new Uint8Array(237 * 6) })),
+    Array.from({ length: layers }, () => ({ step: 'bw', data: compressed
+      ? Uint8Array.from({ length: 15000 }, (_, i) => Math.floor(i / 12) % 251)
+      : new Uint8Array(237 * 6) })),
     1, qualifiedPanel, 'test', stored, 'image', undefined, false)
   return { frames, ack, start }
 }
@@ -371,6 +373,42 @@ it.each([[false, 4], [true, 2]] as const)('uses the TLSR window on a different p
   }
   await task
   expect(client.writeV2TransferChunk).not.toHaveBeenCalled()
+  expect(client.commitV2Transfer).toHaveBeenCalledOnce()
+})
+
+it.each([
+  ['Android Chrome', 'om6626_zkc42b', false, 'lzo', 4],
+  ['Android Chrome', 'om6626_zkc42b', true, 'rle', 2],
+  ['Windows Chrome', 'tlsr8359_hanshow', true, 'lzo', 2],
+  ['Macintosh Chrome', 'gr551x_zkel', false, 'rle', 4],
+] as const)('validates compressed decoded offsets through %s on %s (stored=%s, codec=%s)', async (
+  userAgent, boardId, stored, codec, windowSize,
+) => {
+  const { frames, ack, start } = qualifyRawWindow(true)
+  vi.stubGlobal('navigator', { userAgent })
+  useDeviceStore.setState({ boardId })
+  client.v2Capabilities = codec === 'rle' ? CapabilityV2.TRANSFER_PACKBITS_RLE : 0
+  client.v2CapabilityExtensions = codec === 'lzo' ? CapabilityExtensionV2.TRANSFER_LZO1X_2000 : 0
+  const task = start(stored)
+  await vi.waitFor(() => expect(frames).toHaveLength(1))
+  const begin = client.requestV2.mock.calls[0][1] as Uint8Array
+  expect(begin[3] & (codec === 'lzo' ? TransferDescriptorFlagV2.LZO1X : TransferDescriptorFlagV2.PACKBITS_RLE)).toBeTruthy()
+  let offset = 0, i = 0, peak = 1
+  while (offset < 15000) {
+    await vi.waitFor(() => expect(frames.length).toBeGreaterThan(i))
+    peak = Math.max(peak, frames.length - i)
+    expect(frames.length - i).toBeLessThanOrEqual(windowSize)
+    const [frame] = frames[i]
+    const view = new DataView(frame.buffer)
+    expect(view.getUint32(3, true)).toBe(offset)
+    expect(frame.length).toBeLessThanOrEqual(244)
+    offset += view.getUint16(7, true)
+    expect(client.commitV2Transfer).not.toHaveBeenCalled()
+    ack(i++)
+  }
+  await task
+  expect(peak).toBeGreaterThan(1)
+  expect(offset).toBe(15000)
   expect(client.commitV2Transfer).toHaveBeenCalledOnce()
 })
 

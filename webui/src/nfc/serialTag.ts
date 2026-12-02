@@ -2,7 +2,7 @@ import {
   decodeNfcImageTarget, INKTAG_NFC_D1, encodeNfcTextRecord, parseInkTagNfcD1,
   nfcApduData, writeInkTagNfcType4Command, type NfcExchange, type NfcImageTarget,
 } from '../../../packages/inktag-client-core/src/nfc'
-import { formatImageRate } from '../image/transferRate'
+import { formatImageRate, formatImageSize } from '../image/transferRate'
 import { encodeNfcImage, type EncodedImage } from '../protocol/image'
 import { encodeLzo1x, LZO_MAX_DECODED_BLOCK } from '../protocol/lzo1x'
 import { colorCode, type RgbaFrame } from '../protocol/screen'
@@ -163,7 +163,7 @@ export async function useSerialTag(port: SerialPort, action: SerialOperation, ex
       confirmedProgress = {
         confirmed: index, total: packets.length, totalBytes, bytesPerSecond: sent / seconds,
       }
-      progress(`${codec} 传图 ${index}/${packets.length} · ${sent} 字节，请保持贴近。`, confirmedProgress)
+      progress(`${codec} 传图 ${index}/${packets.length} · ${formatImageSize(sent)}，请保持贴近。`, confirmedProgress)
     }
     const seconds = Math.max((performance.now() - started) / 1000, 0.001)
     const averageSpeed = formatImageRate(sent / seconds)
@@ -174,7 +174,7 @@ export async function useSerialTag(port: SerialPort, action: SerialOperation, ex
     } catch (error) {
       throw new Error(`刷新请求未确认，请查看设备。 ${error instanceof Error ? error.message : ''}`)
     }
-    return { uid, tagType, outcome: `${description} · ${codec} · 图片大小 ${totalBytes} B · 平均速度 ${averageSpeed} · 用时 ${seconds.toFixed(2)} 秒。设备已接受刷新请求（9000）。` }
+    return { uid, tagType, outcome: `${description} · ${codec} · 图片大小 ${formatImageSize(totalBytes)} · 平均速度 ${averageSpeed} · 用时 ${seconds.toFixed(2)} 秒。设备已接受刷新请求（9000）。` }
   })
   return { ...result, firmware }
 }

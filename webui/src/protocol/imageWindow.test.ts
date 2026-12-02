@@ -1,11 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { sendRawImageWindow } from './rawImageWindow'
+import { sendImageWindow } from './imageWindow'
 
 function begin(size: 2 | 4 = 2) {
   const listener = { receive: (_value: Uint8Array | Error) => {}, cancel: (_error: Error) => {} }
   const sent: number[] = []
   const confirmed: number[] = []
-  const task = sendRawImageWindow({ size, listener, chunkSize: 10, start: 60, data: new Uint8Array(90),
+  const task = sendImageWindow({ size, listener, chunkSize: 10, start: 60, data: new Uint8Array(90),
     isCurrent: () => true, write: async offset => { sent.push(offset) },
     onAck: end => { confirmed.push(end) }, timeout: 1000 })
   const result = task.then(() => null, (error: Error) => error)
@@ -64,7 +64,7 @@ it.each([true, false])('keeps native writes bounded after an early product ACK (
   const write = vi.fn(() => new Promise<void>(resolve => { finishWrite = resolve }))
   let finished = false
   let error: Error | undefined
-  const result = sendRawImageWindow({ size: 2, data: new Uint8Array(10), chunkSize: 10, start: 0,
+  const result = sendImageWindow({ size: 2, data: new Uint8Array(10), chunkSize: 10, start: 0,
     listener, isCurrent: () => true, write, onAck: () => {}, timeout: 1000 })
     .then(() => { finished = true }, cause => { finished = true; error = cause })
   listener.receive(Uint8Array.of(10, 0, 0, 0))
