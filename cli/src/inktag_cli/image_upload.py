@@ -6,7 +6,6 @@ import struct
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
-from typing import TYPE_CHECKING
 
 from .generated_commands_v2 import (
     CapabilityV2,
@@ -32,10 +31,7 @@ from .packbits import (
 )
 from .protocol import encode_image_name, encode_screen_config
 from .lzo1x import build_lzo1x_blocks
-from .transport import InkTagError
-
-if TYPE_CHECKING:
-    from .transport import InkTagClient
+from .transport import InkTagClient, InkTagError
 
 
 ProgressCallback = Callable[[str, int, int, str], None]
@@ -197,6 +193,7 @@ async def _upload_encoded_image_v2(
     transaction = client._next_v2_transaction()
     transfer_active = False
     completion = None
+    window_size = 1
     completed_chunks = 0
     connection_preference = None
     try:
@@ -249,7 +246,29 @@ async def _upload_encoded_image_v2(
         global_offset = 0
         transfer_started = time.perf_counter()
         _report(progress, "upload", 0, total_chunks, "Uploading image layers")
-        if use_packbits:
+        if isinstance(client, InkTagClient) and device_chunk == 237 and replace_slot is None:
+            window_size = client._image_data_window_size(chunk_size)
+        if window_size > 1:
+            for transfer in encoded.transfers:
+                end = global_offset + len(transfer.data)
+                if use_packbits:
+                    blocks = ((block.decoded_offset, block.encoded, block.decoded_length)
+                              for block, _ in compressed_blocks if global_offset <= block.decoded_offset < end)
+                else:
+                    blocks = ((global_offset + offset, transfer.data[offset:offset + chunk_size], None)
+                              for offset in range(0, len(transfer.data), chunk_size))
+
+                def acknowledged():
+                    nonlocal completed_chunks
+                    completed_chunks += 1
+                    _report(progress, "upload", completed_chunks, total_chunks, f"Uploading {transfer.step} layer")
+
+                await client._write_v2_image_window(
+                    transaction, window_size, blocks, acknowledged,
+                    first_timeout=90.0 if not save_to_slot and global_offset in segment_starts else 12.0,
+                )
+                global_offset = end
+        elif use_packbits:
             for block, step in compressed_blocks:
                 await client._write_v2_transfer_chunk(
                     transaction_id=transaction,
@@ -374,7 +393,8 @@ async def _upload_encoded_image_v2(
                     timeout=5.0,
                 )
             except BaseException:
-                pass
+                if window_size > 1:
+                    await client.disconnect()
         raise
     finally:
         if connection_preference is not None:

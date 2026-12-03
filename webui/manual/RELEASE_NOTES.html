@@ -7,7 +7,7 @@
 </ul>
 <h2 id="修复与改进">修复与改进</h2>
 <ul>
-<li>提升部分设备的蓝牙传图和图槽保存速度，WebUI 的传图进度显示也更流畅。兼容设备使用 0.2.2.3 固件时，WebUI 支持桌面和安卓 Chrome 多包传图，压缩图片也可加速。蓝牙和 NFC 的数据量统一以 KB 显示。设备连接后，WebUI 会等屏幕设置读完再开放传图。</li>
+<li>提升部分设备的蓝牙传图和图槽保存速度，WebUI 的传图进度显示也更流畅。兼容设备使用 0.2.2.3 固件时，桌面 WebUI 支持两包待确认的蓝牙传图，压缩图片也可加速。正式版的手机网页逐包发送。蓝牙和 NFC 的数据量统一以 KB 显示。设备连接后，WebUI 会等屏幕设置读完再开放传图。</li>
 <li>优化图库的保存、删除和清空操作，包括兼容设备通过 NFC 保存图片。低压保护继续生效。</li>
 <li>本地 WebUI 在系统支持时会显示蓝牙连接参数，方便排查连接问题。</li>
 <li>TLSR8359 可用更多空闲引脚配置屏幕和指示灯，WebUI 设置会显示引脚名称。修正 Nebular 420R 三色 SSD1683 屏在开机后等待首次刷新时的休眠流程。</li>
@@ -27,7 +27,7 @@
 </ul>
 <h3 id="fixes-and-improvements">Fixes and improvements</h3>
 <ul>
-<li>Speeds up Bluetooth image transfers and gallery saves on supported devices, with smoother progress in the WebUI. On compatible devices with firmware 0.2.2.3, WebUI supports multiple packets in flight in desktop and Android Chrome, including for compressed images. Bluetooth and NFC show the amount transferred in KB. After connecting, the WebUI waits for the screen settings before enabling image transfers.</li>
+<li>Speeds up Bluetooth image transfers and gallery saves on supported devices, with smoother progress in the WebUI. On compatible devices with firmware 0.2.2.3, the desktop WebUI keeps up to two Bluetooth packets in flight, including for compressed images. The stable mobile WebUI sends one packet at a time. Bluetooth and NFC show the amount transferred in KB. After connecting, the WebUI waits for the screen settings before enabling image transfers.</li>
 <li>Improves saving, deleting and clearing images in the device gallery, including saving over NFC on supported devices. Low-voltage protection remains active.</li>
 <li>The local WebUI shows Bluetooth connection details when the system provides them, making connection issues easier to troubleshoot.</li>
 <li>TLSR8359 supports more available pins for the display and status LED, and the WebUI shows pin names in settings. Fixes the startup sleep sequence before the first refresh on the Nebular 420R with a three-color SSD1683 screen.</li>

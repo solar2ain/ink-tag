@@ -6,21 +6,21 @@
   "components": {
     "webui": {
       "version": "0.2.2.3",
-      "buildId": "web-fa69ff6d893cf88ad112",
-      "buildNumber": 1,
+      "buildId": "web-6fc70b13b989d387ba39",
+      "buildNumber": 2,
       "artifacts": [
         {
           "type": "web",
           "name": "InkTag-WebUI-static-v0.2.2.3-20261201.1.zip",
-          "bytes": 17644056,
-          "sha256": "9f6cbcb6eca39f38bd965d03c54adb44c4c7419bdf89f666c2d26b74f8cd12da",
+          "bytes": 17644349,
+          "sha256": "dff48e788b79faa28c12ac2d9e14817816de7761b177027345458e3ddb2d9f1a",
           "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-WebUI-static-v0.2.2.3-20261201.1.zip"
         },
         {
           "type": "web-standalone",
           "name": "InkTag-WebUI-standalone-v0.2.2.3-20261201.1.zip",
-          "bytes": 17673803,
-          "sha256": "5232c27ad38752e09b36a8a4921da0b5ec7c70458661dead86d9858d34c54d98",
+          "bytes": 17674043,
+          "sha256": "0d1f40049f5945efa1df7a7b3fe9cee9ae98646ebf13855aaf725fc9529578c0",
           "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-WebUI-standalone-v0.2.2.3-20261201.1.zip"
         }
       ],
@@ -32,14 +32,14 @@
     },
     "cli": {
       "version": "0.2.2",
-      "buildId": "sha256:7e009ad30366018990e426b57c3e6d8e99d79e8f6f9a3c962fcbf49212157d14",
-      "buildNumber": 1,
+      "buildId": "sha256:790a30f60b95bdec16270b06b8a2980765fd6290ac297af9ac06fc8b1166102d",
+      "buildNumber": 2,
       "artifacts": [
         {
           "type": "cli",
           "name": "InkTag-cli-v0.2.2.3-20261201.1.zip",
-          "bytes": 18293335,
-          "sha256": "7e009ad30366018990e426b57c3e6d8e99d79e8f6f9a3c962fcbf49212157d14",
+          "bytes": 18294705,
+          "sha256": "790a30f60b95bdec16270b06b8a2980765fd6290ac297af9ac06fc8b1166102d",
           "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/InkTag-cli-v0.2.2.3-20261201.1.zip",
           "requiresPython": ">=3.11",
           "includesLocalServer": true
@@ -47,15 +47,15 @@
         {
           "type": "cli",
           "name": "inktag_cli-0.2.2-py3-none-any.whl",
-          "bytes": 468451,
-          "sha256": "75d6a69ee44182bea5139950b167bce05c293add505f1e50f7333b17025c143c",
+          "bytes": 469530,
+          "sha256": "0acbe82ac9aaed60446f92abca23512fb68e97c4d708b58fd61f137cd5a96dcc",
           "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/inktag_cli-0.2.2-py3-none-any.whl"
         },
         {
           "type": "cli",
           "name": "inktag_cli-0.2.2.tar.gz",
-          "bytes": 439237,
-          "sha256": "1c6f1a8a3150de6c0c43cc8dc3a39a62a49f16fde3e3f9312758029f39b53efe",
+          "bytes": 440250,
+          "sha256": "4b5d5a8d5c865e48c323bb651185c44aef39a656ecdb338ecde058ccf107fb13",
           "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.2.3-20261201.1/inktag_cli-0.2.2.tar.gz"
         }
       ],

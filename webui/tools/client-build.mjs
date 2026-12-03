@@ -23,5 +23,6 @@ export function clientBuildId(root) {
   }
   for (const directory of inputs.directories) tree(resolve(root, directory))
   for (const item of inputs.files) { hash.update(item.name); hash.update(inputBytes(resolve(root, item.path))) }
+  if (process.env.VITE_INKTAG_MOBILE_IMAGE_WINDOW === '1') hash.update('mobile-image-window-preview\0')
   return `web-${hash.digest('hex').slice(0, 20)}`
 }

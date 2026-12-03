@@ -359,7 +359,7 @@ function qualifyRawWindow(compressed = false) {
   return { frames, ack, start }
 }
 
-it.each([[false, 4], [true, 2]] as const)('uses the TLSR window on a different panel and waits for every ACK (stored=%s, window=%i)', async (stored, windowSize) => {
+it.each([[false, 2], [true, 2]] as const)('uses the TLSR window on a different panel and waits for every ACK (stored=%s, window=%i)', async (stored, windowSize) => {
   const { frames, ack, start } = qualifyRawWindow()
   useDeviceStore.setState({ boardId: 'tlsr8359_hanshow', firmwareBuildEdition: 'basic' })
   const task = start(stored)
@@ -377,14 +377,15 @@ it.each([[false, 4], [true, 2]] as const)('uses the TLSR window on a different p
 })
 
 it.each([
-  ['Android Chrome', 'om6626_zkc42b', false, 'lzo', 4],
+  ['Android Chrome', 'om6626_zkc42b', false, 'lzo', 2],
   ['Android Chrome', 'om6626_zkc42b', true, 'rle', 2],
   ['Windows Chrome', 'tlsr8359_hanshow', true, 'lzo', 2],
-  ['Macintosh Chrome', 'gr551x_zkel', false, 'rle', 4],
+  ['Macintosh Chrome', 'gr551x_zkel', false, 'rle', 2],
 ] as const)('validates compressed decoded offsets through %s on %s (stored=%s, codec=%s)', async (
   userAgent, boardId, stored, codec, windowSize,
 ) => {
   const { frames, ack, start } = qualifyRawWindow(true)
+  vi.stubEnv('VITE_INKTAG_MOBILE_IMAGE_WINDOW', '1')
   vi.stubGlobal('navigator', { userAgent })
   useDeviceStore.setState({ boardId })
   client.v2Capabilities = codec === 'rle' ? CapabilityV2.TRANSFER_PACKBITS_RLE : 0
@@ -424,7 +425,7 @@ it('drains the first plane and confirms the next plane’s first DATA before fil
   const [firstSecondPlane] = frames[6]
   expect(new DataView(firstSecondPlane.buffer).getUint32(3, true)).toBe(6 * 237)
   ack(6)
-  await vi.waitFor(() => expect(frames).toHaveLength(11))
+  await vi.waitFor(() => expect(frames).toHaveLength(9))
   for (let i = 7; i < 12; i += 1) {
     await vi.waitFor(() => expect(frames.length).toBeGreaterThan(i))
     ack(i)
@@ -446,6 +447,18 @@ it('aborts a negative DATA response and uses the serial path on a new attempt', 
   await start(true)
   expect(client.writeV2TransferChunk).toHaveBeenCalledTimes(6)
   expect(frames).toHaveLength(3)
+  await start(false)
+  expect(frames).toHaveLength(3)
+})
+
+it.each([false, true])('uses serial on Android in the release build (stored=%s)', async stored => {
+  const { frames, start } = qualifyRawWindow()
+  vi.stubEnv('VITE_INKTAG_MOBILE_IMAGE_WINDOW', '0')
+  vi.stubGlobal('navigator', { userAgent: 'Android Chrome' })
+  await start(stored)
+  expect(frames).toHaveLength(0)
+  expect(client.writeV2TransferChunk).toHaveBeenCalledTimes(6)
+  expect(useDeviceStore.getState().logs.some(log => log.message.includes('正式版手机逐包'))).toBe(true)
 })
 
 it('uses serial when the device negotiates a smaller DATA frame', async () => {

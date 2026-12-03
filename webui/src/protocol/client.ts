@@ -47,7 +47,7 @@ import { ImageTransferTiming, decodeTlsrNotifyCounters, imageDocumentVisibility,
 import { buildBluetoothRequestOptions, type BluetoothDiscoveryOptions } from './bluetoothDiscovery'
 import { parseRuntimeBuildInfo } from './runtimeBuild'
 import { sendImageWindow, type ImageDataListener } from './imageWindow'
-import { imageWindowSize } from './imageWindowPolicy'
+import { browserAllowsImageWindow, imageWindowSize } from './imageWindowPolicy'
 import { BluetoothConnectionTimeoutError, withConnectionTimeout } from './connectionTimeout'
 import { isBluetoothDeviceOutOfRange, waitForBluetoothRetry, waitForDeviceAdvertisement } from './bluetoothReconnect'
 import { encodeTimeSetTest, encodeTimeShiftTest, type TimeTestDisplayMode } from './timeTest'
@@ -3357,13 +3357,18 @@ export class InkTagClient {
         }
       }
       let offset = 0
-      const dataWindow = !this.imageWindowDisabled && replaceSlotId === undefined &&
-        globalThis.isSecureContext && currentApp() && beginReply.length >= 4 && deviceChunk === 237 &&
-        chunkSize === 237 && this.imageMtu === 244 &&
-        characteristic?.properties?.writeWithoutResponse === true &&
+      const canWriteWithoutResponse = characteristic?.properties?.writeWithoutResponse === true &&
         typeof characteristic.writeValueWithoutResponse === 'function'
-        ? imageWindowSize(store.boardId, store.firmwareVersion, saveToSlot)
-        : 1
+      const fallback = this.imageWindowDisabled ? '本次连接已回退'
+        : replaceSlotId !== undefined ? '指定图槽'
+        : !browserAllowsImageWindow() ? '正式版手机逐包'
+        : !globalThis.isSecureContext || !currentApp() ? '连接不支持多包'
+        : imageWindowSize(store.boardId, store.firmwareVersion) === 1 ? '主控或固件版本未开放多包'
+        : !canWriteWithoutResponse ? '蓝牙特征不支持无响应写入'
+        : beginReply.length < 4 || deviceChunk !== 237 || chunkSize !== 237 || this.imageMtu !== 244
+          ? `分包额度不匹配（帧 ${this.imageMtu}，设备块 ${deviceChunk}，实际块 ${chunkSize} B）`
+          : ''
+      const dataWindow = fallback ? 1 : 2
       const wireBytes = usePackBits
         ? compressedBlocks.reduce((size, { block }) => size + block.encoded.byteLength, 0)
         : totalSize
@@ -3404,6 +3409,7 @@ export class InkTagClient {
       }
       store.setAction('picture', 0, `正在通过蓝牙传输图片 · ${formatImageSize(wireBytes)}`)
       if (usePackBits) store.addLog(`图片数据适合无损压缩，已按设备能力启用 ${codec === 'lzo1x' ? 'LZO1X' : 'RLE'} 传输`)
+      if (fallback) store.addLog(`蓝牙传图 · ${saveToSlot ? '写图槽' : '直传'} · 逐包确认（${fallback}）`)
       if (dataWindow !== 1) {
         windowListener = { transactionId, sending: true, receive: () => undefined, cancel: () => undefined }
         this.windowImageData = windowListener

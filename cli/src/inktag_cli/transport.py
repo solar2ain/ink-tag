@@ -662,6 +662,8 @@ class InkTagClient(DevicePasswordSession):
         self._v2_mode_mask = 0
         self._v2_week_start = 1
         self._v2_tests: frozenset[int] | None = None
+        self._image_window: tuple[int, asyncio.Queue[bytes | InkTagError]] | None = None
+        self._image_window_disabled = False
         self._v2_pending: dict[int, tuple[int, asyncio.Future[bytes]]] = {}
         self._v2_completions: dict[int, tuple[int, asyncio.Future[bytes]]] = {}
 
@@ -1076,6 +1078,11 @@ class InkTagClient(DevicePasswordSession):
             self._record_v2_notification(data, text)
             return
 
+        image_window = self._image_window
+        if image_window and transaction_id == image_window[0] and opcode == int(CommandV2.TRANSFER_WRITE):
+            image_window[1].put_nowait(data[3:] if status == int(StatusV2.OK) else self._v2_error(status, opcode))
+            return
+
         pending = self._v2_pending.pop(transaction_id, None)
         if pending is None:
             self._record_v2_notification(data, f"v2:unmatched command=0x{opcode:02x}")
@@ -1110,7 +1117,8 @@ class InkTagClient(DevicePasswordSession):
     def _next_v2_transaction(self) -> int:
         for _ in range(255):
             self._v2_transaction = 1 if self._v2_transaction >= 255 else self._v2_transaction + 1
-            if self._v2_transaction not in self._v2_pending and self._v2_transaction not in self._v2_completions:
+            if (self._v2_transaction not in self._v2_pending and self._v2_transaction not in self._v2_completions
+                    and (self._image_window is None or self._image_window[0] != self._v2_transaction)):
                 return self._v2_transaction
         raise InkTagError("No V2 transaction IDs are available")
 
@@ -1179,6 +1187,74 @@ class InkTagClient(DevicePasswordSession):
         future: asyncio.Future[bytes] = asyncio.get_running_loop().create_future()
         self._v2_completions[transaction_id] = (int(opcode), future)
         return future
+
+    def _image_data_window_size(self, chunk_size: int) -> int:
+        board = canonical_board_id(self.snapshot.board_id)
+        family = board.split("_", 1)[0]
+        if (self._image_window_disabled or self._client is None or self.snapshot.firmware_version != "0.2.2.3"
+                or chunk_size != 237 or (family not in {"gr5331", "gr551x", "gr5513", "gr5515", "om6626", "tlsr8359"}
+                                        and not board.startswith(("hs_nebular", "hs_nowa")))):
+            return 1
+        try:
+            characteristic = self._client.services.get_characteristic(COMMAND_UUID)
+            mtu = self._client.mtu_size
+        except (AttributeError, NotImplementedError, OSError):
+            return 1
+        limit = getattr(characteristic, "max_write_without_response_size", 0)
+        if ("write-without-response" not in (getattr(characteristic, "properties", None) or ())
+                or type(limit) is not int or type(mtu) is not int
+                or min(limit, mtu - 3, self._v2_frame_size) < 244):
+            return 1
+        return 2
+
+    async def _write_v2_image_window(self, transaction_id, size, blocks, on_ack, first_timeout=12.0):
+        """Write one image plane, checking the decoded offset in every product ACK."""
+        client = self._client
+        if client is None or self._image_window is not None:
+            raise InkTagError("Image window is unavailable")
+        replies: asyncio.Queue[bytes | InkTagError] = asyncio.Queue()
+        active = (transaction_id, replies)
+        self._image_window = active
+        pending = []
+        loop = asyncio.get_running_loop()
+
+        async def confirm():
+            expected, deadline = pending[0]
+            value = await asyncio.wait_for(replies.get(), max(0, deadline - loop.time()))
+            if isinstance(value, InkTagError):
+                raise value
+            if len(value) != 4 or int.from_bytes(value, "little") != expected:
+                raise InkTagError("Device acknowledged an unexpected decoded image offset")
+            pending.pop(0)
+            on_ack()
+
+        try:
+            for i, (offset, chunk, decoded_length) in enumerate(blocks):
+                while pending and (len(pending) == size or not replies.empty()):
+                    await confirm()
+                if client is not self._client:
+                    raise InkTagError("Connection changed during image transfer")
+                body = struct.pack("<I", offset)
+                if decoded_length is not None:
+                    body += struct.pack("<H", decoded_length)
+                deadline = loop.time() + (first_timeout if i == 0 else 12.0)
+                pending.append((offset + (len(chunk) if decoded_length is None else decoded_length), deadline))
+                packet = bytes((int(CommandV2.TRANSFER_WRITE), transaction_id, encode_request_flags(0))) + body + chunk
+                await asyncio.wait_for(
+                    client.write_gatt_char(COMMAND_UUID, packet, response=False),
+                    max(0, pending[0][1] - loop.time()),
+                )
+                if i == 0:
+                    await confirm()
+            while pending:
+                await confirm()
+        except BaseException:
+            if client is self._client:
+                self._image_window_disabled = True
+            raise
+        finally:
+            if self._image_window is active:
+                self._image_window = None
 
     async def _write_v2_transfer_chunk(
         self,
@@ -1307,6 +1383,10 @@ class InkTagClient(DevicePasswordSession):
 
     def _reject_v2_transactions(self, reason: str) -> None:
         self._v2_capability_extensions = 0
+        if self._image_window is not None:
+            self._image_window[1].put_nowait(InkTagError(reason))
+            self._image_window = None
+        self._image_window_disabled = False
         for _opcode, future in self._v2_pending.values():
             if not future.done():
                 future.set_exception(InkTagError(reason))
