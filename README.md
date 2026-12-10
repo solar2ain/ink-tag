@@ -6,7 +6,9 @@ InkTag 是一个跨平台的墨水屏价签蓝牙项目，可以让闲置的电�
 
 电子纸通过反射环境光显示，观感接近纸张。刷新完成后，[屏幕保持静态画面无需持续供电](https://www.eink.com/tech/detail/Benefits)，适合长期展示日历、照片和提示信息。刷新较少、设备大部分时间待机时，使用纽扣电池也能获得较长续航；实际续航取决于电池容量、刷新频率、蓝牙使用和具体硬件。
 
-[图文使用手册](https://solar2ain.github.io/ink-tag-manual/) · [玩法合集](docs/zh-CN/projects.md) · [打开 WebUI](https://solar2ain.github.io/ink-tag/) · [使用本地客户端](docs/zh-CN/webui.md#安装与访问) · [更新记录](CHANGELOG.md)
+[图文使用手册](https://solar2ain.github.io/ink-tag-manual/) · [打开 WebUI](https://solar2ain.github.io/ink-tag/) · [使用本地客户端](docs/zh-CN/webui.md#安装与访问) · [更新记录](CHANGELOG.md)
+
+[玩法合集](docs/zh-CN/projects.md) · 收录桌面日历、磁吸小钟、随身防丢标签和四色电子相片，附实物照片、材料与装配说明。
 
 ![部分运行 InkTag 的价签设备，包含不同主控、尺寸和屏幕颜色](docs/assets/devices/supported-devices.webp)
 

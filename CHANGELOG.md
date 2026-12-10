@@ -1,23 +1,5 @@
 # 更新说明 / Changelog
 
-## 0.2.3.4（待发布 / Upcoming）
-
-### 中文
-
-- 屏幕设置可分别调整控制器原始分辨率、可视区域及 X/Y 偏移，方便适配不同屏幕和换屏后的显示边缘。
-- 创作模板预览加载更快。手机编辑区更宽敞，支持在画板内编辑多行文字、调整行距和批量选择控件。
-- WebUI 可分别设置蓝牙直传与写图槽的确认间隔，图片页和创作页共用偏好；传输重试成功后清除上一次错误。
-- 调整 WebUI 的低电量提示颜色。修复 OM6626 基础版待机电流偏高的问题，并同步有线烧录工具的屏参校验。
-
-### English
-
-- Set the controller resolution, visible area and X/Y offsets separately to fit more panels and align the edges after a panel swap.
-- Creation template previews load faster. The mobile editor makes more room for the canvas and supports inline multiline text, adjustable line spacing and multi-select.
-- Set separate confirmation preferences for direct Bluetooth transfers and gallery writes in both the Image and Creation pages. A successful retry clears the previous transfer error.
-- Updates the WebUI low-battery indicator, fixes high standby current on OM6626 BASIC, and aligns wired flashing tools with the new screen settings.
-
-[待发布说明 / Upcoming release notes](RELEASE_NOTES.md)
-
 ## 0.2.2.3
 
 ### 中文
@@ -38,7 +20,7 @@
 - Fixes a DA14585 issue that could cause wireless firmware updates to fail at the final step.
 - **Improves Windows flashing tools.** Adds numbered serial port and J-Link probe selection, improves write and verification progress and logs, fixes scripts that could fail to find firmware or start flashing, and standardizes board instructions.
 
-[0.2.2.3 发布说明 / Release notes](https://github.com/solar2ain/ink-tag/releases/tag/v0.2.2.3-20261201.1)
+[本期发布说明 / Release notes](RELEASE_NOTES.md)
 
 ## 0.2.2.1
 

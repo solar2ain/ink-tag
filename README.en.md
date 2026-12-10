@@ -6,7 +6,9 @@ InkTag is a cross-platform Bluetooth project for e-paper shelf labels, turning u
 
 Electronic paper reflects ambient light for a paper-like appearance. After an update, [the display needs no power to retain a static image](https://www.eink.com/tech/detail/Benefits), making it suitable for calendars, photos and reminders. With infrequent refreshes and long standby periods, even a coin-cell-powered tag can offer long battery life. Actual runtime depends on battery capacity, refresh frequency, Bluetooth use and the hardware.
 
-[Illustrated manual](https://solar2ain.github.io/ink-tag-manual/) · [Project ideas](docs/en/projects.md) · [Open WebUI](https://solar2ain.github.io/ink-tag/) · [Use the local client](docs/en/webui.md#install-and-open) · [Changelog](CHANGELOG.md)
+[Illustrated manual](https://solar2ain.github.io/ink-tag-manual/) · [Open WebUI](https://solar2ain.github.io/ink-tag/) · [Use the local client](docs/en/webui.md#install-and-open) · [Changelog](CHANGELOG.md)
+
+[Project ideas](docs/en/projects.md) · Build photos, parts and assembly tips for a desktop calendar, magnetic mini clock, personal finder tag and four-colour electronic photo frame.
 
 ![A selection of InkTag devices with different controllers, sizes and screen palettes](docs/assets/devices/supported-devices.webp)
 

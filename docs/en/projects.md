@@ -7,7 +7,7 @@ Turn a shelf label into a calendar, small clock, personal anti-loss tag or reusa
 | 4.2-inch calendar or photo album | 4.2-inch label, printed enclosure | BASIC: built-in calendar, photos and stored-image slideshow |
 | Magnetic mini clock | ZKC21V with a supported panel | BASIC for an ordinary clock; PRO and a compatible panel for partial refresh |
 | PhotoTag-style tag | Nebular/Stellar 154Q, or an early replaceable-panel Stellar 154R + E6 | PRO for Find and E6 control; experimental |
-| Instant-photo-style frame | Huawei 3.98-inch four-colour panel + ZKC21V/ZKC21B | BASIC can send static photos |
+| Instant-photo-style frame | Huawei 3.98-inch four-colour panel, Bluetooth shelf-label board and printed enclosure | BASIC can change photos over Bluetooth |
 
 ## Project 1: a 4.2-inch calendar or photo album
 
@@ -69,15 +69,22 @@ Nearby participating Apple Find My devices relay reports. **This is not real-tim
 
 ## Project 4: an instant-photo-style electronic frame
 
-Use a **Huawei 3.98-inch 768×552 four-colour panel + ZKC21V or ZKC21B board**. Remove the original display and solder/adapt the connections to make a reusable electronic photo.
+Pair a **Huawei 3.98-inch 768×552 black, white, red and yellow e-paper panel** salvaged from a phone case with a Bluetooth shelf-label board and a printed enclosure. Use it as an electronic instant photo, a badge or a magnetic photo frame. The finished enclosure is about **103 × 70 mm**. The model author estimates **CNY 29–32** for the parts.
 
 ![Huawei 3.98-inch panel and two ZKC boards showing cable adaptation, soldering and board trimming](../assets/projects/instant-photo-build.webp)
 
+### Choose an enclosure
+
+- The **5.6 mm front-cover version** is easier to assemble and can take an acrylic front cover.
+- The **5.2 mm rear-cover version** is thinner and has a removable back for access to the board.
+
+The model author recommends PETG. See the two print profiles, build photos and front-cover assembly steps on [MakerWorld](https://makerworld.com.cn/zh/models/3401537-inktag-3-98cun-hua-wei-mo-shui-ping-pai-li-de-wai#profileId-4031761).
+
 ### Parts and assembly
 
-- The black/white/red/yellow panel, matching cable/adapter, suitable power and a frame.
-- A ZKC21V or ZKC21B board. ZKC21V has different MCU variants: identify the actual controller and marking.
-- The pictured ZKC21V was trimmed to fit. Disconnect power, identify the antenna/traces/pads and remove cutting debris. Different revisions cannot be cut to dimensions inferred from this photo.
+- The model recommends a **ZKC21V or ZKC21B board**. Check the controller, board markings and ribbon cable. The small Hema nRF52811 board and some early Hanshow Stellar boards with display connectors need a 0.8 mm to 0.5 mm ribbon adapter and a clearance check. See [tested panels](tested-screens.md#huawei-398-inch-four-colour-screens) for screen support.
+- The build uses a **compact TP4056 board around 14 × 18 mm** and suggests a 303040 (500 mAh) or 302045 (300 mAh) battery, depending on the space left by the board. Check polarity and the board's permitted supply voltage before wiring. Magnets are optional.
+- **Flash the matching firmware and test the screen first.** Fit the charger and battery, route the wires, then seat the panel and close the case. The pictured ZKC21V board was trimmed for ribbon clearance. Disconnect power and check traces before trimming. If the panel will not sit flat, check the wire routing before pressing it into place.
 
 ### Set it up
 
@@ -85,7 +92,7 @@ Use a **Huawei 3.98-inch 768×552 four-colour panel + ZKC21V or ZKC21B board**. 
 2. Import and crop a photo, or use a static canvas with a white border, date and caption.
 3. Preview using the four-colour device palette. Other colours and gradients are represented by dithering.
 4. Send once to check orientation, edges and the complete picture, then save it into a slot or configure a slideshow.
-5. Wait for refresh, disconnect and fit the frame. The panel has no backlight and needs ambient light.
+5. Disconnect once the refresh has finished. The picture is visible in ambient light. Reconnect when you want to change it.
 
 Build photos were supplied by the project author. Model reference photos are from the original model page by [didi (@solar2ain)](https://makerworld.com.cn/zh/@solar2ain). Example content shown on the screens retains its authors' rights.
 

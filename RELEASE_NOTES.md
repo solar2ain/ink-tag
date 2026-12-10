@@ -1,41 +1,41 @@
-# InkTag 0.2.3.4（待发布 / Upcoming）
+# InkTag 0.2.2.3
 
-当前正式版仍是 0.2.2.3。0.2.3.4 的最终附件和实机验证仍在核对。[0.2.2.3 正式发布](https://github.com/solar2ain/ink-tag/releases/tag/v0.2.2.3-20261201.1)
+## 新增功能
 
-## 屏幕设置
+- WebUI 的图片页支持直接粘贴剪贴板图片。蓝牙和 NFC 传图均显示实际发送的数据量和速度。
+- 优化手机图片页的排版和预览。调整图片、抖动和颜色时更容易看到效果，暖色模式对三色、四色屏分别处理。
 
-- 可以分别设置屏幕控制器的原始分辨率、可视区域、X/Y 偏移和方向。换屏时先选实际控制器、颜色和驱动方案，再按实屏调整显示范围。
-- 可视区偏移适合移动画面、避开遮挡或对齐边缘。改变原始分辨率会改变控制器的写入范围，个别屏幕还会切换刷新流程。优先从原厂参数开始，用清屏或一张带边框的图片确认显示完整。
+## 修复与改进
 
-## WebUI
+- 提升部分设备的蓝牙传图和图槽保存速度，WebUI 的传图进度显示也更流畅。兼容设备使用 0.2.2.3 固件时，桌面 WebUI 支持两包待确认的蓝牙传图，压缩图片也可加速。正式版的手机网页逐包发送。蓝牙和 NFC 的数据量统一以 KB 显示。设备连接后，WebUI 会等屏幕设置读完再开放传图。
+- 优化图库的保存、删除和清空操作，包括兼容设备通过 NFC 保存图片。低压保护继续生效。
+- 本地 WebUI 在系统支持时会显示蓝牙连接参数，方便排查连接问题。
+- TLSR8359 可用更多空闲引脚配置屏幕和指示灯，WebUI 设置会显示引脚名称。修正 Nebular 420R 三色 SSD1683 屏在开机后等待首次刷新时的休眠流程。
+- 修复 DA14585 无线固件更新可能在最后一步失败的问题。
 
-- 加快创作模板预览和进入编辑页的速度。手机上给画板留出更多空间，常用控件更容易点到。
-- 支持在画板内编辑带横线的多行文字并调整行距。统一文字和表格的选中、编辑行为，支持多选和尺寸调整。
-- 图片页和创作页共用蓝牙传图偏好。可分别设定直传与写图槽的确认间隔，设备或链路不支持多包时会回退到逐包确认。改进进度显示，重试成功后清除上一轮的错误提示。
-- 调整低电量提示颜色，方便识别电量偏低的设备。
+## Windows 烧录工具
 
-## 固件与烧录
-
-- 修复 OM6626 基础版待机电流偏高的问题。
-- 同步 nRF52832、nRF52811 和 DA14585 有线烧录工具对屏幕参数的离线校验。首次安装仍需按板型选用相应的 Full 包和配置。
+- 改进 `flash.bat` 向导，可按编号选择串口或 J-Link 探针。烧录和回读进度更清楚，失败时可查看日志。
+- 对于提供 BIN 或 HEX 的板型，可直接选取固件文件，生成时也可使用默认保存位置和文件名。
+- 修复部分脚本找不到固件、找不到厂商工具或无法启动的问题。OM6626 所需的 J-Link 设备文件随包提供。各板型的烧录说明集中在对应固件目录的 README。
 
 ## English
 
-Version 0.2.2.3 remains the current stable release. Final 0.2.3.4 downloads and hardware results are still being checked. [Stable 0.2.2.3](https://github.com/solar2ain/ink-tag/releases/tag/v0.2.2.3-20261201.1)
+### Features
 
-### Screen settings
+- Paste clipboard images directly into the WebUI Image page. Bluetooth and NFC transfers show the actual amount of data sent and the transfer rate.
+- The mobile Image page keeps the preview easier to see while adjusting the image, dithering and colors. Warm color processing adapts to three- and four-color displays.
 
-- Set the controller resolution, visible area, X/Y offsets and orientation separately. When replacing a panel, match its controller, colours and driver profile before adjusting the visible area.
-- Use visible-area offsets to move the image away from a bezel or align its edges. Changing the controller resolution alters the write window and can change the refresh sequence on some panels. Start with the factory settings and check the edges with a clear screen or a bordered image.
+### Fixes and improvements
 
-### WebUI
+- Speeds up Bluetooth image transfers and gallery saves on supported devices, with smoother progress in the WebUI. On compatible devices with firmware 0.2.2.3, the desktop WebUI keeps up to two Bluetooth packets in flight, including for compressed images. The stable mobile WebUI sends one packet at a time. Bluetooth and NFC show the amount transferred in KB. After connecting, the WebUI waits for the screen settings before enabling image transfers.
+- Improves saving, deleting and clearing images in the device gallery, including saving over NFC on supported devices. Low-voltage protection remains active.
+- The local WebUI shows Bluetooth connection details when the system provides them, making connection issues easier to troubleshoot.
+- TLSR8359 supports more available pins for the display and status LED, and the WebUI shows pin names in settings. Fixes the startup sleep sequence before the first refresh on the Nebular 420R with a three-color SSD1683 screen.
+- Fixes a DA14585 issue that could cause wireless firmware updates to fail at the final step.
 
-- Creation templates preview and open faster. The mobile editor gives the canvas more space and makes common controls easier to reach.
-- Edit ruled multiline text directly on the canvas and adjust line spacing. Text and table editing follow the same selection behaviour, with multi-select and resizing.
-- The Image and Creation pages share separate Bluetooth confirmation preferences for direct transfers and gallery writes. Transfers fall back to one packet at a time when needed. Progress updates are smoother, and a successful retry clears the previous error.
-- Updates the low-battery indicator so low-voltage devices are easier to spot.
+### Windows flashing tools
 
-### Firmware and flashing
-
-- Fixes high standby current on OM6626 BASIC.
-- Aligns offline screen checks in the nRF52832, nRF52811 and DA14585 wired flashing tools with the new settings. For first installation, use the Full package and configuration for your board.
+- The updated `flash.bat` wizard lets you select a serial port or J-Link probe by number. Writing and verification progress are easier to follow, and a log is available if flashing fails.
+- On boards with BIN or HEX support, choose a firmware file directly or generate one using the default output path and name.
+- Fixes scripts that could fail to find firmware, locate vendor tools or start flashing. The OM6626 package includes the J-Link device files it needs. Flashing instructions are in the README for each board's firmware.
