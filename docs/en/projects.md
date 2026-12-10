@@ -82,6 +82,8 @@ The model author recommends PETG. See the two print profiles, build photos and f
 
 ### Parts and assembly
 
+![Parts for the new instant-photo frame: translucent magnetic enclosure, Huawei 3.98-inch e-paper panel, shelf-label board, TP4056 charger and lithium battery](../assets/projects/instant-photo-parts.webp)
+
 - The model recommends a **ZKC21V or ZKC21B board**. Check the controller, board markings and ribbon cable. The small Hema nRF52811 board and some early Hanshow Stellar boards with display connectors need a 0.8 mm to 0.5 mm ribbon adapter and a clearance check. See [tested panels](tested-screens.md#huawei-398-inch-four-colour-screens) for screen support.
 - The build uses a **compact TP4056 board around 14 × 18 mm** and suggests a 303040 (500 mAh) or 302045 (300 mAh) battery, depending on the space left by the board. Check polarity and the board's permitted supply voltage before wiring. Magnets are optional.
 - **Flash the matching firmware and test the screen first.** Fit the charger and battery, route the wires, then seat the panel and close the case. The ZKC21V board in the model's assembly instructions was trimmed for ribbon clearance. Disconnect power and check traces before trimming. If the panel will not sit flat, check the wire routing before pressing it into place.
