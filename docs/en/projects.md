@@ -71,7 +71,7 @@ Nearby participating Apple Find My devices relay reports. **This is not real-tim
 
 Pair a **Huawei 3.98-inch 768×552 black, white, red and yellow e-paper panel** salvaged from a phone case with a Bluetooth shelf-label board and a printed enclosure. Use it as an electronic instant photo, a badge or a magnetic photo frame. The finished enclosure is about **103 × 70 mm**. The model author estimates **CNY 29–32** for the parts.
 
-![Huawei 3.98-inch panel and two ZKC boards showing cable adaptation, soldering and board trimming](../assets/projects/instant-photo-build.webp)
+![The Huawei 3.98-inch e-paper photo frame in the new translucent enclosure, showing a sunset](../assets/projects/instant-photo-build.webp)
 
 ### Choose an enclosure
 
@@ -84,7 +84,7 @@ The model author recommends PETG. See the two print profiles, build photos and f
 
 - The model recommends a **ZKC21V or ZKC21B board**. Check the controller, board markings and ribbon cable. The small Hema nRF52811 board and some early Hanshow Stellar boards with display connectors need a 0.8 mm to 0.5 mm ribbon adapter and a clearance check. See [tested panels](tested-screens.md#huawei-398-inch-four-colour-screens) for screen support.
 - The build uses a **compact TP4056 board around 14 × 18 mm** and suggests a 303040 (500 mAh) or 302045 (300 mAh) battery, depending on the space left by the board. Check polarity and the board's permitted supply voltage before wiring. Magnets are optional.
-- **Flash the matching firmware and test the screen first.** Fit the charger and battery, route the wires, then seat the panel and close the case. The pictured ZKC21V board was trimmed for ribbon clearance. Disconnect power and check traces before trimming. If the panel will not sit flat, check the wire routing before pressing it into place.
+- **Flash the matching firmware and test the screen first.** Fit the charger and battery, route the wires, then seat the panel and close the case. The ZKC21V board in the model's assembly instructions was trimmed for ribbon clearance. Disconnect power and check traces before trimming. If the panel will not sit flat, check the wire routing before pressing it into place.
 
 ### Set it up
 
