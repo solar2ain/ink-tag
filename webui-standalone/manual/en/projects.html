@@ -27,8 +27,8 @@
 </tr>
 <tr>
 <td>Instant-photo-style frame</td>
-<td>Huawei 3.98-inch four-colour panel + ZKC21V/ZKC21B</td>
-<td>BASIC can send static photos</td>
+<td>Huawei 3.98-inch four-colour panel, Bluetooth shelf-label board and printed enclosure</td>
+<td>BASIC can change photos over Bluetooth</td>
 </tr>
 </tbody>
 </table></div>
@@ -75,13 +75,20 @@
 </ol>
 <p>Nearby participating Apple Find My devices relay reports. <strong>This is not real-time GPS and updates are not guaranteed.</strong> It is experimental, not Apple certification or full PhotoTag compatibility, and is intended to help find personal belongings.</p>
 <h2 id="project-4-an-instant-photo-style-electronic-frame">Project 4: an instant-photo-style electronic frame</h2>
-<p>Use a <strong>Huawei 3.98-inch 768×552 four-colour panel + ZKC21V or ZKC21B board</strong>. Remove the original display and solder/adapt the connections to make a reusable electronic photo.</p>
-<p><img alt="Huawei 3.98-inch panel and two ZKC boards showing cable adaptation, soldering and board trimming" src="../assets/projects/instant-photo-build.webp" /></p>
-<h3 id="parts-and-assembly">Parts and assembly</h3>
+<p>Pair a <strong>Huawei 3.98-inch 768×552 black, white, red and yellow e-paper panel</strong> salvaged from a phone case with a Bluetooth shelf-label board and a printed enclosure. Use it as an electronic instant photo, a badge or a magnetic photo frame. The finished enclosure is about <strong>103 × 70 mm</strong>. The model author estimates <strong>CNY 29–32</strong> for the parts.</p>
+<p><img alt="The Huawei 3.98-inch e-paper photo frame in the new translucent enclosure, showing a sunset" src="../assets/projects/instant-photo-build.webp" /></p>
+<h3 id="choose-an-enclosure">Choose an enclosure</h3>
 <ul>
-<li>The black/white/red/yellow panel, matching cable/adapter, suitable power and a frame.</li>
-<li>A ZKC21V or ZKC21B board. ZKC21V has different MCU variants: identify the actual controller and marking.</li>
-<li>The pictured ZKC21V was trimmed to fit. Disconnect power, identify the antenna/traces/pads and remove cutting debris. Different revisions cannot be cut to dimensions inferred from this photo.</li>
+<li>The <strong>5.6 mm front-cover version</strong> is easier to assemble and can take an acrylic front cover.</li>
+<li>The <strong>5.2 mm rear-cover version</strong> is thinner and has a removable back for access to the board.</li>
+</ul>
+<p>The model author recommends PETG. See the two print profiles, build photos and front-cover assembly steps on <a target="_blank" rel="noopener noreferrer" href="https://makerworld.com.cn/zh/models/3401537-inktag-3-98cun-hua-wei-mo-shui-ping-pai-li-de-wai#profileId-4031761">MakerWorld</a>.</p>
+<h3 id="parts-and-assembly">Parts and assembly</h3>
+<p><img alt="Parts for the new instant-photo frame: translucent magnetic enclosure, Huawei 3.98-inch e-paper panel, shelf-label board, TP4056 charger and lithium battery" src="../assets/projects/instant-photo-parts.webp" /></p>
+<ul>
+<li>The model recommends a <strong>ZKC21V or ZKC21B board</strong>. Check the controller, board markings and ribbon cable. The small Hema nRF52811 board and some early Hanshow Stellar boards with display connectors need a 0.8 mm to 0.5 mm ribbon adapter and a clearance check. See <a target="_blank" rel="noopener noreferrer" href="tested-screens.html#huawei-398-inch-four-colour-screens">tested panels</a> for screen support.</li>
+<li>The build uses a <strong>compact TP4056 board around 14 × 18 mm</strong> and suggests a 303040 (500 mAh) or 302045 (300 mAh) battery, depending on the space left by the board. Check polarity and the board's permitted supply voltage before wiring. Magnets are optional.</li>
+<li><strong>Flash the matching firmware and test the screen first.</strong> Fit the charger and battery, route the wires, then seat the panel and close the case. The ZKC21V board in the model's assembly instructions was trimmed for ribbon clearance. Disconnect power and check traces before trimming. If the panel will not sit flat, check the wire routing before pressing it into place.</li>
 </ul>
 <h3 id="set-it-up_2">Set it up</h3>
 <ol>
@@ -89,7 +96,7 @@
 <li>Import and crop a photo, or use a static canvas with a white border, date and caption.</li>
 <li>Preview using the four-colour device palette. Other colours and gradients are represented by dithering.</li>
 <li>Send once to check orientation, edges and the complete picture, then save it into a slot or configure a slideshow.</li>
-<li>Wait for refresh, disconnect and fit the frame. The panel has no backlight and needs ambient light.</li>
+<li>Disconnect once the refresh has finished. The picture is visible in ambient light. Reconnect when you want to change it.</li>
 </ol>
 <p>Build photos were supplied by the project author. Model reference photos are from the original model page by <a target="_blank" rel="noopener noreferrer" href="https://makerworld.com.cn/zh/@solar2ain">didi (@solar2ain)</a>. Example content shown on the screens retains its authors' rights.</p>
 <hr />

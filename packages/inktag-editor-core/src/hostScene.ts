@@ -1,3 +1,5 @@
+import { stickerTiles } from './stickers'
+import { decorationRuns, textDecorationFrame } from './shape'
 import { drawPlan, kindOf, parseDocument, strokePixelRuns, type Document } from './index'
 import { validateWeather, weatherPrimitives, validWeatherSource, type WeatherData } from './weather'
 import { layoutRichText, type TextMetrics } from './richText'
@@ -23,7 +25,9 @@ export function scenePlan(json: string, weather: unknown) {
   const doc = parseHostScene(json), data = validateWeather(weather), cells = drawPlan(doc)
   return { width: doc.width, height: doc.height, color: doc.colorMode ?? 2, demo: data.demo,
     widgets: doc.widgets.map(w => ({ ...w, kind: kindOf(w),
-      primitives: w.hostWeather ? weatherPrimitives(w, data as WeatherData) : undefined,
+      primitives: w.hostWeather ? weatherPrimitives(w, data as WeatherData) : w.stickerId ? stickerTiles(w.stickerId,w.width,w.height,doc.colorMode) : undefined,
+      decorationRuns: w.decoration ? decorationRuns(w.decoration,w.width,w.height) : undefined,
+      textDecorationFrame: w.decoration ? textDecorationFrame(w.decoration,w.width,w.height) : undefined,
       cells: cells.filter(c => c.widgetId === w.id), runs: w.stroke ? strokePixelRuns(w) : undefined })) }
 }
 /** The host supplies font metrics; baseline/gap/alignment are the editor's layout. */

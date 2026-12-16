@@ -20,8 +20,16 @@ for (const name of ['LICENSING.txt', 'THIRD_PARTY_NOTICES.txt']) {
 }
 
 const staticHtml = readFileSync(resolve(staticBuild, 'index.html'), 'utf8')
+const assetNames = readdirSync(resolve(staticBuild, 'assets'))
+const preload = staticHtml.match(/<meta name="inktag-creation-preload" content="([^"]+)"/)?.[1].split(' ') ?? []
+if (new Set(preload).size !== preload.length ||
+    !['LeaferEditorPage', 'pixelBody', 'pixelFusion'].every(name => preload.some(file => file.startsWith(`assets/${name}-`) && file.endsWith('.js'))) ||
+    preload.some(file => !/^assets\/[\w-]+\.(js|css)$/.test(file) || !assetNames.includes(file.slice(7)))) {
+  throw new Error('Invalid creation preload files in the static WebUI')
+}
 function pairing(html, bodies) {
   const meta = Object.fromEntries([...html.matchAll(/<meta name="(inktag-[\w-]+)" content="([^"]*)"/g)].map(m => [m[1], m[2]]))
+  delete meta['inktag-creation-preload']
   const expected = clientBuildId(resolve(import.meta.dirname, '..'))
   if (meta['inktag-client-build'] !== expected || meta['inktag-protocol-version'] !== '16' ||
       !bodies.some(body => body.includes(expected)) ||
@@ -38,7 +46,6 @@ if (!externalModule.test(staticHtml) || !externalStylesheet.test(staticHtml)) {
   throw new Error('WebUI static build must reference external relative module and stylesheet assets')
 }
 
-const assetNames = readdirSync(resolve(staticBuild, 'assets'))
 if (!assetNames.some((name) => name.endsWith('.js')) || !assetNames.some((name) => name.endsWith('.css'))) {
   throw new Error('WebUI static build is missing JavaScript or CSS assets')
 }
@@ -50,6 +57,7 @@ if (!standaloneEntries.some(e => e.name === 'InkTag-WebUI.html' && e.isFile()) |
 }
 
 const standaloneHtml = readFileSync(resolve(standalone, 'InkTag-WebUI.html'), 'utf8')
+if (standaloneHtml.includes('<meta name="inktag-creation-preload"')) throw new Error('Offline WebUI must not preload network assets')
 if (pairing(standaloneHtml, [standaloneHtml]) !== staticPair) throw new Error('WebUI variants do not match')
 verifyHtml(standaloneHtml, true)
 const syntaxDirectory = mkdtempSync(resolve(tmpdir(), 'inktag-standalone-syntax-'))
@@ -84,6 +92,6 @@ const declaredFontFiles = ['wenquanyi-bitmap-song-source.tar.gz', 'creation-font
 const standaloneAssets = readdirSync(resolve(standalone, 'assets'))
 for (const file of declaredFontFiles) if (!standaloneAssets.includes(file)) throw new Error(`Missing creation font source or notice: ${file}`)
 for (const file of standaloneAssets) {
-  if (!declaredFontFiles.includes(file) && !/^optional-(calligraphy|colorPhoto|pixelCompact|pixelMini|pixelSong)-[a-f0-9]{16}\.js$/.test(file)) throw new Error(`Unexpected standalone resource: ${file}`)
+  if (!declaredFontFiles.includes(file) && !/^optional-(kuaile|xiaowei|longcang|zhimang|calligraphy|colorPhoto|pixelCompact|pixelMini|pixelSong)-[a-f0-9]{16}\.js$/.test(file)) throw new Error(`Unexpected standalone resource: ${file}`)
   if (!readFileSync(resolve(standalone, 'assets', file)).equals(readFileSync(resolve(staticBuild, 'assets', file)))) throw new Error(`Mismatched optional resource: ${file}`)
 }

@@ -142,7 +142,7 @@ export function encodeScreenProfileV2(profile: ScreenProfileLikeV2): Uint8Array 
   return bytes
 }
 
-export function logicalCanvasSize(profile: ScreenProfileLikeV2): { width: number; height: number } {
+export function logicalCanvasSize(profile: Pick<ScreenProfileLikeV2, 'visibleWidth' | 'visibleHeight' | 'transform'>): { width: number; height: number } {
   const rotation = profile.transform & 3
   return rotation === 1 || rotation === 3
     ? { width: profile.visibleHeight, height: profile.visibleWidth }

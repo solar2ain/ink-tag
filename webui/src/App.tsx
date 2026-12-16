@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { CreatePage } from './pages/CreatePage'
 import { DashboardPage } from './pages/DashboardPage'
@@ -11,7 +12,70 @@ import { ToolRoute, type ToolLoader } from './components/ToolRoute'
 
 const loadEditor: ToolLoader = () => import('./pages/LeaferEditorPage').then(module => ({ default: module.LeaferEditorPage }))
 
+function useCreationPreload() {
+  const { pathname } = useLocation()
+  const visitedDashboard = useRef(false)
+  const cached = useRef(new Set<string>())
+  const eligible = pathname === '/' || (pathname === '/create' && visitedDashboard.current)
+  useEffect(() => {
+    if (pathname === '/') visitedDashboard.current = true
+  }, [pathname])
+  useEffect(() => {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+    if (!eligible || connection?.saveData) return
+    const files = document.querySelector<HTMLMetaElement>('meta[name="inktag-creation-preload"]')?.content.split(' ') ?? []
+    const remaining = files.filter(file => file && !cached.current.has(file))
+    if (!remaining.length) return
+    let active = true, painted = false, loading = false, frame = 0
+    let cancelIdle: (() => void) | undefined
+    const schedule = () => {
+      if (!active || !painted || loading || cancelIdle || document.hidden || !navigator.onLine || !remaining.length) return
+      const preload = () => {
+        cancelIdle = undefined
+        if (!active || document.hidden || !navigator.onLine) return
+        const file = remaining.shift()!
+        loading = true
+        // Warm the ordinary HTTP cache without running the editor or decoding fonts.
+        void fetch(new URL(file, document.baseURI), { cache: 'force-cache', priority: 'low' }).then(async response => {
+          if (response.ok) {
+            await response.arrayBuffer()
+            cached.current.add(file)
+          }
+        }).catch(() => {}).finally(() => {
+          loading = false
+          schedule()
+        })
+      }
+      if (typeof window.requestIdleCallback === 'function') {
+        const idle = window.requestIdleCallback(preload)
+        cancelIdle = () => window.cancelIdleCallback(idle)
+      } else {
+        const timer = window.setTimeout(preload, 100)
+        cancelIdle = () => window.clearTimeout(timer)
+      }
+    }
+    const afterLoad = () => {
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => { painted = true; schedule() })
+      })
+    }
+    if (document.readyState === 'complete') afterLoad()
+    else window.addEventListener('load', afterLoad, { once: true })
+    document.addEventListener('visibilitychange', schedule)
+    window.addEventListener('online', schedule)
+    return () => {
+      active = false
+      window.removeEventListener('load', afterLoad)
+      document.removeEventListener('visibilitychange', schedule)
+      window.removeEventListener('online', schedule)
+      cancelAnimationFrame(frame)
+      cancelIdle?.()
+    }
+  }, [eligible])
+}
+
 export function App() {
+  useCreationPreload()
   return (
     <AppShell>
       <Routes>

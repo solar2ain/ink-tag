@@ -71,9 +71,10 @@ describe('independent V2 connection details, simulated transport', () => {
     expect(internal.requestV2.mock.calls.map(([op]) => op)).not.toContain(CommandV2.SET_SCREEN_PROFILE)
   })
 
-  it.each([[0, 'basic'], [1, 'pro'], [null, null]] as const)(
-    'uses the wire scheme %s to identify the firmware build when the activation bit is absent', async (scheme, edition) => {
-      useDeviceStore.setState({ boardId: 'gr5331_zkel' })
+  const schemes = [[0, 'basic'], [1, 'pro'], [null, null]] as const
+  it.each(['gr5331_zkel', 'nrf52832_priceetag'].flatMap(boardId => schemes.map(([scheme, edition]) => ({boardId, scheme, edition}))))(
+    'uses wire scheme $scheme to identify the firmware build on $boardId when the activation bit is absent', async ({boardId, scheme, edition}) => {
+      useDeviceStore.setState({ boardId })
       const client = new InkTagClient()
       const internal = client as unknown as { initializeV2Details: (mask: number) => Promise<void>; requestV2: ReturnType<typeof vi.fn> }
       const screen = makeScreenConfig({ driver: 0x13, color: 2, transform: 0, width: 400, height: 300,

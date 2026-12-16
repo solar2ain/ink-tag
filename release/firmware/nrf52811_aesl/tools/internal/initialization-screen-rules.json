@@ -1,91 +1,7 @@
 {
   "schemaVersion": 1,
-  "sourceSha256": "037b7c99bda22c742e359e8ba55044de307edf80739bfdb1cd383f5215e1af20",
+  "sourceSha256": "c5c58241440d0aa46ed81cd67709805b4400c29d86ec20c4bea3806bd61f008c",
   "rules": {
-    "52:1": {
-      "colors": [
-        2
-      ],
-      "align": 8,
-      "max": [
-        200,
-        200
-      ],
-      "fixed_sizes": [
-        [
-          200,
-          200
-        ]
-      ],
-      "color_fixed_sizes": {},
-      "transfer_format": 0,
-      "driver": 52,
-      "recipe": 1,
-      "name": "JD79653A"
-    },
-    "63:2": {
-      "colors": [
-        3
-      ],
-      "align": 4,
-      "max": [
-        200,
-        200
-      ],
-      "fixed_sizes": [
-        [
-          200,
-          200
-        ]
-      ],
-      "color_fixed_sizes": {},
-      "transfer_format": 3,
-      "driver": 63,
-      "recipe": 2,
-      "name": "JD79XXX"
-    },
-    "63:3": {
-      "colors": [
-        3
-      ],
-      "align": 4,
-      "max": [
-        152,
-        296
-      ],
-      "fixed_sizes": [
-        [
-          152,
-          296
-        ]
-      ],
-      "color_fixed_sizes": {},
-      "transfer_format": 3,
-      "driver": 63,
-      "recipe": 3,
-      "name": "JD79XXX"
-    },
-    "63:4": {
-      "colors": [
-        3
-      ],
-      "align": 4,
-      "max": [
-        200,
-        200
-      ],
-      "fixed_sizes": [
-        [
-          200,
-          200
-        ]
-      ],
-      "color_fixed_sizes": {},
-      "transfer_format": 3,
-      "driver": 63,
-      "recipe": 4,
-      "name": "JD79XXX"
-    },
     "16:0": {
       "colors": [
         1,
@@ -266,14 +182,7 @@
         680
       ],
       "fixed_sizes": [],
-      "color_fixed_sizes": {
-        "4": [
-          [
-            800,
-            480
-          ]
-        ]
-      },
+      "color_fixed_sizes": {},
       "transfer_format": 0,
       "driver": 34,
       "recipe": 0,
@@ -286,15 +195,10 @@
       ],
       "align": 8,
       "max": [
-        128,
-        250
+        176,
+        296
       ],
-      "fixed_sizes": [
-        [
-          128,
-          250
-        ]
-      ],
+      "fixed_sizes": [],
       "color_fixed_sizes": {},
       "transfer_format": 0,
       "driver": 35,
@@ -471,6 +375,7 @@
     },
     "51:1": {
       "colors": [
+        2,
         3
       ],
       "align": 4,
@@ -548,27 +453,6 @@
       "transfer_format": 3,
       "driver": 63,
       "recipe": 1,
-      "name": "JD79XXX"
-    },
-    "63:5": {
-      "colors": [
-        3
-      ],
-      "align": 4,
-      "max": [
-        176,
-        480
-      ],
-      "fixed_sizes": [
-        [
-          176,
-          480
-        ]
-      ],
-      "color_fixed_sizes": {},
-      "transfer_format": 3,
-      "driver": 63,
-      "recipe": 5,
       "name": "JD79XXX"
     }
   }

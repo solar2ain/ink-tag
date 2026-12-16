@@ -12,7 +12,7 @@ Use OTA for wireless updates. Back up your data before using Full for first inst
 
 ## Board presets
 
-Match the PCB marking and the actual screen. Choose the preset below.
+Choose the preset that matches the PCB marking and the actual screen. To adjust it, copy the TOML, enter the screen's scan dimensions, color, visible area and orientation, then check it with `-DryRun`. Use the controller and recipe for that board. Scan width must be a multiple of 8.
 
 - [asel29](tools/configs/asel29.toml)
 - [asel42-ssd1683](tools/configs/asel42-ssd1683.toml)
@@ -21,7 +21,7 @@ Match the PCB marking and the actual screen. Choose the preset below.
 From this directory, use the example below with the matching preset. Add `-DryRun` to check the package and preset offline.
 
 ```powershell
-.\tools\flash.bat -Firmware ".\full\InkTag-BASIC-0.2.2.3-da14585_aesl-full.bin" -Config ".\tools\configs\asel29.toml"
+.\tools\flash.bat -Firmware ".\full\InkTag-BASIC-0.2.3.4-da14585_aesl-full.bin" -Config ".\tools\configs\asel29.toml"
 ```
 
 ## Data and verification

@@ -14,6 +14,7 @@ import type {
   DeviceGuiVerticalAlign,
 } from './model'
 import { nativeSceneGroup } from './nativeScene'
+import { isBatteryIconLow } from './batteryStatus'
 import {drawSegmentNumber} from '../../../packages/inktag-editor-core/src/segmentDigits'
 
 const div = (value: number, divisor: number) => Math.trunc(value / divisor)
@@ -307,9 +308,6 @@ export function drawInkTagBrandTitle(gfx: DevicePixelGfx, frame: DeviceGuiFrame,
   )
 }
 
-// Icon ink only; kept in sync with GUI_BATTERY_RED_MAX_MV, not power admission.
-export const DEVICE_BATTERY_RED_MAX_MV = 2600
-
 export interface DevicePowerStatusOptions {
   baselineY?: number
   labelGap?: number
@@ -358,7 +356,7 @@ export function drawDevicePowerStatus(
   const baseline = options.baselineY ?? frame.y + div(frame.height - gfx.getFontHeight(), 2) + gfx.getFontAscent()
   drawDeviceBatteryIcon(gfx, frame.x + frame.width,
     baseline + 1 - div(gfx.getFontAscent() + iconHeight, 2) - 2, iconWidth, options.voltageMillivolts, compact,
-    options.voltageMillivolts > 0 && options.voltageMillivolts <= DEVICE_BATTERY_RED_MAX_MV
+    isBatteryIconLow(options.voltageMillivolts)
       ? options.batteryWarningColor ?? DEVICE_RED : DEVICE_BLACK, iconHeight)
   const textRight = iconX - batteryGap()
   gfx.setFont('wqy9-lunar')

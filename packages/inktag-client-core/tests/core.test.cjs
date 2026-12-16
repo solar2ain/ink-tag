@@ -2,9 +2,10 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 const core = require('../dist')
 
-test('miniapp never advertises Find even for a Pro device', () => {
-  assert.equal(core.clientNavigationFor('miniapp', true).some((item) => item.key === 'find'), false)
-  assert.equal(core.clientNavigationFor('server', true).some((item) => item.key === 'find'), true)
+test('mobile and static clients include the same Find navigation', () => {
+  const miniapp = core.clientNavigationFor('miniapp', true)
+  assert.deepEqual(miniapp, core.clientNavigationFor('static', true))
+  assert.equal(miniapp.some((item) => item.key === 'find'), true)
 })
 
 test('atomic replacement appends the slot id without changing ordinary append packets', () => {
@@ -137,9 +138,28 @@ test('encodes local time and decodes resource metadata without a platform API', 
     done: false,
     item: {
       id: 7, contentType: 2, format: 3, segments: 2, compatible: true,
-      name: 'ink_你好', width: 296, height: 128, bytes: 9472, createdAt: 1_789_160_000,
+      name: 'ink_你好', width: 296, height: 128, bytes: 9472, createdAt: 1_789_160_000, readingRotation: 0,
     },
   })
+})
+
+test('reads resource chunks using the expected slot and offset', async () => {
+  const read = (request, mismatch = false) => {
+    const offset = new DataView(request.buffer).getUint32(1, true)
+    const reply = new Uint8Array(9 + request[5])
+    reply[0] = request[0]
+    reply.fill(offset ? 2 : 1, 9)
+    const view = new DataView(reply.buffer)
+    view.setUint32(1, offset + Number(mismatch), true)
+    view.setUint32(5, 250, true)
+    return Promise.resolve(reply)
+  }
+  const progress = []
+  const item = { id: 7, bytes: 250 }
+  const result = await core.readResourceBytesV2(read, item, value => progress.push(value))
+  assert.deepEqual(result, Uint8Array.from([...Array(232).fill(1), ...Array(18).fill(2)]))
+  assert.deepEqual(progress, [232 / 250, 1])
+  await assert.rejects(core.readResourceBytesV2(request => read(request, true), item), /偏移/)
 })
 
 test('runs one shared V2 image-transfer transaction through a platform port', async () => {

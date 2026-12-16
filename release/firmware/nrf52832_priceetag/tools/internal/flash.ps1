@@ -26,7 +26,7 @@ param(
     [Alias('h')][switch]$Help,
     [Parameter(ValueFromRemainingArguments = $true)][object[]]$RemainingArguments
 )
-$ToolRoot=Split-Path -Parent $PSScriptRoot
+$ToolRoot=Split-Path $PSScriptRoot -Parent
 . (Join-Path $ToolRoot 'internal/runtime.ps1')
 . (Join-Path $ToolRoot 'internal/terminal-log.ps1')
 $terminalState = Start-InkTagHardwareTerminal

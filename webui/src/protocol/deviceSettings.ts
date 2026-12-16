@@ -1,8 +1,11 @@
 import type {
   AuxIoSettings, ButtonActionSettings, ButtonBehaviorSettings, ButtonGesture, DeviceInputAction, DeviceSettingsCapabilities,
-  LedPolicy, LedSettings, NfcTapSettings,
+  LedSettings, NfcTapSettings,
 } from '../types'
+import { decodeLedPolicy } from '../../../packages/inktag-client-core/src/indicator'
 import { SettingsSectionV2 } from './generatedCommandsV2'
+
+export { decodeLedSettingsPayload, encodeLedSettings } from '../../../packages/inktag-client-core/src/indicator'
 
 export const DEVICE_SETTINGS_PROTOCOL_VERSION = 1
 export const DISPLAY_SETTINGS_PROTOCOL_VERSION = 1
@@ -422,28 +425,9 @@ export function defaultLedSettings(): LedSettings {
   return { policy: 'all' }
 }
 
-const ledPolicyIds: Record<LedPolicy, number> = { off: 0, all: 1, critical: 3 }
-const LED_SETTINGS_PROTOCOL_VERSION = 1
-
-export function encodeLedSettings(settings: LedSettings) {
-  const policy = ledPolicyIds[settings.policy]
-  if (policy === undefined) throw new RangeError('状态灯策略无效')
-  return new Uint8Array([LED_SETTINGS_PROTOCOL_VERSION, policy])
-}
-
 export function decodeReportedLedSettings(message: string): LedSettings | null {
   const match = message.match(/^settings:led policy=(\d+)$/i)
-  if (!match) return null
-  const policies: Record<number, LedPolicy> = { 0: 'off', 1: 'all', 3: 'critical' }
-  const policy = policies[Number(match[1])]
-  return policy ? { policy } : null
-}
-
-export function decodeLedSettingsPayload(payload: Uint8Array): LedSettings | null {
-  if (payload.length !== 2 || payload[0] !== LED_SETTINGS_PROTOCOL_VERSION) return null
-  const policies: Record<number, LedPolicy> = { 0: 'off', 1: 'all', 3: 'critical' }
-  const policy = policies[payload[1]]
-  return policy ? { policy } : null
+  return match ? decodeLedPolicy(Number(match[1])) : null
 }
 
 export function defaultNfcTapSettings(): NfcTapSettings {

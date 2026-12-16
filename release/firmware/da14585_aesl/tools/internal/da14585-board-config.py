@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pure DA family/preset preflight. No debugger, BLE or device writes.
 
-Maintained screen profiles and available DA GPIOs are checked before hardware.
+Controller bounds, screen geometry and available DA GPIOs are checked before hardware.
 Full identity/calibration/range/readback admission is NOT inferred from a
 successful DryRun. The existing common pin16 is used for Full defaults.
 """
@@ -20,14 +20,16 @@ FAMILY = "da14585_aesl"
 # Numeric values are the stock selector byte at 0x39000 and stay unchanged.
 BOARD_MARKINGS = {
     "asel29": {"board_id": 2, "product": "Hema AESL-2.9", "wire_board": "aesl29_da",
-               "ic": "SSD1619", "driver": 32, "width": 128, "height": 296, "rotation": 90},
+               "ic": "SSD1619", "driver": 32, "max_width": 400, "max_height": 300},
     "asel42": {"board_id": 3, "product": "Hema AESL-4.2", "wire_board": "aesl42_da",
-               "ic": "UC8176", "driver": 19, "width": 400, "height": 300, "rotation": 0},
+               "ic": "UC8176", "driver": 19, "max_width": 800, "max_height": 600},
 }
 DISPLAY = {"mosi": "P2.0", "clock": "P0.1", "cs": "P2.1", "dc": "P0.7",
            "reset": "P1.0", "busy": "P1.1", "bs": "P2.2", "enable": "P2.3",
            "enable_active_low": False}
 SIGNAL_ROLES = ("mosi", "clock", "cs", "dc", "reset", "busy")
+SCREEN_COLORS = {"BW": 1, "BWR": 2}
+SCREEN_DIMENSIONS = ("width", "height", "visible_x", "visible_y", "visible_width", "visible_height")
 _pin_state = runpy.run_path(str(Path(__file__).with_name('da14585-full-state.py')))
 
 
@@ -60,16 +62,19 @@ def screen_profile(marking, screen):
     # One existing, separately confirmed panel on the same board and pins.
     # This is not a new board selector or an arbitrary controller override.
     if marking == "asel42" and screen.get("ic") == "SSD1683":
-        return {**board, "ic": "SSD1683", "driver": 36, "recipe": 1}
+        return {**board, "ic": "SSD1683", "driver": 36, "recipe": 1,
+                "max_width": 400, "max_height": 300}
     return {**board, "recipe": 0}
 
 
 def screen_wire(plan):
     screen = plan["screen"]
     profile = screen_profile(plan["board_marking"], screen)
+    transform = (screen['rotation'] // 90 | screen['mirror_x'] << 2 |
+                 screen['mirror_y'] << 3 | screen['native_ui_scale'] << 4)
     return struct.pack('<BBBBBHHHHHH', 1, profile['driver'], screen['recipe'],
-        2, 1 if screen['rotation'] == 90 else 0, screen['width'], screen['height'],
-        screen['visible_x'], screen['visible_y'], screen['visible_width'], screen['visible_height'])
+                       SCREEN_COLORS[screen['color']], transform,
+                       *(screen[key] for key in SCREEN_DIMENSIONS))
 
 
 def screen_record(plan):
@@ -89,18 +94,26 @@ def load_config(path, chip):
     marking = config["board_marking"]
     if not isinstance(marking, str) or marking not in BOARD_MARKINGS:
         raise ValueError("unknown board_marking; no guessed hardware backend")
-    if not isinstance(config["screen"], dict):
-        raise ValueError("screen must be a maintained profile")
-    board = screen_profile(marking, config["screen"])
-    screen = {"ic": board["ic"], "recipe": board["recipe"], "color": "BWR",
-              "rotation": board["rotation"], "mirror_x": False, "mirror_y": False,
-              "native_ui_scale": 0, "width": board["width"], "height": board["height"],
-              "visible_x": 0, "visible_y": 0,
-              "visible_width": board["width"], "visible_height": board["height"]}
+    screen = config["screen"]
+    integers = ("recipe", "rotation", "native_ui_scale", *SCREEN_DIMENSIONS)
+    boolean_fields = ("mirror_x", "mirror_y")
+    if not isinstance(screen, dict) or set(screen) != {"ic", "color", *integers, *boolean_fields} or \
+            any(type(screen[key]) is not int for key in integers) or \
+            any(type(screen[key]) is not bool for key in boolean_fields) or \
+            any(type(screen[key]) is not str for key in ("ic", "color")):
+        raise ValueError("invalid screen configuration fields or types")
+    board = screen_profile(marking, screen)
+    if screen["ic"] != board["ic"] or screen["recipe"] != board["recipe"]:
+        raise ValueError("screen controller/recipe does not match a wired board preset")
+    if screen["color"] not in SCREEN_COLORS or screen["rotation"] not in (0, 90, 180, 270) or \
+            not 0 <= screen["native_ui_scale"] <= 5:
+        raise ValueError("unsupported screen color, rotation or native UI scale")
+    width, height, x, y, visible_width, visible_height = (screen[key] for key in SCREEN_DIMENSIONS)
+    if not 0 < width <= board["max_width"] or width % 8 or not 0 < height <= board["max_height"] or \
+            min(x, y) < 0 or min(visible_width, visible_height) <= 0 or \
+            x + visible_width > width or y + visible_height > height:
+        raise ValueError("invalid scan dimensions, byte alignment or visible area")
     pin_block = display_pins(config["gpio"])
-    if config["screen"] != screen or any(type(config["screen"][key]) is not type(value)
-                                        for key, value in screen.items()):
-        raise ValueError("only existing shipped screen defaults are admitted by this preflight")
     return {"chip": chip, "firmware_family": FAMILY, "board_marking": marking,
             "board_id": board["board_id"], "product": board["product"],
             "wire_board": board["wire_board"],

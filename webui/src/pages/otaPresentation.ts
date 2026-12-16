@@ -1,7 +1,7 @@
 import { readNordicPackageVersion } from '../protocol/nordicPackageMetadata'
 import { INKTAG_FIRMWARE_VERSION } from '../generated/version'
 import type { DeviceCapabilities } from '../types'
-import type { ParsedOtaPackage } from '../protocol/ota'
+import type { ParsedOtaPackage } from '../protocol/otaPackage'
 import { mcuDisplayName } from '../protocol/boards'
 
 /** Display parsed metadata only; never infer admission, signature or transfer state. */
@@ -34,6 +34,9 @@ export function otaPackagePresentation(pkg: ParsedOtaPackage, boardId: string) {
     && typeof payload.manifest?.releaseVersion === 'number'
     && Number.isSafeInteger(payload.manifest.releaseVersion) && payload.manifest.releaseVersion >= 0
     ? String(payload.manifest.releaseVersion) : undefined
+  const unsigned = payload.verified?.publisherVerified === false || payload.signatureStatus === 'unsigned'
+  const signed = payload.verified?.publisherVerified === true || payload.signatureStatus === 'verified' ||
+    payload.manifest?.signature?.required === true
   return {
     platform: otaPlatformLabel(pkg.type, boardId),
     fileName: nonempty(payload.fileName) ?? '未提供文件名',
@@ -41,8 +44,7 @@ export function otaPackagePresentation(pkg: ParsedOtaPackage, boardId: string) {
     applicationSize: appBytes === undefined ? '未提供' : `${appBytes.toLocaleString('zh-CN')} B`,
     versionLabel: !release && releaseNumber ? '版本编号' : '版本',
     version: displayVersion(release) ?? releaseNumber ?? '未提供',
-    signatureLabel: payload.verified?.publisherVerified === false ? '未签名 · 需允许未签名更新的开源 Recovery'
-      : payload.verified?.publisherVerified === true ? '官方签名已验证' : undefined,
+    signatureLabel: unsigned ? '未签名 · 需允许未签名更新的开源 Recovery' : signed ? '官方签名已验证' : undefined,
     technicalSummary: nordic ? `${pkg.summary} · 包内版本编号 ${nordic.encodedVersion} · 兼容纪元 ${nordic.compatibilityEpoch}` : pkg.summary,
   }
 }

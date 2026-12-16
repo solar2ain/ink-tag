@@ -82,6 +82,32 @@ describe('single editable text surface',()=>{
     expect(core.selected!.cells[0][0].text).toBe('测试')
     expect(host.querySelector('[aria-label="画布文字编辑"]')!.textContent).toBe('测试')
   })
+  it('preserves blank lines from a keyboard that inserts a paragraph without keydown', async () => {
+    await select(0, textbox().textContent!.length)
+    const event = new InputEvent('beforeinput', { inputType: 'insertText', data: '甲\n\n乙', bubbles: true, cancelable: true })
+    await act(async () => textbox().dispatchEvent(event))
+    expect(event.defaultPrevented).toBe(true)
+    expect(core.selected!.cells[0][0].text).toBe('甲\n\n乙')
+  })
+  it('leaves a caret line after Enter at the end without saving an extra newline', async () => {
+    const original = textbox().textContent!
+    await select(original.length, original.length)
+    await act(async () => textbox().dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Enter', bubbles: true, cancelable: true,
+    })))
+    expect(textbox().lastChild?.nodeName).toBe('BR')
+    expect(core.selected!.cells[0][0].text).toBe(original + '\n')
+    expect(textbox().textContent).toBe(original + '\n')
+  })
+  it('keeps the selected text intact when the clipboard only contains an image', async () => {
+    const original = textbox().textContent!
+    await select(0, original.length)
+    const event = new Event('paste', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'clipboardData', { value: { getData: () => '' } })
+    await act(async () => textbox().dispatchEvent(event))
+    expect(textbox().textContent).toBe(original)
+    expect(core.selected!.cells[0][0].text).toBe(original)
+  })
   it('pastes plain text safely and keeps explicit newlines',async()=>{
     await select(0,textbox().textContent!.length)
     const event=new Event('paste',{bubbles:true,cancelable:true})

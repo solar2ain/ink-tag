@@ -1,0 +1,35 @@
+# Hanshow PolarisPro-750Q-N, DEPG0750RYF665F66HP-H0.
+# PCB: HSEL3_07_50M_10. Exact display controller IC is unconfirmed.
+format_version = 1
+board_marking = "POLARIS_PRO_750Q_N"
+
+[screen]
+ic = "JD79XXX"
+recipe = 0
+color = "BWRY"
+rotation = 0
+mirror_x = false
+mirror_y = false
+native_ui_scale = 0
+width = 800
+height = 480
+visible_x = 0
+visible_y = 0
+visible_width = 800
+visible_height = 480
+
+[gpio.display]
+mosi = "PB6"
+clock = "PD7"
+cs = "PD2"
+dc = "PB7"
+reset = "PD4"
+busy = "PA1"
+enable = "PB5"
+enable_active_low = true
+
+[gpio.led]
+red = "NONE"
+green = "NONE"
+blue = "NONE"
+active_low = []

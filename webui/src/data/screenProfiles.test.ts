@@ -30,6 +30,14 @@ describe('built-in screen profiles', () => {
     expect(screenProfileConfigForDevice(selected, null).transform).toBe(5)
     expect(decodeScreenConfig(encodeScreenConfig(selected.config))).toEqual(selected.config)
   })
+  it('offers the matching PolarisPro-750Q-N full-size preset in both clients', () => {
+    const screen = findScreenProfileById(builtInScreenProfiles, 'hs_hsel3_750q')!
+    expect(screen.config).toMatchObject({ driver: 0x3f, recipe: 0, color: 3,
+      width: 800, height: 480, visibleX: 0, visibleY: 0, visibleWidth: 800, visibleHeight: 480, transform: 0 })
+    expect(decodeScreenConfig(encodeScreenConfig(screen.config))).toEqual(screen.config)
+    expect(findScreenProfileForDevice(builtInScreenProfiles, screen.config)).toBe(screen)
+    expect(sharedDeviceScreenProfiles.find(profile => profile.id === screen.id)?.config).toEqual(screen.config)
+  })
   it('offers the Hema 2.13-inch preset with its existing firmware recipe and orientation', () => {
     const selected = builtInScreenProfiles.find(p => p.id === 'hema_213_bwr')!
     expect(selected).toMatchObject({ name: '盒马 2.13 寸三色屏', controllerLabel: 'SSD1619',
@@ -140,7 +148,7 @@ describe('built-in screen profiles', () => {
       expect(selected.model || selected.device).toBeTruthy()
     }
   })
-  it('matches the DA original horizontal panel only on its qualified board and retains the generic vertical profile', () => {
+  it('keeps the tested DA board as preset information and allows SSD1619 on other boards', () => {
     const original = builtInScreenProfiles.find((p) => p.id === 'da_asel29_e029a33_original')!
     const generic = builtInScreenProfiles.find((p) => p.id === 'generic_12')!
     expect(original.config).toMatchObject({ driver: 0x20, recipe: 0, transform: 1, color: 2, width: 128, height: 296 })
@@ -156,7 +164,7 @@ describe('built-in screen profiles', () => {
     for (const board of ['aesl29_da', 'da14585_asel29', 'da14585_aesl29'])
       expect(screenProfileAllowedOnBoard(original, board)).toBe(true)
     for (const board of ['aesl42_da', 'unknown', 'nrf52832_priceetag', 'gr551x_zkc42vm'])
-      expect(screenProfileAllowedOnBoard(original, board)).toBe(false)
+      expect(screenProfileAllowedOnBoard(original, board)).toBe(true)
     expect(screenProfileConfigForDevice(original, original.config)).toEqual(original.config)
     expect(findMatchingScreenProfile([original], { ...original.config, transform: 0 })).toBeUndefined()
     expect(findMatchingScreenProfile([original], { ...original.config, recipe: 1 })).toBeUndefined()
@@ -178,11 +186,11 @@ describe('built-in screen profiles', () => {
     expect(genericScreenProfiles.some((profile) => profile.id === 'generic_15')).toBe(true)
     expect(genericScreenProfiles.some((profile) => profile.id === 'generic_35')).toBe(true)
     expect(genericScreenProfiles.some((profile) => profile.id === 'generic_36')).toBe(true)
-    expect(builtInScreenProfiles).toHaveLength(58)
+    expect(builtInScreenProfiles).toHaveLength(60)
     const candidates = new Set(['osprey_154_e6','osprey_169_e6','osprey_370_e6',
-      'hs_nebularpro154q','hs_hsel3_266q','hs_stellarpro154q','ssd1681_p154030_bwr','hs_stellar154','hsel5_01_54m_02_bwr'])
+      'hs_nebularpro154q','hs_hsel3_266q','hs_hsel3_750q','hs_stellarpro154q','ssd1681_p154030_bwr','hs_stellar154','hsel5_01_54m_02_bwr','huawei_398_a11'])
     expect(builtInScreenProfiles.filter(p => !candidates.has(p.id))).toHaveLength(49)
-    expect(builtInScreenProfiles.filter(p => candidates.has(p.id))).toHaveLength(9)
+    expect(builtInScreenProfiles.filter(p => candidates.has(p.id))).toHaveLength(candidates.size)
     expect(new Set(builtInScreenProfiles.map((profile) => JSON.stringify(profile.config))).size)
       .toBe(builtInScreenProfiles.length)
     expect(builtInScreenProfiles.every((profile) => profile.tag === 'preset' && profile.group === 'preset')).toBe(true)
@@ -246,7 +254,7 @@ describe('built-in screen profiles', () => {
   })
 
   it('defaults every high-PPI native page profile to 150% text', () => {
-    for (const id of ['huawei_398_a0', 'huawei_398_a1', 'lenmory_h364f067_e6']) {
+    for (const id of ['huawei_398_a0', 'huawei_398_a1', 'huawei_398_a11', 'lenmory_h364f067_e6']) {
       expect(builtInScreenProfiles.find((profile) => profile.id === id)?.config.nativeUiScale).toBe(2)
     }
   })
@@ -283,6 +291,7 @@ describe('built-in screen profiles', () => {
       zkc21b_original: 'JD79661 2.13寸 128x250 四色 （适配zkc21b）',
       zkc42b_original: 'JD79668AA 4.2寸 400x300 四色 （适配zkc42b）',
       huawei_398_a1: 'JD79665AA 3.98寸 768x552 四色 （适配huawei_a1）',
+      huawei_398_a11: 'JD79665AA 3.98寸 768x552 四色 （适配huawei_a1.1）',
       lenmory_h364f067_e6: 'JD79665CA 3.64寸 760x568 KWRYGB （适配lenmory_h364f067_e6）',
     }
     for (const [id, title] of Object.entries(expected)) {

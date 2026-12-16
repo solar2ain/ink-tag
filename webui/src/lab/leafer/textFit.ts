@@ -1,16 +1,17 @@
+import { textDecorationFrame } from '../../../../packages/inktag-editor-core/src/shape'
 import { cellFrame, kindOf, documentPageMode, type Document, type Frame, type RichText, type Widget, type PageMode } from '../../../../packages/inktag-editor-core/src/index'
 import { nativeFontSize, richTextLayout } from './richTextRenderer'
 import { creationPixelFont, pixelFontSize } from '../../data/creationFonts'
 
 export function textCellLayout(w:Widget,content:RichText,row=0,col=0,mode:PageMode='dynamic') {
-  const style={...w.style,...w.cells[row][col].style},frame=cellFrame(w,row,col)
+  const style={...w.style,...w.cells[row][col].style},cell=cellFrame(w,row,col),frame=textDecorationFrame(w.decoration,cell.width,cell.height)
   const inset=kindOf(w)==='text'?0:['todo','list'].includes(kindOf(w))?style.fontSize+12:4
-  return richTextLayout(w,content,style,Math.max(1,frame.width-inset),frame.height,mode)
+  return richTextLayout(w,content,style,Math.max(1,frame.width-inset),Math.max(1,frame.height),mode)
 }
 /** Explicit, undoable expansion. Never move a neighbor or cover its bounds. */
 export function expandedTextFrame(doc:Document,w:Widget,content:RichText,exact=false):Frame|undefined {
   if(kindOf(w)!=='text'||w.native)return
-  const layout=textCellLayout(w,content,0,0,documentPageMode(doc)),width=Math.max(exact?1:w.width,Math.ceil(layout.width)),height=Math.max(exact?1:w.height,Math.ceil(layout.height))
+  const layout=textCellLayout(w,content,0,0,documentPageMode(doc)),width=Math.max(exact && !content.wrap ? 1 : w.width,Math.ceil(layout.width)),height=Math.max(exact?1:w.height,Math.ceil(layout.height))
   const availableHeight=doc.height-(doc.footerInset??18)
   if(width>doc.width||height>availableHeight)return
   const align={...w.style,...w.cells[0][0].style}.align

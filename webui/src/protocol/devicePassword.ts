@@ -43,15 +43,15 @@ function deviceBytes(id: string) {
   return Uint8Array.from(id.match(/../g)!, (part) => Number.parseInt(part, 16))
 }
 
-export async function derivePasswordCredential(id: string, password: string) {
-  return new Uint8Array(await crypto.subtle.digest('SHA-256', buffer(concat(
+export async function derivePasswordCredential(id: string, password: string, subtle: Pick<SubtleCrypto, 'digest'> = crypto.subtle) {
+  return new Uint8Array(await subtle.digest('SHA-256', buffer(concat(
     encoder.encode('IKT-DEVICE-PASSWORD-KEY-v1'), deviceBytes(id), encoder.encode(validateDevicePassword(password)),
   ))))
 }
 
 /** W is independent of the QR bearer V and never exported in a QR. */
-export async function derivePasswordChangeKey(id: string, password: string) {
-  return new Uint8Array(await crypto.subtle.digest('SHA-256', buffer(concat(
+export async function derivePasswordChangeKey(id: string, password: string, subtle: Pick<SubtleCrypto, 'digest'> = crypto.subtle) {
+  return new Uint8Array(await subtle.digest('SHA-256', buffer(concat(
     encoder.encode('IKT-DEVICE-PASSWORD-CHANGE-v1'), deviceBytes(id), encoder.encode(validateDevicePassword(password)),
   ))))
 }
@@ -72,7 +72,9 @@ export function decodeDevicePasswordStatus(payload: Uint8Array): DevicePasswordS
 
 export const RESET_SETTINGS_PROOF_DATA = concat(encoder.encode('IKT-RESET-SETTINGS-v1'), new Uint8Array([0x0e, 0x01, 0x05]))
 
-export async function createPasswordProof(id: string, credential: Uint8Array, challenge: Uint8Array, candidateBundle?: Uint8Array) {
+export async function createPasswordProof(id: string, credential: Uint8Array, challenge: Uint8Array, candidateBundle?: Uint8Array,
+  subtle: Pick<SubtleCrypto, 'digest' | 'importKey' | 'sign'> = crypto.subtle,
+) {
   if (credential.length !== 32 || !credential.some(Boolean) || challenge.length !== 22 || challenge[0] !== 1 || challenge[1] > 2 ||
       !challenge.subarray(2, 18).some(Boolean) || !challenge.subarray(18).some(Boolean)) throw new Error('设备密码挑战无效。')
   const purpose = challenge[1]
@@ -80,10 +82,10 @@ export async function createPasswordProof(id: string, credential: Uint8Array, ch
   const settingsReset = purpose === 2 && candidateBundle?.length === RESET_SETTINGS_PROOF_DATA.length &&
     candidateBundle.every((byte, index) => byte === RESET_SETTINGS_PROOF_DATA[index])
   if (candidateBundle && !settingsReset && (candidateBundle.length < 73 || candidateBundle[0] !== RELEASE_VERSION || candidateBundle[1] !== Number(purpose === 1))) throw new Error('候选数据与校验目的不符。')
-  const digest = candidateBundle ? new Uint8Array(await crypto.subtle.digest('SHA-256', buffer(candidateBundle))) : new Uint8Array()
-  const key = await crypto.subtle.importKey('raw', buffer(credential), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const digest = candidateBundle ? new Uint8Array(await subtle.digest('SHA-256', buffer(candidateBundle))) : new Uint8Array()
+  const key = await subtle.importKey('raw', buffer(credential), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
   const message = concat(encoder.encode('IKT-DEVICE-PASSWORD-PROOF-v1'), deviceBytes(id), challenge.subarray(18), challenge.subarray(2, 18), new Uint8Array([purpose]), digest)
-  const tag = new Uint8Array(await crypto.subtle.sign('HMAC', key, buffer(message)))
+  const tag = new Uint8Array(await subtle.sign('HMAC', key, buffer(message)))
   return concat(new Uint8Array([1, purpose]), digest, tag.subarray(0, 16))
 }
 

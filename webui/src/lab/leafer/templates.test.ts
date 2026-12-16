@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { labTemplates, templateDocument } from './templateLibrary'
 import { nativeDocument, nativeRaster, refreshNativeWidget } from './nativeBridge'
 import { nativeReferenceFrame, createNativeReference, nativeReferencePresets } from '../../device-gui/nativeReference'
-import { EditorCore, locked, parseDocument } from '../../../../packages/inktag-editor-core/src/index'
+import { EditorCore, locked, parseDocument, widgetContains } from '../../../../packages/inktag-editor-core/src/index'
 import { templateResolutionOptions } from '../../data/templates'
 import { templatesForResolution } from '../../data/templates'
 import { calendarRowExample, previewTimestamp } from '../../design/layoutPreviewTime'
 import { resolveLabText } from './textBridge'
+import { layoutRuledNote } from './ruledNote'
 
 describe('shared WebUI template migration', () => {
   it('gives small focus checklists room for complete Chinese items instead of clipped columns',()=>{
@@ -15,6 +16,18 @@ describe('shared WebUI template migration', () => {
       const doc=templateDocument(t.id,width,height),list=doc.widgets.find(w=>w.kind==='todo')!
       for(const row of list.cells)expect(list.width-list.style.fontSize-12).toBeGreaterThanOrEqual(row[0].text.length*list.style.fontSize)
       if(width===height)expect(list.y+list.height).toBeLessThanOrEqual(doc.widgets.find(w=>w.cells[0][0].text==='随手记')!.y)
+      expect(layoutRuledNote(doc.widgets.find(w=>w.noteRows !== undefined)!).rows, t.id).toBe(2)
+    }
+  })
+  it('gives every focus template one editable notes area and keeps its checklist separate', () => {
+    for (const t of labTemplates.filter(t => t.layoutData === 'focus')) {
+      const doc = templateDocument(t.id)
+      const notes = doc.widgets.filter(w => w.noteRows !== undefined)
+      expect(notes, t.id).toHaveLength(1)
+      expect(notes[0]).toMatchObject({ kind: 'text', name: '随手记内容', cells: [[{ text: '' }]] })
+      expect(doc.widgets.filter(w => w.kind === 'line'), t.id).toHaveLength(1)
+      expect(doc.widgets.find(w => w.kind === 'todo')?.cells, t.id).toHaveLength(3)
+      expect(() => parseDocument(JSON.stringify(doc)), t.id).not.toThrow()
     }
   })
   it('keeps static preset controls separate at every registered resolution',()=>{
@@ -22,9 +35,32 @@ describe('shared WebUI template migration', () => {
       const doc=templateDocument(t.id)
       for(let i=0;i<doc.widgets.length;i++)for(const b of doc.widgets.slice(i+1)){
         const a=doc.widgets[i]
+        if (a.imageShape === 'diagonal-left' && b.imageShape === 'diagonal-right') continue
         const overlap=Math.min(a.x+a.width,b.x+b.width)>Math.max(a.x,b.x)&&Math.min(a.y+a.height,b.y+b.height)>Math.max(a.y,b.y)
         expect(overlap,`${t.id}: ${a.name} / ${b.name}`).toBe(false)
       }
+    }
+  })
+  it('creates shaped photo templates and selects either diagonal half independently', () => {
+    for (const [width, height] of [[400,300], [300,400], [640,480]]) {
+      const shapes = (id: string) => {
+        const template = templatesForResolution(width,height).find(item => item.sourceId === id && item.width === width && item.height === height)!
+        return templateDocument(template.id,width,height)
+      }
+      expect(shapes('photo-rounded-grid').widgets.filter(w => w.imageShape === 'rounded')).toHaveLength(4)
+      expect(shapes('photo-circles').widgets.filter(w => w.imageShape === 'ellipse' && w.width === w.height)).toHaveLength(2)
+      const editor = new EditorCore(shapes('photo-diagonal'))
+      const [left,right] = editor.doc.widgets.filter(widget => widget.kind === 'image')
+      for (const frame of [left,right]) {
+        const x = frame.x + frame.width * (frame === left ? .24 : .76), y = frame.y + frame.height / 2
+        editor.down({x,y}); editor.up({x,y})
+        expect(editor.selected?.id).toBe(frame.id)
+      }
+      for (const y of [.1,.5,.9]) for (let x = .05; x < 1; x += .05) {
+        const point = { x: left.x + left.width * x, y: left.y + left.height * y }
+        expect(widgetContains(left,point) && widgetContains(right,point)).toBe(false)
+      }
+      expect(parseDocument(JSON.stringify(editor.doc))).toEqual(editor.doc)
     }
   })
   it('keeps non-native preset text readable without shrinking small screens to six pixels',()=>{

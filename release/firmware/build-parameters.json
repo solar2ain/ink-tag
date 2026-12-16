@@ -1,5 +1,5 @@
 {
-  "version": "0.2.2.3",
+  "version": "0.2.3.4",
   "targets": {
     "gr5331_zkel": {
       "toolchain": "ARM GNU 15.2.rel1 / arm-none-eabi-gcc 15.2.1",
@@ -97,8 +97,8 @@
         "ota"
       ],
       "jobs": 6,
-      "firmwareInputsCommit": "34024a6927c0459be0c424b00dc39ac5917886b2",
-      "firmwarePortTree": "379c3165f7cc34d655b712fe677b447a916a3670"
+      "firmwareInputsCommit": "de4a33ee136520c5e466700dbcd19f0c89b47f44",
+      "firmwarePortTree": "8d738729a29478d4f0948bb17ca0cbfa46955f43"
     },
     "tlsr8359_hsel": {
       "toolchain": "tc32-elf-gcc.exe (GCC) 4.5.1-tc32-1.3",
@@ -152,12 +152,12 @@
       "command": [
         "make",
         "-f",
-        "makefile.free",
+        "makefile.basic",
         "full",
         "BUILD_TARGET=nrf52811_aesl",
         "SDK_ROOT=<SDK_ROOT>",
         "TOOLCHAIN_ROOT=<TOOLCHAIN_ROOT>",
-        "OUTPUT=.local/nrf11-basic-rebuild-20261123/native",
+        "OUTPUT=<OUTPUT>",
         "JOBS=10"
       ],
       "toolchain": "Arm GNU 15.2.Rel1",
@@ -203,13 +203,21 @@
     }
   },
   "targetSourceCommits": {
-    "gr5331_zkel": "0c72f5d5b12f77945d54bd02ec5cf922f7ffcc0a",
-    "gr551x_zkel": "0c72f5d5b12f77945d54bd02ec5cf922f7ffcc0a",
-    "gr551x_zkel_internal": "0c72f5d5b12f77945d54bd02ec5cf922f7ffcc0a",
-    "om6626_zkel": "a22d8daed48b9d7e600675335c2213a634f9a860",
-    "tlsr8359_hsel": "532df98029a72817b291edc69d63b492ba5d6d8a",
-    "nrf52832_priceetag": "f2f5ba03a894e7f2274e9e6ad452ab954e4bdce0",
-    "nrf52811_aesl": "97818be684e8758bd7f03edac4db94c6752c3716",
-    "da14585_aesl": "15a1f3bde98435846be511d7ae360062d964d52c"
+    "da14585_aesl": "b0ac24378aa52fec70be37285d8071593cc9e3ac",
+    "gr5331_zkel": "377f296918792334f123fc14aa6cad18b50cb553",
+    "gr551x_zkel": "377f296918792334f123fc14aa6cad18b50cb553",
+    "gr551x_zkel_internal": "377f296918792334f123fc14aa6cad18b50cb553",
+    "nrf52811_aesl": "e6049214b2506a9ffb4071f352b7ac2475bdc227",
+    "nrf52832_priceetag": "377f296918792334f123fc14aa6cad18b50cb553",
+    "om6626_zkel": "377f296918792334f123fc14aa6cad18b50cb553",
+    "tlsr8359_hsel": "377f296918792334f123fc14aa6cad18b50cb553"
+  },
+  "targetSourcePatches": {
+    "gr5331_zkel": "718b506b6236af11bedd3eadb29dc7bf8654f0c9d0486c1f53b03c63ad38a820",
+    "gr551x_zkel": "718b506b6236af11bedd3eadb29dc7bf8654f0c9d0486c1f53b03c63ad38a820",
+    "gr551x_zkel_internal": "718b506b6236af11bedd3eadb29dc7bf8654f0c9d0486c1f53b03c63ad38a820",
+    "nrf52832_priceetag": "718b506b6236af11bedd3eadb29dc7bf8654f0c9d0486c1f53b03c63ad38a820",
+    "om6626_zkel": "718b506b6236af11bedd3eadb29dc7bf8654f0c9d0486c1f53b03c63ad38a820",
+    "tlsr8359_hsel": "718b506b6236af11bedd3eadb29dc7bf8654f0c9d0486c1f53b03c63ad38a820"
   }
 }

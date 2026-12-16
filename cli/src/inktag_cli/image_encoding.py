@@ -376,12 +376,12 @@ def _distance(r: int, g: int, b: int, target: tuple[int, int, int]) -> int:
 
 def _mono(frame: RgbaFrame) -> bytes:
     byte_width = (frame.width + 7) // 8
-    output = bytearray(byte_width * frame.height)
+    output = bytearray((0xFF,)) * (byte_width * frame.height)
     for y in range(frame.height):
         for x in range(frame.width):
             pixel = (y * frame.width + x) * 4
-            if _luminance(*frame.data[pixel : pixel + 3]) >= 140:
-                output[y * byte_width + (x >> 3)] |= 1 << (7 - (x & 7))
+            if _luminance(*frame.data[pixel : pixel + 3]) < 140:
+                output[y * byte_width + (x >> 3)] &= ~(1 << (7 - (x & 7)))
     return bytes(output)
 
 
@@ -396,7 +396,7 @@ _ACCENTS = {
 
 def _dual(frame: RgbaFrame, color: int) -> tuple[bytes, bytes]:
     byte_width = (frame.width + 7) // 8
-    black = bytearray(byte_width * frame.height)
+    black = bytearray((0xFF,)) * (byte_width * frame.height)
     accent = bytearray((0xFF,)) * (byte_width * frame.height)
     target = _ACCENTS.get(color, _ACCENTS[2])
     for y in range(frame.height):
@@ -408,10 +408,8 @@ def _dual(frame: RgbaFrame, color: int) -> tuple[bytes, bytes]:
             accent_distance = _distance(r, g, b, target)
             if accent_distance < _distance(r, g, b, (0, 0, 0)) and accent_distance < _distance(r, g, b, (255, 255, 255)):
                 accent[index] &= ~(1 << bit)
-                # Match native GFX: leave the black plane white under accent.
-                black[index] |= 1 << bit
-            elif _luminance(r, g, b) >= 140:
-                black[index] |= 1 << bit
+            elif _luminance(r, g, b) < 140:
+                black[index] &= ~(1 << bit)
     return bytes(black), bytes(accent)
 
 

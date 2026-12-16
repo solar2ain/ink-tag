@@ -23,6 +23,7 @@ typedef enum {
     INKTAG_BOARD_STELLAR_154R_N = 8,
     INKTAG_BOARD_STELLAR_PRO_154Q_N = 9,
     INKTAG_BOARD_HSEL5_154M02 = 10,
+    INKTAG_BOARD_HSEL3_750Q = 11,
 } inktag_board_id_t;
 
 typedef struct __attribute__((packed)) {

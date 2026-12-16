@@ -1,5 +1,7 @@
 /** Public, anonymous update discovery. Never accepts device/account identifiers. */
 import type { FirmwareBuildEdition } from '../types'
+import { compareFirmwareVersions } from '../../../packages/inktag-client-core/src/firmwareVersion'
+export { compareFirmwareVersions }
 
 export type UpdateChannel = 'stable'
 export const UPDATE_ROOT = 'https://solar2ain.github.io/ink-tag/updates/'
@@ -38,18 +40,6 @@ export function compareVersions(left: string, right: string): number {
   return 0
 }
 
-/** Native firmware has four numeric fields; WebUI also accepts a fourth numeric component. */
-export function compareFirmwareVersions(left: string, right: string): number {
-  const parse = (value: string) => {
-    if (!/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*))?$/.test(value)) throw new Error('固件版本号无效')
-    const fields = value.split('.').map(Number)
-    if (fields.some(n => !Number.isSafeInteger(n))) throw new Error('固件版本号无效')
-    return [...fields, ...Array(4 - fields.length).fill(0)] as number[]
-  }
-  const a = parse(left), b = parse(right)
-  for (let i = 0; i < 4; i++) if (a[i] !== b[i]) return a[i] > b[i] ? 1 : -1
-  return 0
-}
 export function isFirmwareVersion(value: string): boolean {
   try { compareFirmwareVersions(value, value); return true } catch { return false }
 }

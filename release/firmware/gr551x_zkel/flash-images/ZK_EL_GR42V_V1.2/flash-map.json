@@ -27,12 +27,12 @@
   "writeSucceeded": false,
   "files": {
     "config": "board.toml",
-    "firmware": "InkTag-BASIC-0.2.2.3-gr551x_zkel-full.zip",
-    "image": "InkTag-BASIC-0.2.2.3-gr551x_zkel-ZK_EL_GR42V_V1.2-flash.bin"
+    "firmware": "InkTag-BASIC-0.2.3.4-gr551x_zkel-full.zip",
+    "image": "InkTag-BASIC-0.2.3.4-gr551x_zkel-ZK_EL_GR42V_V1.2-flash.bin"
   },
   "image": {
     "bytes": 524288,
-    "sha256": "3cd0c654e852856aa7c5d0ef9e9b1a9ce8222b08cb20ad0b7edb0bf2247b980d"
+    "sha256": "43cd2e0ddbe8aac2a93a6950b04b579307fc9e1d2d267344119725d061c779e0"
   },
   "hardwareAccessed": false,
   "geometry": {
@@ -52,8 +52,8 @@
   "proRetained": false,
   "family": "gr551x_zkc42v",
   "package": {
-    "bytes": 344416,
-    "sha256": "b5fe31ab460741b93d96811b52dba311bb73caea2d06a0a302f793d46b00f637"
+    "bytes": 344540,
+    "sha256": "596646d27a008ca22047a53bc6f34c35cbc3c0719aff134d3064ca54545a7808"
   },
   "warnings": [
     "Optional old NVDS unavailable; initializing SDK defaults/unactivated."

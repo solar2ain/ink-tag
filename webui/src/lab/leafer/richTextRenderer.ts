@@ -1,4 +1,5 @@
-import { layoutRichText, type TextMetrics } from '../../../../packages/inktag-editor-core/src/richText'
+import { joinTextLines, textLines } from './textLines'
+import { layoutRichText, textLineHeight, type TextMetrics } from '../../../../packages/inktag-editor-core/src/richText'
 import type { RichText, Style, TextRun, Widget, PageMode } from '../../../../packages/inktag-editor-core/src/index'
 import { DevicePixelGfx, type DevicePixelFrame } from '../../device-gui/devicePixelGfx'
 import { missingDeviceGlyphs } from '../../device-gui/fontRenderer'
@@ -64,13 +65,24 @@ export function measureTextRun(run: TextRun, style: Style, useCreationFonts = fa
   return result
 }
 export function richTextLayout(w: Widget, content = w.cells[0][0].richText!, style = w.style, width=w.width, height=w.height, mode:PageMode='dynamic') {
-  return layoutRichText({ ...content, runs:content.runs.map(run=>{
+  const resolved = content.runs.map(run=>{
     const text=resolveLabText(w,run.text),font=run.fontId||(run.style?.fontFamily?undefined:style.fontId)
     // Host-raster pages may use browser fallback; an MCU font subset is not an admission gate.
     return mode!=='dynamic'&&font&&missingDeviceGlyphs(font,text).length
       ? {...run,text,fontId:undefined,scale:undefined,style:{...run.style,fontId:undefined,fontFamily:run.style?.fontFamily||style.fontFamily||'sans-serif'}}
       : {...run,text}
-  }) },style,width,height,(run, resolved) => measureTextRun(run, resolved, mode==='static'))
+  })
+  const measure = (run: TextRun, local: Style) => measureTextRun(run, local, mode === 'static')
+  let runs: TextRun[] = resolved
+  if (content.wrap) {
+    const lines = textLines(resolved, Math.max(1, width - 2 * (content.padding ?? 0)), run => {
+      const glyph = measure(run, { ...style, ...run.style })
+      return Math.max(glyph.right, glyph.advance) - Math.min(0, glyph.left)
+    }, true)
+    runs = joinTextLines(lines)
+  }
+  const lineHeight = content.lineHeight ?? (content.lineGap === undefined ? textLineHeight({ ...content, runs: resolved }, style) : undefined)
+  return layoutRichText({ ...content, runs, lineHeight }, style, width, height, measure)
 }
 const colors = ['#ffffff','#000000','#dc3026','#ebc219','#2c61a5','#137463','#e18b23']
 function colorIndex(hex: string) {
@@ -78,13 +90,23 @@ function colorIndex(hex: string) {
   const input=channels(hex), distances=colors.map(c=>channels(c).reduce((sum,v,i)=>sum+(v-input[i])**2,0))
   return distances.indexOf(Math.min(...distances))
 }
-export function richTextRaster(w: Widget, content: RichText, style=w.style, width=w.width,height=w.height,mode:PageMode='dynamic'): DevicePixelFrame & {alpha:Uint8Array} {
+export function richTextRaster(w: Widget, content: RichText, style=w.style, width=w.width,height=w.height,mode:PageMode='dynamic', firstBaseline?: number): DevicePixelFrame & {alpha:Uint8Array} {
   const length=Math.max(1,Math.round(width))*Math.max(1,Math.round(height))
   const frame = { width:Math.max(1,Math.round(width)),height:Math.max(1,Math.round(height)),pixels:new Uint8Array(length),alpha:new Uint8Array(length) }
-  for (const r of richTextLayout(w,content,style,width,height,mode).runs) {
+  const layout = richTextLayout(w,content,style,width,height,mode)
+  const dy = firstBaseline === undefined ? 0 : firstBaseline - layout.baselines[0]
+  for (const line of layout.underlines) {
+    const y = line.y + dy
+    if (y < 0 || y >= frame.height) continue
+    const start = y * frame.width + Math.max(0, line.x)
+    const end = y * frame.width + Math.min(frame.width, line.x + line.width)
+    frame.pixels.fill(colorIndex(line.color), start, end)
+    frame.alpha.fill(1, start, end)
+  }
+  for (const r of layout.runs) {
     const glyph=measureTextRun(r.run,r.style,mode==='static'), color=colorIndex(r.style.color)
     for(let y=0;y<glyph.height;y++) for(let x=0;x<glyph.width;x++) {
-      const px=r.x+glyph.left+x,py=r.y+glyph.top+y
+      const px=r.x+glyph.left+x,py=r.y+glyph.top+y+dy
       if(px>=0&&py>=0&&px<frame.width&&py<frame.height&&glyph.mask[y*glyph.width+x]) {frame.pixels[py*frame.width+px]=color;frame.alpha[py*frame.width+px]=1}
     }
   }

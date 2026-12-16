@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { colorCode, colors, controllerDisplayName, decodeScreenConfig, driverName, encodeScreenConfig, imageStoreCompatibilityChanged, makeScreenConfig, nativeUiScales, screenConfigsEqual, transferFormatFor, TransferFormat, transformRgba, validateScreenConfig } from './screen'
 
 describe('screen configuration wire contract', () => {
-  it('requires the full native200 viewport without restricting the older recipe', () => {
+  it('allows a cropped viewport on the native200 recipe while keeping its RAM geometry', () => {
     const native = makeScreenConfig({ driver: 0x2f, recipe: 2, color: 2, transform: 0,
       width: 200, height: 200, visibleX: 0, visibleY: 0, visibleWidth: 200, visibleHeight: 200 })
     expect(validateScreenConfig(native)).toBe(true)
@@ -11,12 +11,24 @@ describe('screen configuration wire contract', () => {
       { visibleWidth: 192 }, { visibleHeight: 192 },
       { visibleX: 8, visibleWidth: 192 }, { visibleY: 8, visibleHeight: 192 },
     ]) {
-      expect(validateScreenConfig({ ...native, ...viewport })).toBe(false)
-      expect(() => encodeScreenConfig({ ...native, ...viewport })).toThrow(RangeError)
+      expect(decodeScreenConfig(encodeScreenConfig({ ...native, ...viewport }))).toEqual({ ...native, ...viewport })
       expect(validateScreenConfig({ ...native, recipe: 1, ...viewport })).toBe(true)
     }
     for (let transform = 0; transform <= 15; transform++) {
       expect(validateScreenConfig({ ...native, transform })).toBe(true)
+    }
+    expect(validateScreenConfig({ ...native, width: 208 })).toBe(false)
+    expect(validateScreenConfig({ ...native, visibleX: 1 })).toBe(false)
+  })
+  it('allows UC8151 geometry and viewport offsets independent of the chosen plane polarity', () => {
+    const screen = makeScreenConfig({ driver: 0x11, color: 2, transform: 9, width: 128, height: 250,
+      visibleX: 6, visibleY: 1, visibleWidth: 122, visibleHeight: 248 })
+    for (const recipe of [0, 3]) {
+      const profile = { ...screen, recipe }
+      expect(decodeScreenConfig(encodeScreenConfig(profile))).toEqual(profile)
+      expect(validateScreenConfig({ ...profile, width: 122, visibleX: 0 })).toBe(true)
+      expect(validateScreenConfig({ ...profile, width: 161 })).toBe(false)
+      expect(validateScreenConfig({ ...profile, visibleX: 7 })).toBe(false)
     }
   })
   it('accepts a standard SSD1680 2.66-inch panel with rotation and mirror', () => {
@@ -83,6 +95,7 @@ describe('screen configuration wire contract', () => {
     })
     expect(validateScreenConfig(hanshow)).toBe(true)
     expect(driverName(0x33)).toBe('JD79668AA')
+    // The native BWR renderer sends planes, while this profile consumes packed 2bpp.
     expect(validateScreenConfig({ ...hanshow, color: 2 })).toBe(false)
   })
 

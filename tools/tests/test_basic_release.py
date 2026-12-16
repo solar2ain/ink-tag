@@ -28,6 +28,29 @@ def candidate():
     return manifest, record, release
 
 
+def test_basic_source_and_source_package_exclude_private_find_firmware():
+    private_paths = {
+        'firmware/common/ble/inktag_findmy_keyring.h',
+        'firmware/common/ble/inktag_findmy_owner.h',
+        'firmware/common/ble/inktag_findmy_p224.h',
+        'firmware/common/ble/test-vectors/inktag_findmy_p224_v1.json',
+        'firmware/common/storage/inktag_findmy_keyring_store.h',
+        'firmware/ports/onmicro/common/src/inktag_om_findmy_storage.h',
+        'protocol/find-keyring-v1-vectors.json',
+    }
+    assert not any((ROOT / path).is_file() for path in private_paths)
+    assert not (ROOT / 'firmware/common_pro').exists()
+    manifest, _, _ = candidate()
+    source, = manifest['sourceMaterials']
+    archive_path = ROOT / '.release-assets' / manifest['releaseTag'] / source['name']
+    with ZipFile(archive_path) as archive:
+        files = {name.removeprefix('InkTag-client-source/') for name in archive.namelist()}
+    assert not private_paths.intersection(files)
+    assert not any(name.startswith('firmware/common_pro/') for name in files)
+    assert 'cli/src/inktag_cli/findmy_commands.py' in files
+    assert 'tools/findmy/query_webui.py' in files
+
+
 @pytest.mark.parametrize('target', [
     'da14585_aesl', 'gr5331_zkel', 'gr551x_zkel', 'gr551x_zkel_internal',
     'nrf52811_aesl', 'nrf52832_priceetag', 'om6626_zkel', 'tlsr8359_hsel',
@@ -128,7 +151,13 @@ def test_firmware_bundle_covers_the_complete_release_tree_and_is_in_approval_sco
             assert f'{prefix}tools/internal/vendor/LICENSE' in inventory
         if board['buildTarget'].startswith('gr'):
             assert not any(name.startswith(prefix) and name.endswith('.whl') for name in inventory)
-            assert not any(name.startswith(f'{prefix}tools/internal/runtime/firmware/') for name in inventory)
+            runtime = f'{prefix}tools/internal/runtime/'
+            assert {name.removeprefix(runtime) for name in inventory
+                    if name.startswith(runtime + 'firmware/')} == {
+                'firmware/factory/native-font-template.json',
+                'firmware/ports/goodix/common/src/goodix-pin-backends.json',
+            }
+            assert (runtime + 'tools/hardware/activation-preservation.ps1') in inventory
         if board['buildTarget'] == 'nrf52811_aesl':
             assert not any(name.startswith(f'{prefix}tools/native-configs/') for name in inventory)
         if board['buildTarget'] == 'da14585_aesl':

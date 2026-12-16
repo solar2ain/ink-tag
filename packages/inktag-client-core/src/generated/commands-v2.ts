@@ -480,6 +480,7 @@ export const PanelRecipeV2 = {
     STANDARD: 0x00,
     SES_SE2213FS093: 0x01,
     SES_SE2266FS093: 0x02,
+    BWR_BLACK_DIRECT: 0x03,
   },
   UC8159: {
     STANDARD: 0x00,
@@ -526,6 +527,7 @@ export const PanelRecipeV2 = {
     STANDARD: 0x00,
     HUAWEI_398_A0: 0x01,
     HUAWEI_398_A1: 0x02,
+    HUAWEI_398_A11: 0x03,
   },
   JD79665CA: {
     LENMORY_H364F067_E6: 0x01,
@@ -557,7 +559,7 @@ export const PanelRecipeV2 = {
 
 export const ScreenControllerRegistryV2 = [
   { id: 0x10, name: 'UC8XXX', family: 'UC8XXX', recipes: [{ id: 0x00, name: 'STANDARD' }, { id: 0x01, name: 'HANSHOW_NOWA_213R_N', experimental: true }] },
-  { id: 0x11, name: 'UC8151', family: 'UC8XXX', recipes: [{ id: 0x00, name: 'STANDARD' }, { id: 0x01, name: 'SES_SE2213FS093' }, { id: 0x02, name: 'SES_SE2266FS093' }] },
+  { id: 0x11, name: 'UC8151', family: 'UC8XXX', recipes: [{ id: 0x00, name: 'STANDARD' }, { id: 0x01, name: 'SES_SE2213FS093' }, { id: 0x02, name: 'SES_SE2266FS093' }, { id: 0x03, name: 'BWR_BLACK_DIRECT' }] },
   { id: 0x12, name: 'UC8159', family: 'UC8XXX', recipes: [{ id: 0x00, name: 'STANDARD' }] },
   { id: 0x13, name: 'UC8176', family: 'UC8XXX', recipes: [{ id: 0x00, name: 'STANDARD' }, { id: 0x01, name: 'ZKC42V_FACTORY' }] },
   { id: 0x14, name: 'UC8179', family: 'UC8XXX', recipes: [{ id: 0x00, name: 'STANDARD' }] },
@@ -569,7 +571,7 @@ export const ScreenControllerRegistryV2 = [
   { id: 0x24, name: 'SSD1683', family: 'SSD1XXX', recipes: [{ id: 0x00, name: 'STANDARD' }, { id: 0x01, name: 'ZKC42VM_FACTORY' }] },
   { id: 0x2f, name: 'SSD1XXX', family: 'SSD1XXX', experimental: true, recipes: [{ id: 0x01, name: 'HANSHOW_200_BWR_OLD', experimental: true }, { id: 0x02, name: 'HANSHOW_HSEL5_154M02_NATIVE_OTP' }] },
   { id: 0x30, name: 'JD79661', family: 'JD79XXX', recipes: [{ id: 0x00, name: 'STANDARD' }, { id: 0x01, name: 'ZKC21B_FACTORY_B2' }] },
-  { id: 0x31, name: 'JD79665AA', family: 'JD79XXX', recipes: [{ id: 0x00, name: 'STANDARD' }, { id: 0x01, name: 'HUAWEI_398_A0' }, { id: 0x02, name: 'HUAWEI_398_A1' }] },
+  { id: 0x31, name: 'JD79665AA', family: 'JD79XXX', recipes: [{ id: 0x00, name: 'STANDARD' }, { id: 0x01, name: 'HUAWEI_398_A0' }, { id: 0x02, name: 'HUAWEI_398_A1' }, { id: 0x03, name: 'HUAWEI_398_A11' }] },
   { id: 0x32, name: 'JD79665CA', family: 'JD79XXX', recipes: [{ id: 0x01, name: 'LENMORY_H364F067_E6' }] },
   { id: 0x33, name: 'JD79668AA', family: 'JD79XXX', recipes: [{ id: 0x00, name: 'STANDARD' }, { id: 0x01, name: 'HANSHOW_NEBULAR_420R_N' }, { id: 0x02, name: 'ZKC42B_FACTORY_B3' }] },
   { id: 0x34, name: 'JD79653A', family: 'JD79XXX', experimental: true, recipes: [{ id: 0x01, name: 'STELLAR_154_BWR', experimental: true }] },
@@ -580,7 +582,7 @@ export const ScreenControllerRegistryV2 = [
 
 export const ScreenRuleRegistryV2 = [
   { controller: 0x2f, recipe: 0x01, colors: [2], widthAlignment: 8, maxWidth: 200, maxHeight: 200, fixedSizes: [[200, 200]], colorFixedSizes: [], transferFormat: 0 },
-  { controller: 0x2f, recipe: 0x02, colors: [2], widthAlignment: 8, maxWidth: 200, maxHeight: 200, fixedSizes: [[200, 200]], colorFixedSizes: [], transferFormat: 0, fullViewport: true },
+  { controller: 0x2f, recipe: 0x02, colors: [2], widthAlignment: 8, maxWidth: 200, maxHeight: 200, fixedSizes: [[200, 200]], colorFixedSizes: [], transferFormat: 0 },
   { controller: 0x34, recipe: 0x01, colors: [2], widthAlignment: 8, maxWidth: 200, maxHeight: 200, fixedSizes: [[200, 200]], colorFixedSizes: [], transferFormat: 0 },
   { controller: 0x3f, recipe: 0x02, colors: [3], widthAlignment: 4, maxWidth: 200, maxHeight: 200, fixedSizes: [[200, 200]], colorFixedSizes: [], transferFormat: 3 },
   { controller: 0x3f, recipe: 0x03, colors: [3], widthAlignment: 4, maxWidth: 152, maxHeight: 296, fixedSizes: [[152, 296]], colorFixedSizes: [], transferFormat: 3 },
@@ -590,10 +592,11 @@ export const ScreenRuleRegistryV2 = [
   { controller: 0x40, recipe: 0x01, colors: [10], widthAlignment: 2, maxWidth: 240, maxHeight: 240, fixedSizes: [[240, 240]], colorFixedSizes: [], transferFormat: 5 },
   { controller: 0x10, recipe: 0x00, colors: [1, 2], widthAlignment: 8, maxWidth: 800, maxHeight: 600, fixedSizes: [], colorFixedSizes: [], transferFormat: 0 },
   { controller: 0x10, recipe: 0x01, colors: [2], widthAlignment: 8, maxWidth: 128, maxHeight: 250, fixedSizes: [[128, 250]], colorFixedSizes: [], transferFormat: 0 },
-  { controller: 0x11, recipe: 0x00, colors: [2], widthAlignment: 8, maxWidth: 152, maxHeight: 296, fixedSizes: [[104, 212], [152, 296]], colorFixedSizes: [], transferFormat: 0 },
+  { controller: 0x11, recipe: 0x00, colors: [2], widthAlignment: 1, maxWidth: 160, maxHeight: 296, fixedSizes: [], colorFixedSizes: [], transferFormat: 0 },
+  { controller: 0x11, recipe: 0x03, colors: [2], widthAlignment: 1, maxWidth: 160, maxHeight: 296, fixedSizes: [], colorFixedSizes: [], transferFormat: 0 },
   { controller: 0x11, recipe: 0x01, colors: [2], widthAlignment: 8, maxWidth: 104, maxHeight: 212, fixedSizes: [[104, 212]], colorFixedSizes: [], transferFormat: 0 },
   { controller: 0x11, recipe: 0x02, colors: [2], widthAlignment: 8, maxWidth: 152, maxHeight: 296, fixedSizes: [[152, 296]], colorFixedSizes: [], transferFormat: 0 },
-  { controller: 0x12, recipe: 0x00, colors: [1, 2], widthAlignment: 2, maxWidth: 800, maxHeight: 600, fixedSizes: [], colorFixedSizes: [], transferFormat: 5 },
+  { controller: 0x12, recipe: 0x00, colors: [1, 2], widthAlignment: 2, maxWidth: 640, maxHeight: 480, fixedSizes: [], colorFixedSizes: [], transferFormat: 5 },
   { controller: 0x13, recipe: 0x00, colors: [1, 2], widthAlignment: 8, maxWidth: 800, maxHeight: 600, fixedSizes: [], colorFixedSizes: [], transferFormat: 0 },
   { controller: 0x13, recipe: 0x01, colors: [2], widthAlignment: 8, maxWidth: 400, maxHeight: 300, fixedSizes: [[400, 300]], colorFixedSizes: [], transferFormat: 0 },
   { controller: 0x14, recipe: 0x00, colors: [1, 2], widthAlignment: 8, maxWidth: 960, maxHeight: 680, fixedSizes: [], colorFixedSizes: [], transferFormat: 0 },
@@ -601,7 +604,7 @@ export const ScreenRuleRegistryV2 = [
   { controller: 0x15, recipe: 0x01, colors: [2], widthAlignment: 8, maxWidth: 400, maxHeight: 300, fixedSizes: [[400, 300]], colorFixedSizes: [], transferFormat: 0 },
   { controller: 0x20, recipe: 0x00, colors: [1, 2], widthAlignment: 8, maxWidth: 400, maxHeight: 300, fixedSizes: [], colorFixedSizes: [], transferFormat: 0 },
   { controller: 0x20, recipe: 0x01, colors: [2], widthAlignment: 8, maxWidth: 128, maxHeight: 250, fixedSizes: [[128, 250]], colorFixedSizes: [], transferFormat: 0 },
-  { controller: 0x21, recipe: 0x00, colors: [1, 2], widthAlignment: 8, maxWidth: 152, maxHeight: 152, fixedSizes: [[152, 152]], colorFixedSizes: [], transferFormat: 0 },
+  { controller: 0x21, recipe: 0x00, colors: [1, 2], widthAlignment: 8, maxWidth: 160, maxHeight: 296, fixedSizes: [], colorFixedSizes: [], transferFormat: 0 },
   { controller: 0x21, recipe: 0x01, colors: [2], widthAlignment: 8, maxWidth: 152, maxHeight: 152, fixedSizes: [[152, 152]], colorFixedSizes: [], transferFormat: 0 },
   { controller: 0x22, recipe: 0x00, colors: [1, 2, 4], widthAlignment: 8, maxWidth: 960, maxHeight: 680, fixedSizes: [], colorFixedSizes: [{ color: 4, sizes: [[800, 480]] }], transferFormat: 0 },
   { controller: 0x23, recipe: 0x00, colors: [1, 2], widthAlignment: 8, maxWidth: 176, maxHeight: 296, fixedSizes: [], colorFixedSizes: [], transferFormat: 0 },
@@ -613,6 +616,7 @@ export const ScreenRuleRegistryV2 = [
   { controller: 0x31, recipe: 0x00, colors: [3], widthAlignment: 4, maxWidth: 800, maxHeight: 600, fixedSizes: [], colorFixedSizes: [], transferFormat: 3 },
   { controller: 0x31, recipe: 0x01, colors: [3], widthAlignment: 4, maxWidth: 768, maxHeight: 552, fixedSizes: [[768, 552]], colorFixedSizes: [], transferFormat: 3 },
   { controller: 0x31, recipe: 0x02, colors: [3], widthAlignment: 4, maxWidth: 768, maxHeight: 552, fixedSizes: [[768, 552]], colorFixedSizes: [], transferFormat: 3 },
+  { controller: 0x31, recipe: 0x03, colors: [3], widthAlignment: 4, maxWidth: 768, maxHeight: 600, fixedSizes: [[768, 600]], colorFixedSizes: [], transferFormat: 3 },
   { controller: 0x32, recipe: 0x01, colors: [10], widthAlignment: 4, maxWidth: 760, maxHeight: 568, fixedSizes: [[760, 568]], colorFixedSizes: [], transferFormat: 6 },
   { controller: 0x33, recipe: 0x00, colors: [2, 3], widthAlignment: 4, maxWidth: 400, maxHeight: 300, fixedSizes: [], colorFixedSizes: [], transferFormat: 3 },
   { controller: 0x33, recipe: 0x01, colors: [3], widthAlignment: 4, maxWidth: 400, maxHeight: 300, fixedSizes: [[400, 300]], colorFixedSizes: [], transferFormat: 3 },

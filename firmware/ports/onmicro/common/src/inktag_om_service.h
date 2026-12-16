@@ -24,6 +24,7 @@ typedef enum {
     INKTAG_OM_EVT_NOTIFY_DISABLED,
     INKTAG_OM_EVT_RX_DATA,
     INKTAG_OM_EVT_NOTIFY_COMPLETE,
+    INKTAG_OM_EVT_RECOVERY_ACK_COMPLETE,
 } inktag_om_evt_type_t;
 
 typedef struct {
@@ -40,6 +41,7 @@ typedef struct {
 } inktag_om_service_init_t;
 
 uint32_t inktag_om_service_init(inktag_om_service_init_t *p_init);
-uint32_t inktag_om_notify(uint8_t conn_idx, const uint8_t *p_data, uint16_t length);
+uint32_t inktag_om_notify(uint8_t conn_idx, const uint8_t *p_data, uint16_t length,
+                          bool recovery_ack);
 
 #endif

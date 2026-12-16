@@ -2,15 +2,15 @@
   "format": "DA-programmer-tools-v1",
   "kind": "tools-only",
   "buildTarget": "da14585_aesl",
-  "toolsVersion": "0.2.0.24",
-  "source": "364bcfcfa7634f9980868e897f20c31247c1d500",
+  "toolsVersion": "0.2.0.25",
+  "source": "5ce04f7b593301a9ca86eb5ee0d3b653becc8e77",
   "firmwareIncluded": false,
   "fullHelperBundled": true,
   "physicalWriterQualified": false,
   "files": {
     "README.md": {
-      "bytes": 1533,
-      "sha256": "32e65e79bcaa73e2f80e8cd2b80720bf0ea69e98c89c40931d81dcef5a163e13"
+      "bytes": 1741,
+      "sha256": "c4ca65af1a73c65a84aecaaaf2cdbff6370de1e02092f36cdebd3bad8aac1825"
     },
     "tools/DA14585-SRAM-HELPER-NOTICE.md": {
       "bytes": 2280,
@@ -41,8 +41,8 @@
       "sha256": "0f183172ce2d0ce86bf32c27dde76d2d77ceb0ce1a4f974dea1489ba6395dd7c"
     },
     "tools/internal/da14585-board-config.py": {
-      "bytes": 8286,
-      "sha256": "de2444d92ba74e328614db2f35a3f323e8668bb4e10af610753d346e39dc80b3"
+      "bytes": 9184,
+      "sha256": "458f2120600c1697520914d1c7c81fcc3d351adaf1d715e8ce68e0d24118a481"
     },
     "tools/internal/da14585-clean-bin.py": {
       "bytes": 22086,
@@ -105,12 +105,12 @@
       "sha256": "74f976667a16c5b3e187765117f457fd5dd8fb53e3ed5bac7e01a119342a479d"
     },
     "README.en.md": {
-      "bytes": 1647,
-      "sha256": "592cc818eaef2fd37d4d6fe76e308ab887effae19713247e14c379df0c24a40a"
+      "bytes": 1861,
+      "sha256": "9a0e1a9ab6acea57625c6a7afe2fbf2447341f60aad2b543f4725e83330020f5"
     }
   },
-  "baseToolsVersion": "0.2.0.19",
-  "baseToolManifestSha256": "9aa9fe4fca80a562e3150a33b4f3f2a5cab0ffaa4d64c68fee4187d0b64f22a4",
+  "baseToolsVersion": "0.2.0.24",
+  "baseToolManifestSha256": "ce7508ab8f9a66c45e62fa377a00881ae9848230758f907204c084b7df4e79a5",
   "sourcePatches": [
     {
       "commit": "b9167f6ebf4531541d1033d718a21a142522ad74",

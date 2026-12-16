@@ -70,8 +70,7 @@
         ]
       ],
       "color_fixed_sizes": {},
-      "transfer_format": 0,
-      "full_viewport": true
+      "transfer_format": 0
     },
     "13313": {
       "colors": [
@@ -235,21 +234,25 @@
       "colors": [
         2
       ],
-      "align": 8,
+      "align": 1,
       "max": [
-        152,
+        160,
         296
       ],
-      "fixed_sizes": [
-        [
-          104,
-          212
-        ],
-        [
-          152,
-          296
-        ]
+      "fixed_sizes": [],
+      "color_fixed_sizes": {},
+      "transfer_format": 0
+    },
+    "4355": {
+      "colors": [
+        2
       ],
+      "align": 1,
+      "max": [
+        160,
+        296
+      ],
+      "fixed_sizes": [],
       "color_fixed_sizes": {},
       "transfer_format": 0
     },
@@ -296,8 +299,8 @@
       ],
       "align": 2,
       "max": [
-        800,
-        600
+        640,
+        480
       ],
       "fixed_sizes": [],
       "color_fixed_sizes": {},
@@ -420,15 +423,10 @@
       ],
       "align": 8,
       "max": [
-        152,
-        152
+        160,
+        296
       ],
-      "fixed_sizes": [
-        [
-          152,
-          152
-        ]
-      ],
+      "fixed_sizes": [],
       "color_fixed_sizes": {},
       "transfer_format": 0
     },
@@ -479,15 +477,10 @@
       ],
       "align": 8,
       "max": [
-        128,
-        250
+        176,
+        296
       ],
-      "fixed_sizes": [
-        [
-          128,
-          250
-        ]
-      ],
+      "fixed_sizes": [],
       "color_fixed_sizes": {},
       "transfer_format": 0
     },
@@ -744,6 +737,7 @@
     "4352": false,
     "4353": false,
     "4354": false,
+    "4355": false,
     "4608": false,
     "4864": false,
     "4865": false,
@@ -782,6 +776,13 @@
     "16133": false
   },
   "boards": {
+    "HSELAQ_04_37MG_38": {
+      "hardware": "om6626_hsela",
+      "boardId": 4,
+      "layout": "layout-v1",
+      "signature": 827738191,
+      "family": "om6626_hsela"
+    },
     "ZK_EL_OM21BA_V1.1": {
       "hardware": "om6626_zkc21b",
       "boardId": 1,
@@ -807,7 +808,7 @@
   "defaultPreferences": "4f4d55310101000a00090001ff00ff00ff0000ffffd007010100000000000000000000000000000000004c",
   "sourceInputs": {
     "tools/hardware/onmicro_full_config.py": "0892a3928a4db2fb9441e70a4037573440e3fd42eb07f5194fc1272eca288274",
-    "tools/hardware/_om_full_formats/generated_commands_v2.py": "4491401c5fcaf5c5407eacb6113e8d078aa20af52bf8fb691a1488bc0bdb5f32",
-    "tools/hardware/_om_full_formats/generated_busy_defaults.py": "fbf52a9bdb9e6ba65dab641127106c8113d7b4d580113d95780edd3d7a1159db"
+    "tools/hardware/_om_full_formats/generated_commands_v2.py": "a083b7d273d93cd4e8d3f78209be90dc8ec3e329ec4a2fa77a024e4ac67406bc",
+    "tools/hardware/_om_full_formats/generated_busy_defaults.py": "5e659479a0b50c375ff5687342eec7132234e5f2a6bc3963846048602fe23374"
   }
 }

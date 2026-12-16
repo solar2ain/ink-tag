@@ -498,6 +498,20 @@
 #define INKTAG_HSEL3266Q_NFC_CONTROL_ADDRESS 0x03B2u
 #define INKTAG_HSEL3266Q_NFC_CONTROL_VALUE 0x03u
 
+/* PolarisPro-750Q-N: reported working display and PB0 supply routes. */
+#define INKTAG_HSEL3750Q_EPD_MOSI_GPIO GPIO_PB6
+#define INKTAG_HSEL3750Q_EPD_SCLK_GPIO GPIO_PD7
+#define INKTAG_HSEL3750Q_EPD_CS_GPIO GPIO_PD2
+#define INKTAG_HSEL3750Q_EPD_DC_GPIO GPIO_PB7
+#define INKTAG_HSEL3750Q_EPD_RESET_GPIO GPIO_PD4
+#define INKTAG_HSEL3750Q_EPD_BUSY_GPIO GPIO_PA1
+#define INKTAG_HSEL3750Q_EPD_ENABLE_GPIO GPIO_PB5
+#define INKTAG_HSEL3750Q_SUPPLY_ADC_GPIO GPIO_PB0
+#define INKTAG_HSEL3750Q_LED_RED_GPIO 0u
+#define INKTAG_HSEL3750Q_LED_GREEN_GPIO 0u
+#define INKTAG_HSEL3750Q_LED_BLUE_GPIO 0u
+#define INKTAG_HSEL3750Q_VERIFIED_FLASH_WINDOW_BYTES (512u * 1024u)
+
 /* hs_hsel5101_200bwr exact-backend facts. */
 /* Human-confirmed HS_EL5101_5M_60_04; independent original SHA FAD626AB...
  * CCC6. Selected display module3D000 uses PB6/PB5/PB4/PD7, PA1 BUSY;
@@ -726,6 +740,9 @@ static const inktag_tlsr_board_profile_t s_hsel3266q =
          * This is electrical data; rail/NFC/active drive are unchanged. */
         INKTAG_HSEL3266Q_VERIFIED_FLASH_WINDOW_BYTES,
         PM_PIN_UP_DOWN_FLOAT, true);
+static const inktag_tlsr_board_profile_t s_hsel3750q =
+    SMALL_Q_PROFILE(INKTAG_HSEL3750Q, 0u, INKTAG_HSEL3750Q_VERIFIED_FLASH_WINDOW_BYTES,
+        PM_PIN_UP_DOWN_FLOAT, true);
 static const inktag_tlsr_board_profile_t s_hsel5101200 = {
     .epd_mosi = INKTAG_HSEL5101200_EPD_MOSI_GPIO,
     .epd_clk = INKTAG_HSEL5101200_EPD_SCLK_GPIO,
@@ -872,10 +889,11 @@ static const inktag_tlsr_recovery_profile_t r_nowa = RECOVERY_PROFILE(INKTAG_NOW
 static const inktag_tlsr_recovery_profile_t r_nowa213 = RECOVERY_PROFILE(INKTAG_NOWA213);
 static const inktag_tlsr_recovery_profile_t r_nebular = RECOVERY_PROFILE(INKTAG_NEBULAR);
 static const inktag_tlsr_recovery_profile_t r_nebular213 = RECOVERY_PROFILE(INKTAG_NEBULAR213);
-/* Independently recovered PB0 VDD route on selectors5..9; all LED routing
+/* Matching PB0 supply routes; all LED routing
  * still comes from the small persistent record, not a full board descriptor. */
 #if INKTAG_NEBULARPRO154Q_SUPPLY_ADC_GPIO != INKTAG_STELLARPRO154Q_SUPPLY_ADC_GPIO || \
     INKTAG_HSEL3266Q_SUPPLY_ADC_GPIO != INKTAG_STELLARPRO154Q_SUPPLY_ADC_GPIO || \
+    INKTAG_HSEL3750Q_SUPPLY_ADC_GPIO != INKTAG_STELLARPRO154Q_SUPPLY_ADC_GPIO || \
     INKTAG_HSEL5101200_SUPPLY_ADC_GPIO != INKTAG_STELLARPRO154Q_SUPPLY_ADC_GPIO || \
     INKTAG_HSEL5154M02_SUPPLY_ADC_GPIO != INKTAG_STELLARPRO154Q_SUPPLY_ADC_GPIO || \
     INKTAG_STELLAR154_SUPPLY_ADC_GPIO != INKTAG_STELLARPRO154Q_SUPPLY_ADC_GPIO

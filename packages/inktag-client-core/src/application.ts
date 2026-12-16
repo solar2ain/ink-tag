@@ -61,9 +61,8 @@ export function clientNavigation(includeProPages: boolean): ClientNavigationItem
 
 export type ClientPlatform = 'static' | 'standalone' | 'server' | 'miniapp'
 
-/** Find requires a backend and is deliberately absent in the native Mini Program. */
-export function clientNavigationFor(platform: ClientPlatform, includeProPages = false): ClientNavigationItem[] {
-  return clientNavigation(includeProPages).filter((item) => platform !== 'miniapp' || item.key !== 'find')
+export function clientNavigationFor(_platform: ClientPlatform, includeProPages = false): ClientNavigationItem[] {
+  return clientNavigation(includeProPages)
 }
 
 export function clientPageMetadata(key: ClientPageKey): ClientNavigationItem {

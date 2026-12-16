@@ -92,8 +92,14 @@ static void service_event_cb(uint16_t evt_id, const omble_evt_t *evt) {
     } else if (evt_id == OB_GATT_EVT_MTU_EXCHANGED) {
         s_env.mtu_payload = (evt->gatt.mtu_exchanged.mtu > 3) ? (evt->gatt.mtu_exchanged.mtu - 3) : 20;
     } else if (evt_id == OB_GATT_EVT_TX_COMPLETE) {
-        if (evt->gatt.tx_complete.id == s_env.start_handle) {
-            inktag_om_evt_t event = {.evt_type = INKTAG_OM_EVT_NOTIFY_COMPLETE, .conn_idx = 0};
+        uint16_t id = evt->gatt.tx_complete.id;
+        bool recovery_ack = id == attr_handle(INKTAG_IDX_EPD_VAL);
+        if (id == s_env.start_handle || recovery_ack) {
+            inktag_om_evt_t event = {
+                .evt_type = recovery_ack ? INKTAG_OM_EVT_RECOVERY_ACK_COMPLETE :
+                                           INKTAG_OM_EVT_NOTIFY_COMPLETE,
+                .conn_idx = evt->gatt.conn_idx,
+            };
             emit(&event);
         }
     }
@@ -111,7 +117,8 @@ uint32_t inktag_om_service_init(inktag_om_service_init_t *p_init) {
     return err;
 }
 
-uint32_t inktag_om_notify(uint8_t conn_idx, const uint8_t *p_data, uint16_t length) {
+uint32_t inktag_om_notify(uint8_t conn_idx, const uint8_t *p_data, uint16_t length,
+                          bool recovery_ack) {
     if (!s_env.notify_enabled) return 1;
     if (!p_data || length == 0 || length > INKTAG_OM_MAX_DATA_LEN) return 2;
 
@@ -120,7 +127,9 @@ uint32_t inktag_om_notify(uint8_t conn_idx, const uint8_t *p_data, uint16_t leng
         attr_handle(INKTAG_IDX_EPD_VAL),
         p_data,
         length,
-        s_env.start_handle,
+        /* The SDK returns this ID on TX_COMPLETE. Use the value handle
+         * to distinguish Recovery's ACK from other notifications. */
+        recovery_ack ? attr_handle(INKTAG_IDX_EPD_VAL) : s_env.start_handle,
     };
     return ob_gatts_send_hvx(conn_idx, &hvx);
 }

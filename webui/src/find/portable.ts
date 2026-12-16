@@ -64,7 +64,7 @@ function passwordBytes(password: string) {
   const encoded = encoder.encode(password)
   if (Array.from(password).length < 6 || Array.from(password).length > 512 ||
       new TextDecoder().decode(encoded) !== password) throw new Error('迁移口令需要6–512个字符。')
-  if (!globalThis.crypto?.subtle) throw new Error('此浏览器不能安全加密，请使用HTTPS或支持的本地浏览器。')
+  if (typeof crypto === 'undefined' || !crypto.subtle) throw new Error('当前环境不能安全加密。')
   return encoded
 }
 export function generateMigrationPassword() {
@@ -80,15 +80,19 @@ async function keyFor(password: string, salt: Uint8Array) {
     raw, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
 }
 
-export async function encryptPortableBackup(payload: PortableBackup, password: string) {
+type RandomBytes = (length: number) => Promise<Uint8Array<ArrayBuffer>>
+
+export async function encryptPortableBackup(payload: PortableBackup, password: string, random?: RandomBytes) {
   passwordBytes(password)
   const plain = encoder.encode(JSON.stringify(payload))
   if (plain.length > MAX_PLAIN) throw new Error('Find备份超过8MiB。')
-  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12))
-  const key = await keyFor(password, salt)
-  const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: buffer(iv), additionalData: buffer(AAD), tagLength: 128 }, key, buffer(plain)))
-  plain.fill(0)
-  return BACKUP_PREFIX + b64(concat(new Uint8Array([1]), salt, iv, cipher))
+  try {
+    const salt = random ? await random(16) : crypto.getRandomValues(new Uint8Array(16))
+    const iv = random ? await random(12) : crypto.getRandomValues(new Uint8Array(12))
+    const key = await keyFor(password, salt)
+    const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: buffer(iv), additionalData: buffer(AAD), tagLength: 128 }, key, buffer(plain)))
+    return BACKUP_PREFIX + b64(concat(new Uint8Array([1]), salt, iv, cipher))
+  } finally { plain.fill(0) }
 }
 
 export async function decryptPortableBackup(text: string, password: string): Promise<PortableBackup> {
@@ -189,23 +193,23 @@ export async function materialFingerprint(materialHex: string) {
   const material = bytes(materialHex), pub = masterPublic(materialHex)
   return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', buffer(concat(encoder.encode('InkTag/Find/public-only/v2'), pub, material.slice(28)))))).slice(0, 32)
 }
-export async function newPortableIdentity(metadata: OwnerMetadata): Promise<PortableIdentity> {
-  if (!globalThis.crypto?.subtle) throw new Error('此浏览器不能安全加密，请使用HTTPS或支持的本地浏览器。')
+export async function newPortableIdentity(metadata: OwnerMetadata, random?: RandomBytes): Promise<PortableIdentity> {
+  if (typeof crypto === 'undefined' || !crypto.subtle) throw new Error('当前环境不能安全加密。')
   if (!/^activation:(?!0{16}$)[0-9A-Fa-f]{16}$/.test(metadata.deviceId)) throw new Error('无法确认设备固定身份。')
   for (const name of ['deviceId', 'deviceName', 'bluetoothName', 'findNote'] as const) {
     const field = metadata[name]
     if (typeof field !== 'string' || Array.from(field).length > (name === 'deviceId' ? 128 : 64) || /[\x00-\x1f]/.test(field)) throw new Error('标签名称或身份格式无效。')
   }
   let scalar: Uint8Array, k: Uint8Array
-  do { scalar = crypto.getRandomValues(new Uint8Array(28)) } while (number(scalar) === 0n || number(scalar) >= ORDER)
-  do { k = crypto.getRandomValues(new Uint8Array(16)) } while (k.every(n => n === 0) || k.every(n => n === 255))
+  do { scalar = random ? await random(28) : crypto.getRandomValues(new Uint8Array(28)) } while (number(scalar) === 0n || number(scalar) >= ORDER)
+  do { k = random ? await random(16) : crypto.getRandomValues(new Uint8Array(16)) } while (k.every(n => n === 0) || k.every(n => n === 255))
   const materialHex = hex(concat(scalar, k))
   scalar.fill(0); k.fill(0)
   return { deviceId: metadata.deviceId, deviceName: metadata.deviceName, bluetoothName: metadata.bluetoothName,
     findNote: metadata.findNote, fingerprint: await materialFingerprint(materialHex), materialHex,
     derivationVersion: 2, periodSeconds: 900, createdAt: new Date().toISOString(), tracks: [] }
 }
-export function singleIdentityBackup(identity: PortableIdentity): PortableBackup {
+export function singleIdentityBackup(identity: PortableEntry): PortableBackup {
   return { format: 'inktag-find-backup', version: 1, identities: [identity], selectedFingerprint: identity.fingerprint }
 }
 export function ownerStage(identity: PortableIdentity, nonceHex: string) {

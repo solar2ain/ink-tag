@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { legacyAdjustFrame } from './dither'
-import { imageDefaults } from './defaults'
-import { directPreviewFrame } from './optimize'
+import { imageDefaults, directPreviewFrame } from './optimize'
 import { paletteForColor } from './processing'
 import { remapCoolColors } from './warmColors'
 

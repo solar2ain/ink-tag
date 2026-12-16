@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "generate:template-previews": "node tools/generate-template-previews.mjs",
     "generate:device-fonts": "node tools/generate-device-fonts.mjs && node tools/generate-glyph-catalog.mjs",
     "predev": "npm run generate:device-fonts && node tools/verify-native-preview.mjs",
     "dev": "vite --host 0.0.0.0",

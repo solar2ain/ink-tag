@@ -6,6 +6,7 @@ import { imageDefaults } from './defaults'
 import type { SerialScreen } from '../nfc/serialTag'
 
 export interface ImageEditorDraft {
+  caption?: import('./caption').Caption
   source: HTMLImageElement | null
   sourceUrl: string
   fileName: string

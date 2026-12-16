@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
 import { verifyDownload } from '../protocol/updates'
-import { downloadFirmwareFile } from '../protocol/firmwareUpdate'
+import { compareFirmwareVersions, downloadFirmwareFile } from '../protocol/firmwareUpdate'
 import { AboutInkTag } from '../components/GettingStarted'
 import { ClientPreferences } from './PreferencesPage'
 import { useTranslation } from '../preferences'
@@ -31,7 +31,7 @@ import { RecoveryReadButton } from '../components/RecoveryReadButton'
 import { LabPanel } from './LabPage'
 import { db, type ScreenProfileRecord } from '../data/db'
 import { getDevicePreference, updateDevicePreference } from '../data/devicePreferences'
-import { builtInScreenProfiles, findScreenProfileForDevice, screenDriverAllowedOnBoard, screenProfileAllowedOnBoard, screenProfileConfigForDevice, screenRecipeDisplayName, sortScreenProfiles, type ScreenProfile } from '../data/screenProfiles'
+import { builtInScreenProfiles, displayScreenResolution, findScreenProfileForDevice, screenDriverAllowedOnBoard, screenProfileAllowedOnBoard, screenProfileConfigForDevice, screenRecipeDisplayName, sortScreenProfiles, type ScreenProfile } from '../data/screenProfiles'
 import { inktagClient } from '../protocol/client'
 import { AdvertisingSettings } from '../components/AdvertisingSettings'
 import { PROTOCOL_V2_VERSION } from '../protocol/generatedCommandsV2'
@@ -212,6 +212,7 @@ function ScreenSettings() {
   const fallback = useMemo<ScreenConfig>(() => makeScreenConfig({ driver: 0x24, color: 2, transform: 0, width: 400, height: 300, visibleX: 0, visibleY: 0, visibleWidth: 400, visibleHeight: 300 }), [])
   const [form, setForm] = useState<ScreenConfig>(current || fallback)
   const [advanced, setAdvanced] = useState(false)
+  const [customResolution, setCustomResolution] = useState(false)
   const [selectedProfile, setSelectedProfile] = useState('')
   const [userProfiles, setUserProfiles] = useState<ScreenProfile[]>([])
   const [profileEditor, setProfileEditor] = useState(false)
@@ -252,6 +253,17 @@ function ScreenSettings() {
   const update = (patch: Partial<ScreenConfig>) => {
     setSelectedProfile('')
     setForm((value) => ({ ...value, ...patch }))
+  }
+  const a11 = builtInScreenProfiles.find(({ id, config }) =>
+    id === 'huawei_398_a11' && config.driver === form.driver && config.recipe === form.recipe,
+  )?.config
+  const resolution = a11 && form.width === a11.width && form.height === a11.height ? displayScreenResolution(a11) : form
+  const readbackResolution = current && displayScreenResolution(current)
+  const matchingResolution = resolutions.find(([, width, height]) => width === resolution.width && height === resolution.height)
+  const useCustomResolution = customResolution || !matchingResolution
+  const changeResolution = (width: number, height: number) => {
+    const full = form.visibleX === 0 && form.visibleY === 0 && form.visibleWidth === form.width && form.visibleHeight === form.height
+    update(full ? { width, height, visibleWidth: width, visibleHeight: height } : { width, height })
   }
   const rotation = form.transform & 3
   const valid = validateScreenConfig(form)
@@ -302,9 +314,11 @@ function ScreenSettings() {
     if (!current) return
     setForm(current)
     setSelectedProfile('')
+    setCustomResolution(false)
   }, [current])
 
   const chooseProfile = (profile: ScreenProfile) => {
+    setCustomResolution(false)
     setSelectedProfile(profile.id)
     setForm(screenProfileConfigForDevice(profile, current))
   }
@@ -421,31 +435,49 @@ function ScreenSettings() {
   }
 
   return <section>
-    <div className="panel-title"><div><h2>屏幕配置</h2><p>配置屏幕驱动、尺寸、颜色及方向。</p></div><button className="button secondary" onClick={() => { setProfileMeta((value) => ({ ...value, size: resolutions.find(([, width, height]) => width === form.width && height === form.height)?.[0] || value.size })); setProfileEditor(!profileEditor) }}><BookmarkPlus />保存新 Profile</button></div>
+    <div className="panel-title"><div><h2>屏幕配置</h2><p>配置屏幕驱动、尺寸、颜色及方向。</p></div><button className="button secondary" onClick={() => { setProfileMeta((value) => ({ ...value, size: matchingResolution?.[0] || value.size })); setProfileEditor(!profileEditor) }}><BookmarkPlus />保存新 Profile</button></div>
     <div className="form-section profile-form-section"><label>屏幕 Profile<ScreenProfileSelect profiles={profiles} selectedId={selectedId} showCustom={Boolean(current) || !selectedId} onSelect={chooseProfile} onDeleteUser={(profile) => void deleteProfile(profile)} /></label><button className="button primary" disabled={!connected || !valid || screenSaving || screenWriteUncertain} onClick={() => void saveToDevice()}><Save />{screenSaving ? '正在保存…' : '保存到设备'}</button><button type="button" className="button secondary" disabled={!connected || !currentProfileApplied || action !== 'idle' || screenSaving || screenTesting} title={!currentProfileApplied ? '请先将屏幕配置保存到设备，再测试清屏。' : '使用设备当前屏幕配置清白，不删除图片槽。'} onClick={() => void testClearScreen()}>{screenTesting ? <LoaderCircle className="spin" /> : <RotateCcw />}{screenTesting ? '正在清屏…' : '测试清屏'}</button></div>
     {form.color === 10 && <div className="notice warning e6-panel-warning" role="note" aria-label="E6 屏幕接线提醒"><CircleAlert aria-hidden="true" /><div><strong>E6 屏幕接线提醒</strong><span>在普通设备主板上使用时，请用绝缘胶带贴住屏幕排线的第 16 脚，使其悬空；否则屏幕会发热，且非常耗电。</span></div></div>}
     {screenRequiresPro(form) && <p className="hint" role="note" aria-label="E6 Pro 说明">E6 屏幕控制需要 Pro；离线预览和图片转换不受限制。</p>}
-    {connected && current && <p className="hint screen-readback" aria-label="设备当前屏参">已读取：{current.width}×{current.height} · {colorCode(current.color)} · 旋转 {(current.transform & 3) * 90}° · 逻辑 {canvasSizeForScreen(current).width}×{canvasSizeForScreen(current).height} · 驱动 0x{current.driver.toString(16).padStart(2, '0')} / recipe {current.recipe} · 可视区 {current.visibleX},{current.visibleY},{current.visibleWidth}×{current.visibleHeight} · UI scale {current.nativeUiScale} / schema {current.schemaVersion}</p>}
+    {connected && current && readbackResolution && <p className="hint screen-readback" aria-label="设备当前屏参">已读取：{readbackResolution.width}×{readbackResolution.height} · {colorCode(current.color)} · 旋转 {(current.transform & 3) * 90}° · 逻辑 {canvasSizeForScreen(current).width}×{canvasSizeForScreen(current).height} · 驱动 0x{current.driver.toString(16).padStart(2, '0')} / recipe {current.recipe} · 可视区 {current.visibleX},{current.visibleY},{current.visibleWidth}×{current.visibleHeight} · UI scale {current.nativeUiScale} / schema {current.schemaVersion}</p>}
     {profileEditor && <div className="profile-editor"><label>Profile 备注名（必填）<input value={profileMeta.name} onChange={(event) => setProfileMeta({ ...profileMeta, name: event.target.value })} placeholder="例如：会议室门牌屏" /></label><label>屏幕型号（可空）<input value={profileMeta.model} onChange={(event) => setProfileMeta({ ...profileMeta, model: event.target.value })} placeholder="例如：GDEQ0426T82" /></label><label>来源设备（可空）<input value={profileMeta.device} onChange={(event) => setProfileMeta({ ...profileMeta, device: event.target.value })} placeholder="例如：ZKC21VM" /></label><label>尺寸<input value={profileMeta.size} onChange={(event) => setProfileMeta({ ...profileMeta, size: event.target.value })} placeholder="4.2" /></label><button className="button primary" disabled={!profileMeta.name.trim()} onClick={() => void saveProfile()}><Save />保存为用户 Profile</button></div>}
     <div className="form-grid">
       <label>屏幕控制器<select value={form.driver} onChange={(event) => { const driver = Number(event.target.value); const recipe = recipesForDriver(driver)[0]?.id ?? 0; const supported = supportedColorsForDriver(driver, recipe); update({ driver, recipe, color: supported.includes(form.color) ? form.color : supported[0] }) }}>{availableDrivers.map(([id]) => <option key={id} value={id}>{controllerDisplayName(id, id === form.driver ? form.recipe : undefined)}</option>)}</select></label>
-      <label>尺寸 / 分辨率<select aria-label="尺寸 / 分辨率" value={`${form.width}x${form.height}`} onChange={(event) => {
-        const [width, height] = event.target.value.split('x').map(Number)
-        update({ width, height, visibleX: 0, visibleY: 0, visibleWidth: width, visibleHeight: height })
+      <label>尺寸 / 分辨率<select aria-label="尺寸 / 分辨率" value={useCustomResolution ? 'custom' : `${resolution.width}x${resolution.height}`} onChange={(event) => {
+        const value = event.target.value
+        setCustomResolution(value === 'custom')
+        if (value === 'custom') return
+        const [width, height] = value.split('x').map(Number)
+        if (a11 && width === a11.visibleWidth && height === a11.visibleHeight) {
+          update({ width: a11.width, height: a11.height, visibleX: a11.visibleX, visibleY: a11.visibleY,
+            visibleWidth: a11.visibleWidth, visibleHeight: a11.visibleHeight })
+        } else {
+          changeResolution(width, height)
+        }
       }}>
-        {!resolutions.some(([, width, height]) => width === form.width && height === form.height) &&
-          <option value={`${form.width}x${form.height}`}>{form.width} × {form.height}（当前分辨率）</option>}
         {resolutions.map(([size, width, height]) => <option key={`${size}-${width}-${height}`} value={`${width}x${height}`}>{size} 寸 / {width} × {height}</option>)}
+        <option value="custom">自定义分辨率</option>
       </select></label>
       <label>颜色<select value={form.color} onChange={(event) => update({ color: Number(event.target.value) })}>{availableColors.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
       <fieldset className="direction-field"><legend>方向</legend><div className="segmented-control compact">{[0, 1, 2, 3].map((value) => <button type="button" key={value} className={rotation === value ? 'active' : ''} onClick={() => update({ transform: (form.transform & 0x0c) | value })}>{value * 90}°</button>)}</div><label><input type="checkbox" checked={(form.transform & 4) !== 0} onChange={(event) => update({ transform: event.target.checked ? form.transform | 4 : form.transform & ~4 })} />左右镜像</label><label><input type="checkbox" checked={(form.transform & 8) !== 0} onChange={(event) => update({ transform: event.target.checked ? form.transform | 8 : form.transform & ~8 })} />上下镜像</label></fieldset>
+      {useCustomResolution && <>
+        <label>控制器宽度<input type="number" min="1" max="65535" value={form.width || ''} onChange={(event) => changeResolution(Number(event.target.value), form.height)} /></label>
+        <label>控制器高度<input type="number" min="1" max="65535" value={form.height || ''} onChange={(event) => changeResolution(form.width, Number(event.target.value))} /></label>
+      </>}
     </div>
     <div className={`display-setting boot-refresh-setting${!connected || !bootRefreshSupported ? ' unavailable' : ''}`}><div className="display-setting-head"><label className="setting-check"><input type="checkbox" checked={bootRefreshEnabled} disabled={!connected || !bootRefreshSupported || bootRefreshSaving} onChange={(event) => void saveBootRefresh(event.target.checked)} />上电后自动重绘上一页</label><button type="button" className="help-icon-button" aria-label="了解上电后自动重绘" aria-expanded={bootRefreshHelpOpen} aria-controls="boot-refresh-help" onClick={() => setBootRefreshHelpOpen((open) => !open)}><CircleHelp /></button>{bootRefreshSaving && <span className="setting-saving" role="status">正在保存…</span>}</div><p id="boot-refresh-help" hidden={!bootRefreshHelpOpen}>启用后，设备上电会先开放蓝牙连接，再重绘关机前的页面；连接期间会延后刷新。{!connected ? '连接设备后才可设置。' : !bootRefreshSupported ? '当前设备未提供此设置。' : ''}</p></div>
     {isPro && brandVisibilitySupported && <BrandVisibilitySetting visible={brandVisible} saving={brandSaving} disabled={!connected} onChange={(visible) => void saveBrandVisible(visible)} />}
-    {!valid && <div className="notice warning"><PanelTop /><div><strong>当前组合无效</strong><span>请选择该驱动支持的分辨率和颜色，或在高级设置中修正可视区域。</span></div></div>}
+    {!valid && <div className="notice warning"><PanelTop /><div><strong>屏幕配置无法保存</strong><span>{form.visibleX + form.visibleWidth > form.width || form.visibleY + form.visibleHeight > form.height
+      ? '可视区超出控制器分辨率。请在高级设置中调整偏移和尺寸。'
+      : '请检查控制器、驱动方案支持的尺寸及颜色，并确认可视区宽高大于零。'}</span></div></div>}
     {(screenMessage || screenWriteUncertain) && <FeedbackNotice className={`library-message${screenMessageError || screenWriteUncertain ? ' error' : ''}`} role={screenMessageError || screenWriteUncertain ? 'alert' : 'status'} noticeKey={screenMessageRevision} persistent={screenWriteUncertain}>{screenMessage || '上次引脚写入结果未确认，请重新连接核对，不要重复保存。'}</FeedbackNotice>}
     <button className="advanced-toggle" onClick={() => setAdvanced(!advanced)}><SlidersHorizontal />{advanced ? '收起高级设置' : '高级设置'}</button>
-    {advanced && <div className="advanced-grid"><label>屏幕驱动方案<select value={form.recipe} onChange={(event) => { const recipe = Number(event.target.value); const supported = supportedColorsForDriver(form.driver, recipe); update({ recipe, color: supported.includes(form.color) ? form.color : supported[0] }) }}>{availableRecipes.map((recipe) => <option key={recipe.id} value={recipe.id} title={recipe.name}>{screenRecipeDisplayName(form.driver, recipe.id)}</option>)}</select></label><label>原生内容缩放<select value={form.nativeUiScale} onChange={(event) => update({ nativeUiScale: Number(event.target.value) })}>{nativeUiScales.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>{(['width','height','visibleX','visibleY','visibleWidth','visibleHeight'] as const).map((key) => <label key={key}>{key}<input type="number" min="0" max="65535" value={form[key]} onChange={(event) => update({ [key]: Number(event.target.value) })} /></label>)}</div>}
+    {advanced && <div className="advanced-grid">
+      <label>屏幕驱动方案<select value={form.recipe} onChange={(event) => { const recipe = Number(event.target.value); const supported = supportedColorsForDriver(form.driver, recipe); update({ recipe, color: supported.includes(form.color) ? form.color : supported[0] }) }}>{availableRecipes.map((recipe) => <option key={recipe.id} value={recipe.id} title={recipe.name}>{screenRecipeDisplayName(form.driver, recipe.id)}</option>)}</select></label>
+      <label>原生内容缩放<select value={form.nativeUiScale} onChange={(event) => update({ nativeUiScale: Number(event.target.value) })}>{nativeUiScales.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <div className="screen-viewport-heading"><div><strong>可视区</strong>{a11 && <p>控制器分辨率 {form.width} × {form.height}</p>}<p>偏移从控制器左上角起算。旋转和镜像只改变可视区内的画面方向。</p></div><button type="button" className="button secondary" onClick={() => update({ visibleX: 0, visibleY: 0, visibleWidth: form.width, visibleHeight: form.height })}>使用整屏</button></div>
+      {([['visibleX', '水平偏移 X'], ['visibleY', '垂直偏移 Y'], ['visibleWidth', '可视宽度'], ['visibleHeight', '可视高度']] as const).map(([key, label]) => <label key={key}>{label}<input name={key} type="number" min={key === 'visibleX' || key === 'visibleY' ? 0 : 1} max="65535" value={form[key]} onChange={(event) => update({ [key]: Number(event.target.value) })} /></label>)}
+    </div>}
     {confirmation.dialog}
   </section>
 }
@@ -674,6 +706,9 @@ function OtaSettings() {
   }
   const failed = phase === 'package-error' || phase === 'transfer-error'
   const packageInfo = pkg ? otaPackagePresentation(pkg, boardId) : null
+  const platformHint = !connected ? '连接设备后识别更新格式'
+    : capabilities.ota === 'none' ? '当前设备未提供可用的 OTA 更新'
+      : `当前平台：${otaPlatformLabel(capabilities.ota, boardId)}`
   // Recovery role switching shares the device lock, not transfer progress.
   const running = phase === 'running' || (action === 'ota' && !resumeRunning)
   const preparing = phase === 'downloading' || phase === 'checking'
@@ -685,7 +720,9 @@ function OtaSettings() {
     {appConnected && capabilities.ota !== 'none' && !firmwareBuildEdition && <div className="firmware-update-line"><FileUp />等待确认固件版本类型，可选择本地 OTA 固件包。</div>}
     {showCloudUpdate && firmwareUpdate.status === 'available' && update && <div className="notice firmware-update-notice"><RefreshCw /><div><strong>可更新到 {update.latestVersion}</strong><span>载入后自动下载并校验，确认包信息后点击“开始 OTA”。</span><small>{update.artifactName}</small><div className="firmware-online-actions"><button className="button secondary" disabled={running || preparing || resumeRunning || action !== 'idle'} onClick={() => void chooseOnline()}>{phase === 'downloading' ? <LoaderCircle className="spin" /> : <FileUp />}{phase === 'downloading' ? '正在下载' : '载入在线固件'}</button>{phase === 'downloading' && <button className="button secondary" onClick={() => downloadController.current?.abort()}>取消下载</button>}<a href={update.downloadUrl} target="_blank" rel="noreferrer">手动下载</a></div></div></div>}
     {showCloudUpdate && firmwareUpdate.status === 'checking' && <div className="firmware-update-line"><LoaderCircle className="spin" />正在检查固件更新…</div>}
-    {showCloudUpdate && firmwareUpdate.status === 'current' && <div className="firmware-update-line"><CheckCircle2 />当前已是发布库中的最新固件（{firmwareUpdate.latestVersion}）</div>}
+    {showCloudUpdate && firmwareUpdate.status === 'current' && <div className="firmware-update-line"><CheckCircle2 />{compareFirmwareVersions(firmwareVersion, firmwareUpdate.latestVersion) > 0
+      ? `当前固件（${firmwareVersion}）高于公开版（${firmwareUpdate.latestVersion}）`
+      : `当前已是发布库中的最新固件（${firmwareUpdate.latestVersion}）`}</div>}
     {showCloudUpdate && firmwareUpdate.status === 'not-published' && <div className="firmware-update-line"><FileUp />{firmwareBuildEdition === 'pro' ? 'Pro 在线更新暂未提供，可选择本地 OTA 固件包。' : '发布库暂未提供当前主板的 BASIC OTA 包。'}</div>}
     {showCloudUpdate && firmwareUpdate.status === 'unavailable' && <div className="firmware-update-line warning"><RefreshCw /><span>暂时无法检查公开发布：{firmwareUpdate.error}</span><button className="button secondary" onClick={firmwareUpdate.requestCheck}>重试</button></div>}
     {recovery && <div className="notice recovery-notice"><ShieldCheck /><div><strong>设备处于 Recovery</strong><span>{inktagClient.getRecoverySafeResumeSupported() ? '可更新固件或安全返回原应用。' : '当前 Recovery 不支持安全退出，请完成固件更新。'}</span></div><div className="recovery-notice-actions"><RecoveryReadButton collapsed onRunningChange={setResumeRunning} /></div></div>}
@@ -693,7 +730,7 @@ function OtaSettings() {
       {recovery ? <RecoveryExitButton alwaysVisible disabled={running || resumeRunning || preparing} onError={setResumeError} onRunningChange={setResumeRunning} /> : <RecoveryEnterButton alwaysVisible disabled={running || resumeRunning || preparing} onError={setResumeError} onRunningChange={setResumeRunning} />}
       <button className="button primary" disabled={!pkg || !connected || action !== 'idle' || resumeRunning || running} onClick={() => void start()}>{running ? <LoaderCircle className="spin" /> : <FileUp />}{running ? '正在更新' : '开始 OTA'}</button>
     </div>
-    <label className={`drop-zone ${failed ? 'failed' : running || preparing ? 'working' : pkg ? 'ready' : ''}`}>{failed ? <CircleAlert /> : running || preparing ? <LoaderCircle className="spin" /> : pkg ? <CheckCircle2 /> : <FileUp />}<strong>{title}</strong><span>{failed && pkg ? '已选升级包信息见下方。' : phase === 'ready' ? '核对下方包信息后开始更新。' : status || (capabilities.ota === 'none' ? '连接设备后识别更新格式' : `当前平台：${otaPlatformLabel(capabilities.ota, boardId)}`)}</span>{pkg && phase !== 'ready' && <small className="ota-package-note">升级包已通过校验{running || phase === 'transfer-error' ? '；这不代表更新成功。' : ''}</small>}<input type="file" accept=".zip,.img" disabled={capabilities.ota === 'none' || running || resumeRunning || preparing} onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; void choose(file) }} /></label>
+    <label className={`drop-zone ${failed ? 'failed' : running || preparing ? 'working' : pkg ? 'ready' : ''}`}>{failed ? <CircleAlert /> : running || preparing ? <LoaderCircle className="spin" /> : pkg ? <CheckCircle2 /> : <FileUp />}<strong>{title}</strong><span>{failed && pkg ? '已选升级包信息见下方。' : phase === 'ready' ? '核对下方包信息后开始更新。' : status || platformHint}</span>{pkg && phase !== 'ready' && <small className="ota-package-note">升级包已通过校验{running || phase === 'transfer-error' ? '；这不代表更新成功。' : ''}</small>}<input type="file" accept=".zip,.img" disabled={capabilities.ota === 'none' || running || resumeRunning || preparing} onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; void choose(file) }} /></label>
     {failed && !reselectRecovery && <FeedbackNotice className="library-message error" persistent noticeKey={statusRevision}>{title}：{status} 请重新连接设备确认结果；若升级未完成，重新选择 OTA 应用文件并重试。</FeedbackNotice>}
     {failed && <div className="ota-failure" role="alert"><CircleAlert aria-hidden="true" /><div><strong>{title}</strong><p>{status}</p><span>{reselectRecovery ? '重新选择同一台 Recovery。连接成功后可用已选固件继续。' : phase === 'package-error' ? '请选择与当前设备匹配的 OTA 应用文件，然后重新开始升级。' : '请重新连接设备确认更新结果；若升级未完成，请重新选择 OTA 应用文件并重试。'}</span>{reselectRecovery && <div className="firmware-online-actions"><button type="button" className="button secondary" disabled={resumeRunning || action !== 'idle'} onClick={() => void selectRecovery()}>重新选择 Recovery</button></div>}</div></div>}
     {resumeError && <FeedbackNotice className="library-message error" role="alert" noticeKey={resumeErrorRevision}>Recovery 操作未完成：{resumeError}</FeedbackNotice>}

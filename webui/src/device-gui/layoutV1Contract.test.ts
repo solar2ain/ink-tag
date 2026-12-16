@@ -932,7 +932,7 @@ describe('V1 design contracts', () => {
         width: asset.width, height: asset.height,
         page: asset.page as 'calendar' | 'clock' | 'device-info' | 'low-battery',
         edition: asset.variant as 'base' | 'pro', nativeUiScale: scaleEnums[asset.scalePercent],
-        weekStart: asset.weekStart, layoutRevision: 'v1',
+        weekStart: asset.weekStart, layoutRevision: 'v1', firmwareVersion: golden.firmwareVersion,
       })
       const digest = await crypto.subtle.digest('SHA-256', Uint8Array.from(frame.pixels).buffer)
       const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')

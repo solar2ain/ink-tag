@@ -38,6 +38,36 @@ describe('public update discovery', () => {
     for(const [family,version,protocol] of [['unknown','0.2.0',16],['gr5331_zkel','0.1.0',16],['gr5331_zkel','0.2.0',17]] as const)
       expect(v020FirmwareOptions(family,version,protocol)).toEqual({})
   })
+  it.each(['om6626_zkc21b', 'om6626_zkc42b', 'om6626_zkc21v'])('checks the shared published OM OTA for %s and keeps the device identity', boardId => {
+    const value = feed()
+    const current = v020FirmwareOptions(boardId, '0.2.3.4', 16)
+    value.firmware[0]!.target = { family: 'om6626_zkcxxb', boardId: 'om6626_zkcxxb', protocolVersion: 16, layout: 'layout-v1', compatibilityEpoch: 1 }
+    value.firmware[0]!.version = '0.2.2.3'
+    value.firmware[0]!.releaseVersion = 202
+    expect(current.target).toEqual(value.firmware[0]!.target)
+    expect(resolveFirmwareUpdate(value, boardId, '0.2.3.4', current)).toEqual({ status: 'current', latestVersion: '0.2.2.3', update: null })
+    expect(resolveFirmwareUpdate(value, boardId, '0.2.1', v020FirmwareOptions(boardId, '0.2.1', 16)).update).toMatchObject({
+      boardId, edition: 'basic', latestVersion: '0.2.2.3',
+    })
+    expect(resolveFirmwareUpdate(value, boardId, '0.2.1', { ...current, edition: 'pro' }).status).toBe('not-published')
+    expect(resolveFirmwareUpdate(value, 'om6626_hsela', '0.2.1', current).status).toBe('not-published')
+  })
+  it.each(['aesl29_da', 'aesl42_da'])('checks the shared DA14585 public package for %s', boardId => {
+    const value = feed()
+    const expected = { family: 'da14585_aesl', boardId: 'da14585_aesl', protocolVersion: 16, layout: 'DAV1', compatibilityEpoch: 1 }
+    value.firmware[0]!.target = expected
+    const selected = v020FirmwareOptions(boardId, '0.2.0', 16)
+    expect(selected.target).toEqual(expected)
+    expect(resolveFirmwareUpdate(value, boardId, '0.2.0', selected).update).toMatchObject({
+      boardId, edition: 'basic', latestVersion: '0.2.1',
+    })
+    expect(resolveFirmwareUpdate(value, boardId, '0.2.0', {...selected, target: {...expected, layout: 'N1V1'}}).status).toBe('not-published')
+    expect(resolveFirmwareUpdate(value, boardId, '0.2.0', {...selected, edition: 'pro'}).status).toBe('not-published')
+  })
+  it('does not report incomplete compatibility for a family absent from the feed', () => {
+    expect(resolveFirmwareUpdate(feed(), 'om6626_hsela', '0.2.3.4').status).toBe('not-published')
+    expect(() => resolveFirmwareUpdate(feed(), target.family, '0.2.0')).toThrow(/完整兼容信息/)
+  })
   it.each([['0.2.1', '0.2.0', 1], ['0.2.0', '0.2.0', 0], ['0.1.9', '0.2.0', -1],
     ['1.0.0-preview.10', '1.0.0-preview.2', 1], ['1.0.0', '1.0.0-preview.2', 1], ['1.0.0+build', '1.0.0', 0]])('compares %s with %s', (a, b, result) => {
     expect(Math.sign(compareVersions(a, b))).toBe(result)

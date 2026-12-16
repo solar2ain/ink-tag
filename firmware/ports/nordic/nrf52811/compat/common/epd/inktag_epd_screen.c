@@ -187,9 +187,7 @@ static bool geometry_rule_matches(
         return config->width == 128u && config->height == 250u;
     }
     if (rule == GEOMETRY_HANSHOW_NOWA_213) {
-        return config->width == 128u && config->height == 250u &&
-               config->visible_x == 0u && config->visible_y == 0u &&
-               config->visible_width == 122u && config->visible_height == 250u;
+        return config->width == 128u && config->height == 250u;
     }
     if (rule == GEOMETRY_SSD1675) {
         return config->width == 152u && config->height == 152u;

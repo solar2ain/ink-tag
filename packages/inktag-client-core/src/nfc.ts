@@ -1,4 +1,5 @@
-import { type ImageGeometry } from './image'
+import { type EncodedImage, type ImageGeometry } from './image'
+import { encodeLzo1x, LZO_MAX_DECODED_BLOCK } from './lzo1x'
 
 export type NfcExchange = (apdu: Uint8Array) => Promise<Uint8Array>
 export const INKTAG_NFC_D1 = Uint8Array.of(0x00, 0xd1, 0, 0, 0)
@@ -16,7 +17,7 @@ export function parseInkTagNfcD1(reply: Uint8Array, uid: Uint8Array) {
   const fields = new Map<number, Uint8Array>()
   for (let offset = 0; offset < data.length;) {
     const tag = data[offset++], size = data[offset++]
-    if (size === undefined || offset + size > data.length || fields.has(tag)) throw new Error('NFC D1 描述无效')
+    if (size === undefined || offset + size > data.length || fields.has(tag)) throw new Error('设备返回的 NFC 信息格式无效')
     fields.set(tag, data.subarray(offset, offset + size))
     offset += size
   }
@@ -49,6 +50,60 @@ export function decodeNfcImageTarget(fields: ReadonlyMap<number, Uint8Array>): N
   const pixelsPerByte = [0, 8, 8, 4, 8, 2, 4][packing]
   return { width, height, visibleX, visibleY, visibleWidth, visibleHeight, color, packing, transform,
     planes: [2, 4, 6].includes(packing) ? 2 : 1, planeBytes: Math.ceil(width / pixelsPerByte) * height }
+}
+
+const nfcImagePayload = 250
+const nfcLzoBlockLimit = 2192
+
+export async function sendNfcImage(exchange: NfcExchange, target: NfcImageTarget, image: EncodedImage, compressed: boolean,
+  progress: (completed: number, total: number, confirmedBytes: number, decodedBytes: number, totalBytes: number) => void) {
+  if (target.packing !== image.format || target.planes !== image.transfers.length ||
+      image.transfers.some(transfer => transfer.data.length !== target.planeBytes)) {
+    throw new Error('图片编码与 NFC 屏幕参数不一致')
+  }
+  // Both codecs index blocks independently per plane. D3 may wrap one
+  // compressed block in several APDUs, with the decoder running on the last.
+  const blockSize = compressed ? LZO_MAX_DECODED_BLOCK : nfcImagePayload
+  const planes = image.transfers.map(({ data }) => {
+    const blocks: Uint8Array[] = []
+    for (let offset = 0; offset < data.length; offset += blockSize) {
+      const raw = data.subarray(offset, offset + blockSize)
+      const block = compressed ? encodeLzo1x(raw) : raw
+      if (block.length > nfcLzoBlockLimit) throw new Error('LZO 压缩块超出标签缓冲区')
+      blocks.push(block)
+    }
+    return blocks
+  })
+  const total = planes.reduce((count, blocks) =>
+    count + blocks.reduce((sum, block) => sum + Math.ceil(block.length / nfcImagePayload), 0), 0)
+  const totalBytes = planes.reduce((sum, blocks) => sum + blocks.reduce((size, block) => size + block.length, 0), 0)
+  let completed = 0
+  let confirmedBytes = 0
+  let decodedBytes = 0
+  progress(completed, total, confirmedBytes, decodedBytes, totalBytes)
+  for (const [plane, blocks] of planes.entries()) {
+    for (const [index, block] of blocks.entries()) {
+      for (let offset = 0; offset < block.length; offset += nfcImagePayload) {
+        const chunk = block.subarray(offset, offset + nfcImagePayload)
+        const last = offset + chunk.length === block.length
+        const header = compressed
+          ? [0xf0, 0xd3, plane, Number(last), chunk.length + 2, index & 0xff, offset / nfcImagePayload]
+          : [0xf0, 0xd2, plane, index & 0xff, chunk.length]
+        const packet = new Uint8Array(header.length + chunk.length)
+        packet.set(header)
+        packet.set(chunk, header.length)
+        nfcApduData(await exchange(packet))
+        confirmedBytes += chunk.length
+        if (last) decodedBytes += Math.min(blockSize, target.planeBytes - index * blockSize)
+        progress(++completed, total, confirmedBytes, decodedBytes, totalBytes)
+      }
+    }
+  }
+  try {
+    nfcApduData(await exchange(Uint8Array.of(0xf0, 0xd4, 0, 0, 0)))
+  } catch (error) {
+    throw new Error(`未确认刷新请求，请查看设备实际画面。${(error as Error).message}`)
+  }
 }
 
 export function encodeNfcTextRecord(text: string) {

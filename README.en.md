@@ -250,6 +250,8 @@ Pull requests are welcome for fixes, tutorials, and better-looking, readable tem
 
 ## Acknowledgements
 
+See the [release notes](RELEASE_NOTES.md#community-contributions) for this version's community hardware contributions.
+
 We thank the authors and contributors of the following projects.
 
 - [EPD-nRF5](https://github.com/tsl0922/EPD-nRF5) — InkTag drew heavily on this project in its early development, particularly for e-paper drivers and calendar features.

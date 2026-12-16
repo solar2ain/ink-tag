@@ -23,7 +23,8 @@
       "recipes": [
         { "id": 0, "name": "STANDARD", "busyActiveHigh": false },
         { "id": 1, "name": "SES_SE2213FS093", "busyActiveHigh": false },
-        { "id": 2, "name": "SES_SE2266FS093", "busyActiveHigh": false }
+        { "id": 2, "name": "SES_SE2266FS093", "busyActiveHigh": false },
+        { "id": 3, "name": "BWR_BLACK_DIRECT", "busyActiveHigh": false }
       ]
     },
     { "id": 18, "name": "UC8159", "family": "UC8XXX", "recipes": [{ "id": 0, "name": "STANDARD", "busyActiveHigh": false }] },
@@ -90,7 +91,8 @@
       "recipes": [
         { "id": 0, "name": "STANDARD", "busyActiveHigh": false },
           { "id": 1, "name": "HUAWEI_398_A0", "busyActiveHigh": false },
-          { "id": 2, "name": "HUAWEI_398_A1", "busyActiveHigh": false }
+          { "id": 2, "name": "HUAWEI_398_A1", "busyActiveHigh": false },
+          { "id": 3, "name": "HUAWEI_398_A11", "busyActiveHigh": false }
       ]
     },
     {
@@ -136,7 +138,7 @@
   ],
   "rules": [
     { "controller": 47, "recipe": 1, "colors": [2], "widthAlignment": 8, "maxSize": [200, 200], "fixedSizes": [[200, 200]], "colorFixedSizes": [], "transferFormat": 0 },
-    { "controller": 47, "recipe": 2, "colors": [2], "widthAlignment": 8, "maxSize": [200, 200], "fixedSizes": [[200, 200]], "colorFixedSizes": [], "transferFormat": 0, "fullViewport": true },
+    { "controller": 47, "recipe": 2, "colors": [2], "widthAlignment": 8, "maxSize": [200, 200], "fixedSizes": [[200, 200]], "colorFixedSizes": [], "transferFormat": 0 },
     { "controller": 52, "recipe": 1, "colors": [2], "widthAlignment": 8, "maxSize": [200, 200], "fixedSizes": [[200, 200]], "colorFixedSizes": [], "transferFormat": 0 },
     { "controller": 63, "recipe": 2, "colors": [3], "widthAlignment": 4, "maxSize": [200, 200], "fixedSizes": [[200, 200]], "colorFixedSizes": [], "transferFormat": 3 },
     { "controller": 63, "recipe": 3, "colors": [3], "widthAlignment": 4, "maxSize": [152, 296], "fixedSizes": [[152, 296]], "colorFixedSizes": [], "transferFormat": 3 },
@@ -146,10 +148,11 @@
     { "controller": 64, "recipe": 1, "colors": [10], "widthAlignment": 2, "maxSize": [240, 240], "fixedSizes": [[240, 240]], "colorFixedSizes": [], "transferFormat": 5 },
     { "controller": 16, "recipe": 0, "colors": [1, 2], "widthAlignment": 8, "maxSize": [800, 600], "fixedSizes": [], "colorFixedSizes": [], "transferFormat": 0 },
     { "controller": 16, "recipe": 1, "colors": [2], "widthAlignment": 8, "maxSize": [128, 250], "fixedSizes": [[128, 250]], "colorFixedSizes": [], "transferFormat": 0 },
-    { "controller": 17, "recipe": 0, "colors": [2], "widthAlignment": 8, "maxSize": [152, 296], "fixedSizes": [[104, 212], [152, 296]], "colorFixedSizes": [], "transferFormat": 0 },
+    { "controller": 17, "recipe": 0, "colors": [2], "widthAlignment": 1, "maxSize": [160, 296], "fixedSizes": [], "colorFixedSizes": [], "transferFormat": 0 },
+    { "controller": 17, "recipe": 3, "colors": [2], "widthAlignment": 1, "maxSize": [160, 296], "fixedSizes": [], "colorFixedSizes": [], "transferFormat": 0 },
     { "controller": 17, "recipe": 1, "colors": [2], "widthAlignment": 8, "maxSize": [104, 212], "fixedSizes": [[104, 212]], "colorFixedSizes": [], "transferFormat": 0 },
     { "controller": 17, "recipe": 2, "colors": [2], "widthAlignment": 8, "maxSize": [152, 296], "fixedSizes": [[152, 296]], "colorFixedSizes": [], "transferFormat": 0 },
-    { "controller": 18, "recipe": 0, "colors": [1, 2], "widthAlignment": 2, "maxSize": [800, 600], "fixedSizes": [], "colorFixedSizes": [], "transferFormat": 5 },
+    { "controller": 18, "recipe": 0, "colors": [1, 2], "widthAlignment": 2, "maxSize": [640, 480], "fixedSizes": [], "colorFixedSizes": [], "transferFormat": 5 },
     { "controller": 19, "recipe": 0, "colors": [1, 2], "widthAlignment": 8, "maxSize": [800, 600], "fixedSizes": [], "colorFixedSizes": [], "transferFormat": 0 },
     { "controller": 19, "recipe": 1, "colors": [2], "widthAlignment": 8, "maxSize": [400, 300], "fixedSizes": [[400, 300]], "colorFixedSizes": [], "transferFormat": 0 },
     { "controller": 20, "recipe": 0, "colors": [1, 2], "widthAlignment": 8, "maxSize": [960, 680], "fixedSizes": [], "colorFixedSizes": [], "transferFormat": 0 },
@@ -157,7 +160,7 @@
     { "controller": 21, "recipe": 1, "colors": [2], "widthAlignment": 8, "maxSize": [400, 300], "fixedSizes": [[400, 300]], "colorFixedSizes": [], "transferFormat": 0 },
     { "controller": 32, "recipe": 0, "colors": [1, 2], "widthAlignment": 8, "maxSize": [400, 300], "fixedSizes": [], "colorFixedSizes": [], "transferFormat": 0 },
     { "controller": 32, "recipe": 1, "colors": [2], "widthAlignment": 8, "maxSize": [128, 250], "fixedSizes": [[128, 250]], "colorFixedSizes": [], "transferFormat": 0 },
-    { "controller": 33, "recipe": 0, "colors": [1, 2], "widthAlignment": 8, "maxSize": [152, 152], "fixedSizes": [[152, 152]], "colorFixedSizes": [], "transferFormat": 0 },
+    { "controller": 33, "recipe": 0, "colors": [1, 2], "widthAlignment": 8, "maxSize": [160, 296], "fixedSizes": [], "colorFixedSizes": [], "transferFormat": 0 },
     { "controller": 33, "recipe": 1, "colors": [2], "widthAlignment": 8, "maxSize": [152, 152], "fixedSizes": [[152, 152]], "colorFixedSizes": [], "transferFormat": 0 },
     { "controller": 34, "recipe": 0, "colors": [1, 2, 4], "widthAlignment": 8, "maxSize": [960, 680], "fixedSizes": [], "colorFixedSizes": [{ "color": 4, "sizes": [[800, 480]] }], "transferFormat": 0 },
     { "controller": 35, "recipe": 0, "colors": [1, 2], "widthAlignment": 8, "maxSize": [176, 296], "fixedSizes": [], "colorFixedSizes": [], "transferFormat": 0 },
@@ -169,6 +172,7 @@
     { "controller": 49, "recipe": 0, "colors": [3], "widthAlignment": 4, "maxSize": [800, 600], "fixedSizes": [], "colorFixedSizes": [], "transferFormat": 3 },
     { "controller": 49, "recipe": 1, "colors": [3], "widthAlignment": 4, "maxSize": [768, 552], "fixedSizes": [[768, 552]], "colorFixedSizes": [], "transferFormat": 3 },
     { "controller": 49, "recipe": 2, "colors": [3], "widthAlignment": 4, "maxSize": [768, 552], "fixedSizes": [[768, 552]], "colorFixedSizes": [], "transferFormat": 3 },
+    { "controller": 49, "recipe": 3, "colors": [3], "widthAlignment": 4, "maxSize": [768, 600], "fixedSizes": [[768, 600]], "colorFixedSizes": [], "transferFormat": 3 },
     { "controller": 50, "recipe": 1, "colors": [10], "widthAlignment": 4, "maxSize": [760, 568], "fixedSizes": [[760, 568]], "colorFixedSizes": [], "transferFormat": 6 },
     { "controller": 51, "recipe": 0, "colors": [2, 3], "widthAlignment": 4, "maxSize": [400, 300], "fixedSizes": [], "colorFixedSizes": [], "transferFormat": 3 },
     { "controller": 51, "recipe": 1, "colors": [3], "widthAlignment": 4, "maxSize": [400, 300], "fixedSizes": [[400, 300]], "colorFixedSizes": [], "transferFormat": 3 },

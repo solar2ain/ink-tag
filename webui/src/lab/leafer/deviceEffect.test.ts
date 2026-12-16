@@ -17,7 +17,7 @@ describe('offline device effect', () => {
   })
   it('changes paper only in the presentation copy, preserving black/red and encoded white',()=>{
     const frame={width:3,height:1,data:new Uint8ClampedArray([255,255,255,255,0,0,0,255,220,48,38,255])}
-    expect([...paperPreview(frame).data]).toEqual([230,226,217,255,0,0,0,255,220,48,38,255])
+    expect([...paperPreview(frame).data]).toEqual([236,235,231,255,0,0,0,255,220,48,38,255])
     expect([...frame.data.slice(0,4)]).toEqual([255,255,255,255])
   })
   it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])('uses only the selected %i palette without changing the source', color => {

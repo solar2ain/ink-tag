@@ -53,9 +53,9 @@
     "firmware/common/epd/inktag_page_cycle.h": "b4ef124dd2aed0c060ae6d8a970b964f5d4052dc8762fc235177d4324d08dda2",
     "firmware/common/epd/inktag_panel_diagnostic.h": "c7feff4b6fe815a52304ebe547883411445b4c00ce428c455808d753a0b249c4",
     "firmware/common/epd/inktag_panel_gpio_snapshot.h": "0e4cd3302c4449d794d04f60e2b01d50454e878141e567bd1ef98fbe35d5eb63",
-    "firmware/common/epd/inktag_protocol_v2.h": "0cb956367a93e02c9262f11e1f9079c7bfeeb280f5c88391f0cb9d70e4523a92",
+    "firmware/common/epd/inktag_protocol_v2.h": "3993faae05a1e122d522753bcdaae4fc3cbf3d8f00290856a17f6f16eb8add32",
     "firmware/common/epd/inktag_screen_busy.h": "b76c3e80aa82b257de096d7f21436860f7490c8f9544c84b1993d55b3b7ed76d",
-    "firmware/common/epd/inktag_version.h": "e66f2b739bfb89731881d69dad8d9067c20523d17595dfcb64624062de46cad2",
+    "firmware/common/epd/inktag_version.h": "ed9f4ac64a71a21587f4e87ab4fbea4132e7a92e6b64cbf0f7f5ccd93d0abe91",
     "firmware/common/gui/Adafruit_GFX.c": "8516e6664465918bd1ddb15ce759af63f7e43cefee603bd9c2807a27ec39d5d5",
     "firmware/common/gui/Adafruit_GFX.h": "5ed8a4d4a6f7d5cf671850e78451741fee06267ac1bf6fcb38e8e3f81b35721d",
     "firmware/common/gui/inktag_calendar.c": "37d36827677551eb441e98dfdbbaa06094999febf85ad580f9b8990dc1fdf11d",
@@ -94,6 +94,6 @@
     "tools/emulator/inktag_gui_edition_name_preview.inc": "1c346b5214b22ba41987fea1154374dbc1d4c4761537ef730a8c40a181636272",
     "tools/emulator/native-font-preview.c": "64276eea9b52cc720a8c3df53e1757f9605326b55c3478662313ebbed15c2552"
   },
-  "wasmSha256": "2d8c675330e3a5d75b5a036e9cb575fcc50083917dcf914049aa75e2a9e91099",
-  "assetSha256": "2c8bec3f344a772e749b9a00c68673b8139628d3ac873e4ee13fe22a0ac62400"
+  "wasmSha256": "7b7429c26dc5cce033c80634cac3bf673a4f4622a5e1147170f3c3cac5956be9",
+  "assetSha256": "dd0feed3bae944b1f461b046684105168acc26c586cc002f23c5880fa5c909db"
 }

@@ -29,6 +29,7 @@ DOCUMENT_IMAGES = {
     'docs/assets/projects/mini-clock.webp': 'manual/assets/projects/mini-clock.webp',
     'docs/assets/projects/phototag.webp': 'manual/assets/projects/phototag.webp',
     'docs/assets/projects/instant-photo-build.webp': 'manual/assets/projects/instant-photo-build.webp',
+    'docs/assets/projects/instant-photo-parts.webp': 'manual/assets/projects/instant-photo-parts.webp',
 }
 SOURCE_DOCUMENTS = ('README.md', 'README.en.md', 'CHANGELOG.md', 'SECURITY.md', 'RELEASE_NOTES.md',
     'cli/README.md', 'cli/README.en.md', 'docs/build-firmware.md', 'docs/build-firmware.en.md',
@@ -40,7 +41,8 @@ SOURCE_DOCUMENTS = ('README.md', 'README.en.md', 'CHANGELOG.md', 'SECURITY.md', 
 LICENSING_DOCUMENTS = ('LICENSING.md', 'THIRD_PARTY_NOTICES.md', 'release-materials.md',
     'cli/LICENSING.md', 'cli/THIRD_PARTY_NOTICES.md')
 CREATION_FONT_NOTICES = ('FusionPixel-NOTICES.txt', 'OFL-ZLabsPixel.txt', 'OFL-MuzaiPixel.txt',
-                         'OFL-ChillBitmap.txt', 'ChillBitmap7x-LICENSE.txt')
+                         'OFL-ChillBitmap.txt', 'ChillBitmap7x-LICENSE.txt', 'OFL-LongCang.txt',
+                         'OFL-ZCOOLKuaiLe.txt', 'OFL-ZCOOLXiaoWei.txt', 'OFL-ZhiMangXing.txt')
 NOTICE_FILES = ('AGPL-3.0.txt', *CREATION_FONT_NOTICES,
     'noble-curves-2.0.1-LICENSE.txt', 'noble-hashes-2.0.1-LICENSE.txt',
     'Lucide-LICENSE.txt', 'MaShanZheng-OFL.txt',

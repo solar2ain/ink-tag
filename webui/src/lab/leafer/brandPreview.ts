@@ -1,13 +1,40 @@
-import { createEditionBadgeFrame, editionBadgeGeometry } from '../../device-gui/editionBadgeBitmap'
-import { paletteForColor } from '../../image/processing'
-import type { FirmwareActivation } from '../../types'
-import type { RgbaFrame } from '../../../../packages/inktag-client-core/src/screen'
+import { createEditionBadgeFrame, editionBadgePlacement } from '../../device-gui/editionBadgeBitmap'
+import { imageCanvasSize } from '../../image/orientation'
+import type { FirmwareActivation, ScreenConfig } from '../../types'
+import { canvasSizeForScreen, type RgbaFrame } from '../../../../packages/inktag-client-core/src/screen'
 
-export function brandPreview(state: { connection: string; activation: FirmwareActivation; brandVisible: boolean | null }, width: number, height: number, color: number) {
-  const pro = state.connection === 'connected' && state.activation.phase === 'active' && state.activation.edition === 'advanced'
+type BrandState = {
+  connection: string
+  activation: FirmwareActivation
+  brandVisible: boolean | null
+  screen?: ScreenConfig | null
+  capabilities?: { imageReadingOrientation?: boolean }
+}
+
+export function brandPreview(state: BrandState, width: number, height: number, color: number) {
+  const connected = state.connection === 'connected'
+  const pro = connected && state.activation.phase === 'active' && state.activation.edition === 'advanced'
   if (pro && state.brandVisible === false) return undefined
   const edition = pro ? 'pro' : 'base'
-  return { ...editionBadgeGeometry(width, height, edition), ...createEditionBadgeFrame(edition, paletteForColor(color).length, width, height) }
+  const screen = connected ? state.screen : null
+  const panel = screen ? canvasSizeForScreen(screen) : { width, height }
+  const reading = imageCanvasSize(width, height, panel)
+  const turned = reading.width !== panel.width
+  const placement = editionBadgePlacement(reading.width, reading.height, panel.width, panel.height, edition,
+    state.capabilities?.imageReadingOrientation)
+  const rotateBadge = placement.rotation !== 0
+  const badgeSize = rotateBadge ? panel : reading
+  const badge = createEditionBadgeFrame(edition, screen?.color ?? color, badgeSize.width, badgeSize.height)
+  // Invert the sender's center translation, including the odd-pixel bias after a quarter turn.
+  const x = placement.x - Math.floor((reading.width - width) / 2)
+  const bias = turned ? Math.ceil : Math.floor
+  const y = placement.y - bias((reading.height - height) / 2)
+  if (!rotateBadge) return { ...badge, x, y }
+  const pixels = new Uint8Array(badge.pixels.length)
+  for (let row = 0; row < badge.height; row++) for (let col = 0; col < badge.width; col++) {
+    pixels[(badge.width - 1 - col) * badge.height + row] = badge.pixels[row * badge.width + col]
+  }
+  return { x, y: y - badge.width, width: badge.height, height: badge.width, pixels }
 }
 
 /** Draw after sizing, just as the device overlays its badge on the final frame. */

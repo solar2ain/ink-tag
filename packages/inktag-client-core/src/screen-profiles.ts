@@ -53,6 +53,9 @@ export const deviceScreenProfiles: ScreenProfile[] = [
   profile('zkc21v_original', 'ZKC21V 2.13 寸原屏', '2.13', 128, 250, 0x23, 2, { recipe: 1, model: 'KEGM021321T01-S822', device: 'ZKC21V', transform: 9, visibleWidth: 122 }),
   profile('zkc21b_original', 'ZKC21B 2.13 寸四色原屏', '2.13', 128, 250, 0x30, 3, { recipe: 1, model: 'HINK-E0213A349', device: 'ZKC21B', transform: 9, visibleWidth: 122 }),
   profile('zkc42b_original', 'ZKC42B 4.2 寸四色原屏', '4.2', 400, 300, 0x33, 3, { recipe: 2, device: 'ZKC42B 原屏', transform: 6 }),
+  profile('hs_hsel3_750q', 'Hanshow Polaris Pro 7.5 寸四色屏', '7.5', 800, 480, 0x3f, 3, {
+    model: 'DEPG0750RYF665F66HP-H0', device: 'Hanshow PolarisPro-750Q-N',
+  }),
   profile('hs_nebular420', 'Hanshow Nebular 4.2 寸四色屏', '4.2', 400, 300, 0x33, 3, { recipe: 1, model: 'AN0420A300-400BJ668-L04', device: 'Hanshow Nebular-420R-N', transform: 8 }),
   profile('zkc42vm_original', 'ZKC42VM GR5513 SSD1683 4.2 寸原屏', '4.2', 400, 300, 0x24, 2, { recipe: 1, model: 'HINK-E042A13-FPC-A0 / HE042A55', device: 'ZKC42VM GR5513' }),
   profile('zkc42vm_gr5515_ssd1619', 'ZKC42VM GR5515 SSD1619 4.2 寸原屏', '4.2', 400, 300, 0x20, 2, { model: 'FPC-194', device: 'ZKC42VM GR5515' }),

@@ -30,17 +30,251 @@ async function libraryRecords(page: Page, table: 'pages' | 'templates') {
   }, table)
 }
 
+test('keeps four-color checklist boxes red in preview and in the matched send codec', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.addInitScript({ path: fileURLToPath(new URL('./virtual-bluetooth.js', import.meta.url)) })
+  await page.goto('/?screen-fixture=huawei-a11#/create/canvas/blank?width=768&height=552&color=3&pageMode=static')
+  await page.locator('.control-library').getByRole('button', { name: '待办事项', exact: true }).click()
+  const panel = page.locator('#canvas-mobile-properties')
+  const height = panel.getByRole('spinbutton', { name: '高度' })
+  await height.fill('87')
+  await height.press('Enter')
+  const x = Number(await panel.getByRole('spinbutton', { name: 'X', exact: true }).inputValue())
+  const y = Number(await panel.getByRole('spinbutton', { name: 'Y', exact: true }).inputValue())
+
+  await page.getByRole('toolbar', { name: '待办事项快捷操作' }).getByRole('button', { name: '编辑格子', exact: true }).click()
+  await page.getByRole('textbox', { name: '单元格内容' }).press('Escape')
+  await panel.getByRole('button', { name: '标为完成' }).click()
+
+  const preview = async (matched: boolean) => {
+    await page.getByRole('button', { name: '设备效果预览', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: '设备效果预览' })
+    await expect(dialog.getByRole('status')).toHaveText(matched ? '已按当前设备屏幕配置处理并还原' : '按画板色板模拟，未匹配设备屏幕配置')
+    const samples = await dialog.getByLabel('屏幕像素预览').evaluate((element, { x, y }) => {
+      const context = (element as HTMLCanvasElement).getContext('2d')!
+      const reds = '220,48,38'
+      return [0, 29, 58].map(row => {
+        const pixels = context.getImageData(x + 4, y + row + 3, 24, 24).data
+        const rgb = Array.from({ length: 576 }, (_, i) => pixels.subarray(i * 4, i * 4 + 3).join(','))
+        return {
+          redTop: rgb.slice(0, 24).every(pixel => pixel === reds),
+          redBottom: rgb.slice(-24).every(pixel => pixel === reds),
+          redCenter: rgb.filter(pixel => pixel === reds).length,
+          colors: [...new Set(rgb)].sort(),
+        }
+      })
+    }, { x, y })
+    for (const box of samples) expect(box).toMatchObject({ redTop: true, redBottom: true, colors: ['220,48,38', '236,235,231'] })
+    expect(samples[0].redCenter).toBeGreaterThan(samples[1].redCenter)
+    await dialog.press('Escape')
+  }
+  await preview(false)
+  await page.getByRole('button', { name: /^(打开浏览器记住的设备|连接其他设备)$/ }).click()
+  await page.getByRole('button', { name: /选择附近设备/ }).click()
+  await expect(page.locator('.device-summary strong')).toHaveText('E2E Fixture')
+  await preview(true)
+})
+
+test('edits all checklist and list rows from the whole-control toolbar', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/#/create/canvas/blank?width=400&height=300&color=3&pageMode=static')
+  const library = page.locator('.control-library')
+  for (const name of ['待办事项', '列表']) {
+    await library.getByRole('button', { name, exact: true }).click()
+    const whole = page.getByRole('toolbar', { name: name + '快捷操作' })
+    await expect(whole.getByRole('button', {name: '整体属性', exact: true})).toHaveCount(0)
+    await whole.getByRole('button', { name: '编辑格子', exact: true }).click()
+    await page.getByRole('textbox', { name: '单元格内容' }).press('Escape')
+    const cell = page.getByRole('region', { name: '单元格样式' })
+    await cell.getByLabel('文字颜色', { exact: true }).selectOption('#ebc219')
+    await cell.getByRole('button', { name: '选整个控件' }).click()
+    await expect(whole.getByLabel('文字颜色', { exact: true })).toHaveValue('')
+    await whole.getByLabel('文字颜色', { exact: true }).selectOption('#dc3026')
+    await whole.getByLabel('背景填充', { exact: true }).selectOption('#ebc219')
+    await whole.getByLabel('选中文字字号').selectOption('18')
+    await whole.getByRole('button', { name: '加粗文字' }).click()
+  }
+  await library.getByRole('button', { name: '表格', exact: true }).click()
+  const table = page.getByRole('toolbar', { name: '整张表格快捷操作' })
+  await expect(table.getByRole('button', { name: '整体属性', exact: true })).toHaveCount(0)
+  await expect(table.getByLabel('整表背景')).toBeVisible()
+  await expect(table.getByLabel('整表线条')).toBeVisible()
+  await table.getByLabel('文字颜色', { exact: true }).selectOption('#dc3026')
+  await savePage(page)
+  const [record] = await libraryRecords(page, 'pages')
+  const doc = parseDocument(record.document)
+  expect(doc.widgets.find(widget => widget.kind === 'table')?.cells.flat().map(cell => cell.style?.color)).toEqual(Array(9).fill('#dc3026'))
+  const widgets = doc.widgets.filter(widget => widget.kind === 'todo' || widget.kind === 'list')
+  expect(widgets).toHaveLength(2)
+  const style = { color: '#dc3026', background: '#ebc219', fontSize: 18, bold: true }
+  for (const widget of widgets) {
+    expect(widget.style).toMatchObject(style)
+    expect(widget.cells).toHaveLength(3)
+    for (const [cell] of widget.cells) expect(cell.style).toMatchObject(style)
+  }
+})
+
+test('keeps the inline editor rules and text at the same automatic or fixed spacing', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/#/create/canvas/blank?width=768&height=552&color=3&pageMode=static')
+  await page.locator('.control-library').getByRole('button', { name: '文本框', exact: true }).click()
+  const properties = page.locator('#canvas-mobile-properties')
+  await properties.getByRole('textbox', { name: '富文本内容' }).fill('第一行\n第一行\n第一行')
+  await properties.getByRole('button', { name: '横线纸', exact: true }).click()
+  const fontSize = properties.getByLabel('选中文字字号')
+  const spacing = properties.getByRole('spinbutton', { name: '行间距' })
+  await expect(spacing).toHaveValue('48')
+
+  const editor = page.getByRole('textbox', { name: '画布文字编辑' })
+  const expectSpacing = async (pitch: number) => {
+    await page.getByRole('button', { name: '编辑文字', exact: true }).click()
+    await expect(editor).toHaveCSS('line-height', pitch + 'px')
+    await expect(editor).toHaveCSS('background-size', '100% ' + pitch + 'px')
+    const positions = await editor.evaluate(element => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+      const rows: number[] = []
+      let node: Node | null
+      while ((node = walker.nextNode())) {
+        for (const match of (node.textContent ?? '').matchAll(/第/g)) {
+          const range = document.createRange()
+          range.setStart(node, match.index)
+          range.setEnd(node, match.index + 1)
+          rows.push(range.getBoundingClientRect().top)
+        }
+      }
+      return rows
+    })
+    expect(positions).toHaveLength(3)
+    expect(positions[1] - positions[0]).toBeCloseTo(pitch)
+    expect(positions[2] - positions[1]).toBeCloseTo(pitch)
+    await editor.press('Escape')
+  }
+
+  await fontSize.selectOption('36')
+  await expectSpacing(72)
+  await spacing.fill('40')
+  await spacing.press('Tab')
+  await expectSpacing(40)
+})
+
+test('can choose portrait for an offline blank canvas', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#/create')
+  await page.getByRole('button', { name: '新建页面', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '新建页面' })
+  await dialog.getByRole('button', { name: '竖版', exact: true }).click()
+  await expect(dialog.getByLabel('画板宽度')).toHaveValue('300')
+  await expect(dialog.getByLabel('画板高度')).toHaveValue('400')
+  await dialog.getByRole('button', { name: '创建页面', exact: true }).click()
+  await expect(page).toHaveURL(/width=300&height=400/)
+  const zoom = page.getByRole('group', { name: '缩放', exact: true })
+  await expect(zoom.getByRole('button').last()).toHaveAccessibleName('切换为横版')
+})
+
+for (const reading of ['oriented','legacy']) test('creates, previews and sends an A1.1 portrait canvas with ' + reading + ' firmware', async ({ page }, testInfo) => {
+  test.setTimeout(45_000)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.addInitScript({ path: fileURLToPath(new URL('./virtual-bluetooth.js', import.meta.url)) })
+  await page.goto('/?screen-fixture=huawei-a11&reading-fixture=' + reading + '#/create')
+  await page.getByRole('button', { name: /^(打开浏览器记住的设备|连接其他设备)$/ }).click()
+  await page.getByRole('button', { name: /选择附近设备/ }).click()
+  await expect(page.locator('.device-summary strong')).toHaveText('E2E Fixture')
+  if (reading === 'oriented') await page.setViewportSize({ width: 390, height: 844 })
+
+  await page.getByRole('button', { name: '新建页面', exact: true }).click()
+  const blank = page.getByRole('dialog', { name: '新建页面' })
+  await blank.getByRole('button', { name: '竖版', exact: true }).click()
+  await expect(blank).toContainText('552 × 768')
+  await blank.getByRole('button', { name: '创建页面', exact: true }).click()
+  await expect(page.getByLabel('创作画板')).toBeVisible()
+  await expect(page.getByRole('dialog', { name: '切换画板尺寸？' })).toHaveCount(0)
+
+  const preview = async (width: number, height: number, oldBadge: boolean) => {
+    await page.getByRole('button', { name: '设备效果预览', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: '设备效果预览' })
+    const canvas = dialog.getByLabel('屏幕像素预览')
+    await expect(dialog.getByRole('status')).toHaveText('已按当前设备屏幕配置处理并还原')
+    await expect(canvas).toHaveAttribute('width', String(width))
+    await expect(canvas).toHaveAttribute('height', String(height))
+    const pixelBounds = await canvas.evaluate(element => {
+      const canvas = element as HTMLCanvasElement
+      const rgba = canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data
+      let minX = canvas.width, minY = canvas.height
+      for (let p = 0; p < rgba.length; p += 4) {
+        if (rgba[p] !== 220 || rgba[p + 1] !== 48 || rgba[p + 2] !== 38) continue
+        minX = Math.min(minX, (p / 4) % canvas.width)
+        minY = Math.min(minY, Math.floor(p / 4 / canvas.width))
+      }
+      return [minX, minY]
+    })
+    expect(pixelBounds[0]).toBeGreaterThan(width - 160)
+    if (oldBadge) expect(pixelBounds[1]).toBeLessThan(100)
+    else expect(pixelBounds[1]).toBeGreaterThan(height - 50)
+    await dialog.screenshot({ path: testInfo.outputPath(`device-effect-${reading}-${width}x${height}.png`) })
+    await dialog.press('Escape')
+  }
+  const send = async (quarterTurns: number) => {
+    await page.getByRole('button', { name: '发送到设备', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: '发送页面' })
+    if (reading === 'legacy') await expect(dialog).toContainText('当前固件的 InkTag 标识仍按设备屏幕方向显示')
+    await dialog.getByRole('button', { name: '开始发送', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    expect(await page.evaluate(() => (window as any).__inktagCanvasTransfer)).toEqual({
+      quarterTurns, total: 115200, written: 115200, committed: true,
+    })
+  }
+  await preview(552,768,reading === 'legacy')
+  await send(reading === 'oriented' ? 1 : 0)
+  if (reading === 'oriented') {
+    await page.getByRole('button', { name: '切换为横版' }).click()
+    await expect(page.locator('.native-template-title')).toContainText('768 × 552')
+    await expect(page.getByRole('dialog', { name: '切换画板尺寸？' })).toHaveCount(0)
+    await preview(768,552,false)
+    await send(0)
+    await page.getByRole('button', { name: '撤销', exact: true }).click()
+    await expect(page.locator('.native-template-title')).toContainText('552 × 768')
+  }
+})
+
+test('uses the visible Huawei A1.1 area for templates and new connected canvases', async ({ page }) => {
+  await page.addInitScript({ path: fileURLToPath(new URL('./virtual-bluetooth.js', import.meta.url)) })
+  await page.goto('/?screen-fixture=huawei-a11#/create')
+  const resolution = page.getByLabel('模板分辨率')
+  await page.getByLabel('屏幕 Profile').selectOption('huawei_398_a11')
+  await expect(resolution).toHaveValue('768x552')
+  await expect(resolution.locator('option[value="768x600"]')).toHaveCount(0)
+  await page.locator('.template-card').first().click()
+  await expect(page).toHaveURL(/width=768&height=552/)
+  await page.getByRole('link', { name: '返回模板' }).click()
+  await page.getByRole('button', { name: /^(打开浏览器记住的设备|连接其他设备)$/ }).click()
+  await page.getByRole('button', { name: /选择附近设备/ }).click()
+  await expect(resolution).toHaveValue('768x552')
+  await page.getByRole('button', { name: '新建页面', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '新建页面' })
+  await expect(dialog).toContainText('768 × 552')
+  await dialog.getByRole('button', { name: '创建页面', exact: true }).click()
+  await expect(page).toHaveURL(/width=768&height=552/)
+  await expect(page.getByLabel('创作画板')).toBeVisible()
+  await expect(page.getByRole('dialog', { name: '切换画板尺寸？' })).toHaveCount(0)
+})
+
 for (const width of [1280, 320]) test(`static page shares named slot sending with the picture page at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 800 })
   await page.addInitScript({ path: fileURLToPath(new URL('./virtual-bluetooth.js', import.meta.url)) })
   await page.goto('/?image-fixture=1&fixed-slots=15#/create/canvas/blank?width=400&height=300&pageMode=static')
   await expect(page.getByLabel('创作画板')).toBeVisible({ timeout: 15000 })
-  await page.getByRole('button', { name: /^(打开浏览器记住的设备|连接其他设备)$/ }).click()
-  await page.getByRole('button', { name: /选择附近设备/ }).click()
-  await expect(page.locator('.device-summary strong')).toHaveText('E2E Fixture')
+  if (width === 1280) {
+    await expect(page.locator('.device-bar')).toBeVisible()
+    await page.getByRole('button', { name: /^(打开浏览器记住的设备|连接其他设备)$/ }).click()
+    await page.getByRole('button', { name: /选择附近设备/ }).click()
+    await expect(page.locator('.device-summary strong')).toHaveText('E2E Fixture')
+  } else {
+    await expect(page.locator('.device-bar')).toBeHidden()
+  }
   const trigger = page.getByRole('button', { name: '发送到设备', exact: true })
   await trigger.click()
   const dialog = page.getByRole('dialog', { name: '发送页面', exact: true })
+  await dialog.getByRole('radio', { name: /保存到图槽/ }).check()
   await expect(dialog.getByRole('option')).toHaveCount(15)
   await expect(dialog.getByLabel('图片名称', { exact: true })).toHaveValue('空白页面')
   await dialog.getByRole('option', { name: '槽 8，已使用，课程表', exact: true }).click()
@@ -79,6 +313,478 @@ for (const width of [1280, 320]) test(`static page shares named slot sending wit
   await dialog.getByRole('button', { name: '取消', exact: true }).click()
   await card.getByRole('button', { name: '发送到屏幕', exact: true }).click()
   await expect(dialog.getByRole('radio', { name: /仅显示一次/ })).toBeChecked()
+})
+
+for (const width of [1440, 390]) test(`connecting offers an undoable centered canvas resize before sending at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 })
+  await page.addInitScript({ path: fileURLToPath(new URL('./virtual-bluetooth.js', import.meta.url)) })
+  await page.goto('/?image-fixture=1&screen-fixture=larger-canvas#/create/canvas/blank?width=400&height=300&pageMode=static')
+  await expect(page.getByLabel('创作画板')).toBeVisible()
+  if (width > 768) {
+    await page.locator('.control-library').getByRole('button', { name: '文本框', exact: true }).click()
+    await page.getByRole('button', { name: /^(打开浏览器记住的设备|连接其他设备)$/ }).click()
+    await page.getByRole('button', { name: /选择附近设备/ }).click()
+    await expect(page.locator('.device-summary strong')).toHaveText('E2E Fixture')
+  } else {
+    await page.getByRole('button', { name: '添加文本框', exact: true }).click()
+    await page.locator('.leafer-lab').getByRole('button', { name: '连接设备', exact: true }).click()
+  }
+
+  const title = page.locator('.native-template-title')
+  const send = page.getByRole('button', { name: '发送到设备', exact: true })
+  const dialog = page.getByRole('dialog', { name: '发送页面', exact: true })
+  const size = page.getByRole('dialog', { name: '切换画板尺寸？' })
+  await expect(size).toContainText('设备屏幕为 640 × 480，当前画板为 400 × 300')
+  expect(await size.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+  await expect(dialog).toHaveCount(0)
+  await size.getByRole('button', { name: '切换到设备尺寸' }).click()
+  await expect(title).toContainText('640 × 480')
+  await page.getByRole('button', { name: '撤销', exact: true }).click()
+  await expect(title).toContainText('400 × 300')
+  await send.click()
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('button', { name: '切换到设备尺寸' })).toHaveCount(0)
+  await expect(size).toHaveCount(0)
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await page.getByRole('button', { name: '重做', exact: true }).click()
+  await expect(title).toContainText('640 × 480')
+  await savePage(page)
+  const documents = await libraryRecords(page, 'pages')
+  expect(documents).toHaveLength(1)
+  const doc = parseDocument(documents[0].document)
+  expect(doc).toMatchObject({ width: 640, height: 480 })
+  expect(doc.widgets[0]).toMatchObject({ x: 200, y: 215, width: 240, height: 32 })
+})
+
+test('keeping the canvas on a phone leaves the send dialog focused on sending', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript({ path: fileURLToPath(new URL('./virtual-bluetooth.js', import.meta.url)) })
+  await page.goto('/?image-fixture=1&screen-fixture=larger-canvas#/create/canvas/blank?width=400&height=300')
+  const send = page.getByRole('button', { name: '发送到设备', exact: true })
+  await send.click()
+  const size = page.getByRole('dialog', { name: '切换画板尺寸？' })
+  await size.getByRole('button', { name: '保持原画板' }).click()
+  await expect(page.locator('.native-template-title')).toContainText('400 × 300')
+  await send.click()
+  await expect(page.getByRole('dialog', { name: '发送页面', exact: true })).toBeVisible()
+  await expect(size).toHaveCount(0)
+})
+
+test('text, tables and images show only the intended canvas actions', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/#/create/canvas/blank?width=400&height=300')
+  const stage = page.getByLabel('创作画板')
+  const library = page.locator('.control-library')
+  await expect(stage).toBeVisible()
+  await page.getByRole('button', { name: '原始大小' }).click()
+  const box = (await stage.boundingBox())!
+  const x = box.x + (box.width - 400) / 2, y = box.y + (box.height - 300) / 2
+
+  await library.getByRole('button', { name: '文字', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await page.mouse.move(x + 200, y + 141)
+  await page.mouse.down()
+  await expect(page.locator('.canvas-widget-actions')).toHaveCount(0)
+  await page.mouse.up()
+  await expect(page.getByRole('region', { name: '文字样式' })).toBeVisible()
+  await page.mouse.move(x + 200, y + 141)
+  await page.mouse.down()
+  await page.mouse.move(x + 225, y + 151, { steps: 4 })
+  await page.mouse.up()
+  await expect(page.getByRole('region', { name: '文字样式' })).toBeVisible()
+  await expect(page.locator('.canvas-widget-actions')).toHaveCount(0)
+
+  await library.getByRole('button', { name: '表格', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await page.mouse.click(x + 81, y + 141)
+  const table = page.getByRole('toolbar', { name: '整张表格快捷操作' })
+  await expect(table.getByLabel('整表背景')).toBeVisible()
+  await expect(table.getByRole('button', { name: '＋列' })).toBeVisible()
+  await page.mouse.click(x + 100, y + 141)
+  const cell = page.getByRole('region', { name: '单元格样式' })
+  await expect(cell).toBeVisible()
+  await cell.getByRole('button', { name: '选中整张表格' }).click()
+  await expect(table).toBeVisible()
+
+  await library.getByRole('button', { name: '图片框', exact: true }).click()
+  await page.keyboard.press('Escape')
+  const first = page.waitForEvent('filechooser')
+  await page.mouse.click(x + 200, y + 141)
+  await first
+  await expect(page.getByRole('toolbar', { name: '图片框快捷操作' }).getByRole('button', { name: '添加图片' })).toBeVisible()
+  await page.locator('.canvas-image-controls').getByLabel('图片抖动算法').selectOption('auto')
+  await page.getByRole('button', { name: '增大图片对比度' }).click()
+  await expect(page.getByRole('slider', { name: '图片对比度' })).toHaveValue('1.1')
+  const second = page.waitForEvent('filechooser')
+  await page.mouse.dblclick(x + 143, y + 115)
+  await second
+})
+
+test.describe('compact creation controls on touch', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+  test('a small screen note starts at two rows and image settings fit the phone', async ({ page }) => {
+    await page.goto('/#/create/canvas/todo-focus-152x152?width=152&height=152')
+    await page.getByRole('button', { name: '打开编辑面板' }).click()
+    await page.getByRole('button', { name: '随手记内容', exact: true }).click()
+    await page.getByRole('tab', { name: '属性', exact: true }).click()
+    await expect(page.getByLabel('画布显示行数')).toHaveText(/^2 \/ \d+ 行$/)
+
+    await page.goto('/#/create/canvas/blank?width=400&height=300')
+    await page.getByRole('button', { name: '添加图片框' }).tap()
+    const stage = page.getByLabel('创作画板')
+    await page.getByRole('button', { name: '原始大小' }).tap()
+    const box = (await stage.boundingBox())!
+    const chooser = page.waitForEvent('filechooser')
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2 - 9)
+    await chooser
+    const settings = page.locator('.canvas-image-controls')
+    await expect(settings.getByLabel('图片抖动算法')).toBeVisible()
+    expect(await settings.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+  })
+})
+
+test('a mobile template hides the device bar and fills the space above bottom navigation', async ({ page }) => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 844 })
+    await page.goto('/#/create')
+    const card = page.locator('.template-card').last()
+    await card.scrollIntoViewIfNeeded()
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+    const deviceBar = page.locator('.device-bar')
+    await expect(deviceBar).toBeVisible()
+    await card.click()
+    await expect(page.getByLabel('创作画板')).toBeVisible()
+    await expect(deviceBar).toBeHidden()
+    const toolbar = page.getByRole('navigation', { name: '画板工具栏' })
+    await expect(toolbar.getByRole('button', { name: '撤销', exact: true })).toBeVisible()
+    await expect(toolbar.getByRole('button', { name: '重做', exact: true })).toBeVisible()
+    const zoom = toolbar.getByRole('group', { name: '缩放' })
+    const primary = toolbar.locator('.lab-toolbar-primary')
+    expect(await primary.evaluate(row => row.scrollWidth <= row.clientWidth)).toBe(true)
+    const zoomBox = (await zoom.boundingBox())!
+    const historyBox = (await toolbar.getByRole('group', { name: '编辑历史' }).boundingBox())!
+    expect(Math.abs(zoomBox.y + zoomBox.height / 2 - historyBox.y - historyBox.height / 2)).toBeLessThan(2)
+    const reset = zoom.getByRole('button', { name: '原始大小' })
+    await reset.click()
+    await expect(reset).toHaveText('100%')
+    await zoom.getByRole('button', { name: '放大视图' }).click()
+    await expect(reset).toHaveText('120%')
+    await zoom.getByRole('button', { name: '缩小视图' }).click()
+    await expect(reset).toHaveText('100%')
+    await expect(page.locator('.leafer-lab > header').getByRole('button', { name: '撤销', exact: true })).toHaveCount(0)
+    expect(await toolbar.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+    await expect.poll(() => page.evaluate(() => {
+      const editor = document.querySelector('.leafer-embedded')!.getBoundingClientRect()
+      const nav = document.querySelector('.bottom-nav')!.getBoundingClientRect()
+      const root = document.scrollingElement!
+      return { top: editor.top, bottom: nav.top - editor.bottom,
+        scroll: window.scrollY, overflow: root.scrollHeight - root.clientHeight }
+    })).toEqual({ top: 0, bottom: 0, scroll: 0, overflow: 0 })
+    await page.getByRole('link', { name: '返回模板', exact: true }).click()
+    await expect(deviceBar).toBeVisible()
+    await expect(card).toBeVisible()
+    await card.scrollIntoViewIfNeeded()
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  }
+})
+
+test('the built-in gallery shows its first six thumbnails without loading the editor renderer', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const renderer = /\/(?:scenePreview(?:\.ts|[-.])|imageRaster[-.])/
+  const loaded: string[] = []
+  page.on('request', request => { if (renderer.test(new URL(request.url()).pathname)) loaded.push(request.url()) })
+  await page.goto('/#/create')
+  await expect(page.locator('.template-card canvas[data-preview-ready="baked"]')).toHaveCount(6)
+  expect(loaded).toHaveLength(0)
+  await page.locator('.template-card').first().click()
+  await expect(page.getByLabel('创作画板')).toBeVisible()
+})
+
+test('the dashboard waits for idle time before caching the editor and default fonts', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    const pending = new Map<number, IdleRequestCallback>()
+    let nextId = 0
+    window.requestIdleCallback = callback => { pending.set(++nextId, callback); return nextId }
+    window.cancelIdleCallback = id => { pending.delete(id) }
+    Object.assign(window, { creationIdle: {
+      queued: () => pending.size,
+      run: () => {
+        const [id, callback] = pending.entries().next().value!
+        pending.delete(id)
+        callback({ timeRemaining: () => 50, didTimeout: false })
+      },
+    } })
+  })
+  type IdleHarness = Window & { creationIdle: { queued: () => number; run: () => void } }
+  const requested: string[] = []
+  page.on('request', request => requested.push(new URL(request.url()).pathname))
+  await page.goto('/#/')
+  await expect(page.getByRole('heading', { name: '工作台' })).toBeVisible()
+  const files = (await page.locator('meta[name="inktag-creation-preload"]').getAttribute('content'))!.split(' ')
+  expect(files.filter(file => /(?:LeaferEditorPage|pixelBody|pixelFusion)-[^/]+\.js$/.test(file))).toHaveLength(3)
+  await page.waitForFunction(() => (window as IdleHarness).creationIdle.queued() > 0)
+  expect(requested.filter(url => files.some(file => url.endsWith('/' + file)))).toHaveLength(0)
+
+  for (const [index, file] of files.entries()) {
+    await expect.poll(() => page.evaluate(() => (window as IdleHarness).creationIdle.queued())).toBe(1)
+    const fetched = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/' + file))
+    await page.evaluate(() => (window as IdleHarness).creationIdle.run())
+    expect((await fetched).ok()).toBe(true)
+    if (!index) await page.getByRole('link', { name: '全部模板', exact: true }).click()
+  }
+  await expect.poll(() => page.evaluate(files => performance.getEntriesByType('resource').filter(entry =>
+    (entry as PerformanceResourceTiming).initiatorType === 'fetch' && files.some(file => new URL(entry.name).pathname.endsWith('/' + file))).length, files))
+    .toBe(files.length)
+  await page.locator('.template-card').first().click()
+  await expect(page.getByLabel('创作画板')).toBeVisible()
+})
+
+test('a cold mobile template uses the selected font and displays the fitted canvas on its first frame', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const fontAsset = (name: string) => new RegExp(`(?:/${name}-[^/]+\\.js|/inktag-default-creation-font/${name})(?:\\?|$)`)
+  const fusion = fontAsset('pixelFusion'), body = fontAsset('pixelBody')
+  let requestedFusion = false
+  page.on('request', request => { if (fusion.test(request.url())) requestedFusion = true })
+  let releaseFont!: () => void
+  const fontGate = new Promise<void>(resolve => { releaseFont = resolve })
+  await page.route(body, async route => { await fontGate; await route.continue() })
+  try {
+    await page.goto('/#/create')
+    await page.getByRole('button', { name: '课表', exact: true }).click()
+    await page.getByLabel('模板分辨率').selectOption('400x300')
+    const pendingFont = page.waitForRequest(body)
+    await page.locator('.template-card').first().click()
+    await pendingFont
+    await expect(page.getByText('正在准备画板')).toBeVisible()
+    await expect(page.locator('.canvas-host canvas')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: '下载 PNG' })).toBeDisabled()
+  } finally { releaseFont() }
+  const stage = page.locator('.leafer-lab .stage')
+  await expect(page.getByLabel('创作画板').locator('canvas').first()).toBeVisible()
+  const bounds = (await stage.boundingBox())!
+  const expected = Math.round(Math.min(1, (bounds.width - 20) / 400, (bounds.height - 20) / 300) * 100)
+  await expect(page.getByRole('button', { name: '原始大小' })).toHaveText(`${expected}%`)
+  expect(requestedFusion).toBe(false)
+})
+
+test('shift-click toggles canvas selection and draws only the outside bounds', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/#/create/canvas/todo-focus?width=400&height=300')
+  const stage = page.getByLabel('创作画板')
+  await expect(stage.locator('canvas').first()).toBeVisible()
+  await page.getByRole('button', { name: '原始大小' }).click()
+  const box = (await stage.boundingBox())!
+  const origin = { x: (box.width - 400) / 2, y: (box.height - 300) / 2 }
+  await stage.click({ position: { x: origin.x + 50, y: origin.y + 30 } })
+  const selected = page.locator('.layer-select[aria-pressed="true"]')
+  await expect(selected).toHaveCount(1)
+  const styles = page.getByRole('region', { name: '文字样式', exact: true })
+  await expect(styles).toBeVisible()
+  await page.keyboard.down('Shift')
+  await expect(styles).toBeHidden()
+  await stage.click({ position: { x: origin.x + 50, y: origin.y + 95 } })
+  await page.keyboard.up('Shift')
+  await expect(selected).toHaveCount(2)
+  await expect.poll(() => stage.locator('canvas').first().evaluate((element, origin) => {
+    const canvas = element as HTMLCanvasElement
+    const scale = canvas.width / canvas.getBoundingClientRect().width
+    const ctx = canvas.getContext('2d')!
+    const blue = (x: number, y: number) => {
+      const [r, g, b] = ctx.getImageData(Math.floor((origin.x + x) * scale), Math.floor((origin.y + y) * scale), 1, 1).data
+      return b - g > 25 && g - r > 20
+    }
+    return { outer: blue(100, 9), inner: blue(100, 34) }
+  }, origin)).toEqual({ outer: true, inner: false })
+  await stage.click({ modifiers: ['Shift'], position: { x: origin.x + 50, y: origin.y + 95 } })
+  await expect(selected).toHaveCount(1)
+})
+
+
+test('focus notes on a phone add ruled rows, wrap, preserve overflow and restore the original text', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript({ path: fileURLToPath(new URL('./virtual-bluetooth.js', import.meta.url)) })
+  await page.goto('/?image-fixture=1&fixed-slots=15#/create/canvas/todo-focus?width=400&height=300')
+  await expect(page.getByLabel('创作画板')).toBeVisible()
+  await page.getByRole('button', { name: '打开编辑面板' }).click()
+  await page.getByRole('button', { name: '随手记内容', exact: true }).click()
+  await page.getByRole('tab', { name: '属性', exact: true }).click()
+  const field = page.getByRole('textbox', { name: '多行文本内容' })
+  const lineCount = page.getByLabel('画布显示行数')
+  await expect(field).toHaveValue('')
+  await expect(lineCount).toHaveText(/^4 \/ \d+ 行$/)
+  await page.getByRole('button', { name: '加一行' }).click()
+  await expect(lineCount).toHaveText(/^5 \/ \d+ 行$/)
+  await page.getByRole('button', { name: '减一行' }).click()
+  await expect(lineCount).toHaveText(/^4 \/ \d+ 行$/)
+  const gap = page.getByRole('spinbutton', { name: '行间距' })
+  await expect(gap).toHaveValue('12')
+  await expect(field).toHaveCSS('line-height', '28px')
+  await gap.fill('20')
+  await expect(field).toHaveCSS('line-height', '36px')
+  await field.fill('第一行')
+  await field.press('End')
+  await field.press('Enter')
+  await field.pressSequentially('第二行')
+  await expect(field).toHaveValue('第一行\n第二行')
+  await field.fill('试'.repeat(70))
+  await expect(lineCount).not.toHaveText(/^4 \/ \d+ 行$/)
+  await expect(page.getByRole('button', { name: '减一行' })).toBeDisabled()
+
+  const body = Array.from({ length: 26 }, (_, index) => '第 ' + (index + 1) + ' 行').join('\n')
+  await field.fill(body)
+  await expect(page.getByText(/有 \d+ 行超出画布中的文本框/)).toBeVisible()
+  await expect(page.getByRole('button', { name: '加一行' })).toBeDisabled()
+  await expect(page.locator('.device-bar')).toBeHidden()
+  await page.getByRole('button', { name: '发送到设备', exact: true }).click()
+  await expect(page.locator('.device-summary strong')).toHaveText('E2E Fixture')
+  const send = page.getByRole('dialog', { name: '发送页面' })
+  await expect(send.getByRole('note')).toContainText('设备只会显示预览中可见的内容')
+  await send.getByRole('button', { name: '取消' }).click()
+  await savePage(page)
+  const [record] = await libraryRecords(page, 'pages')
+  const note = parseDocument(record.document).widgets.find(widget => widget.noteRows !== undefined)
+  expect(note?.cells[0][0].text).toBe(body)
+  expect(note?.noteLineGap).toBe(20)
+  await page.goto('/#/create/canvas/todo-focus?width=400&height=300&page=' + encodeURIComponent(record.id))
+  await page.getByRole('button', { name: '打开编辑面板' }).click()
+  await page.getByRole('button', { name: '随手记内容', exact: true }).click()
+  await page.getByRole('tab', { name: '属性', exact: true }).click()
+  await expect(page.getByRole('textbox', { name: '多行文本内容' })).toHaveValue(body)
+  await expect(page.getByRole('spinbutton', { name: '行间距' })).toHaveValue('20')
+})
+
+
+test('mobile canvas shortcuts add controls without opening the bottom panel', async ({ page }) => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 844 })
+    await page.goto('/#/create/canvas/blank?width=' + width + '&height=300&pageMode=static')
+    const stage = page.getByLabel('创作画板')
+    await expect(stage).toBeVisible()
+    const shortcuts = page.getByRole('group', { name: '快捷添加控件' })
+    const panel = page.locator('#canvas-mobile-controls')
+    const more = shortcuts.getByRole('button', { name: '更多控件', exact: true })
+    await expect(shortcuts).toBeVisible()
+    await expect(panel).toBeHidden()
+    expect(await shortcuts.evaluate(row => row.scrollWidth <= row.clientWidth && row.clientHeight <= 46)).toBe(true)
+    expect((await shortcuts.boundingBox())!.y).toBeLessThan((await stage.boundingBox())!.y)
+
+    const pointer = page.getByRole('button', { name: '选择', exact: true })
+    const pencil = page.getByRole('button', { name: '画笔', exact: true })
+    const eraser = page.getByRole('button', { name: '橡皮', exact: true })
+    await expect(pencil.locator('svg.lucide-pencil')).toBeVisible()
+    await expect(eraser.locator('svg.lucide-eraser')).toHaveAttribute('stroke-width', '2.5')
+    await pencil.click()
+    await expect(page.getByLabel('自由画笔画布')).toBeVisible()
+    await shortcuts.getByRole('button', { name: '添加多行文本', exact: true }).click()
+    await expect(pointer).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByLabel('自由画笔画布')).toHaveCount(0)
+
+    await eraser.click()
+    await expect(page.getByLabel('橡皮擦画布')).toBeVisible()
+    await shortcuts.getByRole('button', { name: '添加图片框', exact: true }).click()
+    await expect(pointer).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByLabel('橡皮擦画布')).toHaveCount(0)
+    await expect(panel).toBeHidden()
+    await more.click()
+    await expect(more).toHaveAttribute('aria-expanded', 'true')
+    await expect(panel.locator('.layer-row')).toHaveCount(2)
+    const qr = panel.getByRole('button', { name: '二维码', exact: true })
+    await expect(qr).toBeVisible()
+    expect((await qr.boundingBox())!.height).toBeLessThanOrEqual(44)
+    await more.click()
+    await expect(panel).toBeHidden()
+  }
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(page.getByRole('group', { name: '快捷添加控件' })).toBeHidden()
+  const desktopQr = page.locator('#canvas-mobile-controls').getByRole('button', { name: '二维码', exact: true })
+  await expect(desktopQr).toBeVisible()
+  await page.getByRole('button', { name: '平移', exact: true }).click()
+  await desktopQr.click()
+  await expect(page.getByRole('button', { name: '选择', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.layer-select[aria-pressed="true"]')).toHaveText('二维码')
+})
+
+test('notes are edited in place on the mobile canvas without a popup', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/#/create/canvas/blank?width=400&height=300&pageMode=static')
+  const stage = page.getByLabel('创作画板')
+  await stage.waitFor()
+  await expect(page.getByText('选择控件或使用画笔开始创作')).toHaveCount(0)
+  await expect(page.locator('.leafer-lab > footer')).toBeHidden()
+  await page.getByRole('button', { name: '打开编辑面板' }).click()
+  await page.locator('.control-library').getByRole('button', { name: '多行文本', exact: true }).click()
+  await page.getByRole('spinbutton', { name: '行间距' }).fill('18')
+  await page.getByRole('button', { name: '关闭编辑面板' }).click()
+  await page.getByRole('button', { name: '适应画板' }).click()
+  const box = (await stage.boundingBox())!
+  const point = { x: box.width / 2, y: box.height / 2 - 10 }
+  await stage.dblclick({ position: point })
+  const field = page.getByRole('textbox', { name: '画布多行文本' })
+  await expect(field).toBeFocused()
+  await expect(page.getByRole('dialog', { name: '画布文字编辑器' })).toHaveCount(0)
+  await expect(page.locator('html')).toHaveAttribute('data-resolved-theme', 'dark')
+  await expect(field).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await expect(field).toHaveCSS('color', 'rgb(25, 25, 25)')
+  expect(await field.evaluate(el => parseFloat(getComputedStyle(el).paddingTop))).toBeGreaterThan(0)
+  expect(await field.evaluate(el => el.closest('.stage .ruled-note-inline') !== null)).toBe(true)
+  const bounds = (await field.boundingBox())!
+  expect(bounds.x).toBeGreaterThanOrEqual(box.x)
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(box.x + box.width)
+  await field.fill('测试')
+  await field.press('End')
+  await field.press('Enter')
+  await field.pressSequentially('下一行')
+  await expect(field).toHaveValue('测试\n下一行')
+  await field.press('Escape')
+  await expect(field).toHaveCount(0)
+  await page.getByRole('button', { name: '编辑所选图层' }).click()
+  await expect(page.getByRole('textbox', { name: '多行文本内容' })).toHaveValue('测试\n下一行')
+  await expect(page.getByRole('textbox', { name: '多行文本内容' })).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await expect(page.getByRole('spinbutton', { name: '行间距' })).toHaveValue('18')
+})
+
+test('an empty static page offers a reusable multiline text control', async ({ page }) => {
+  await page.goto('/#/create/canvas/blank?width=400&height=300&pageMode=static')
+  await page.locator('.control-library').getByRole('button', { name: '多行文本', exact: true }).click()
+  await expect(page.getByRole('textbox', { name: '多行文本内容' })).toBeVisible()
+  await expect(page.getByLabel('画布显示行数')).toHaveText(/^3 \/ \d+ 行$/)
+})
+
+test('leaving a modified phone canvas offers editing, discard, or saving to My pages', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  const editor = '/#/create/canvas/blank?width=400&height=300&pageMode=static'
+  const returnToTemplates = page.getByRole('link', { name: '返回模板' })
+  const dialog = page.getByRole('dialog', { name: '保存画板修改？' })
+  const field = page.getByRole('textbox', { name: '多行文本内容' })
+  async function addNote(text: string) {
+    await page.goto(editor)
+    await page.getByLabel('创作画板').waitFor()
+    await page.getByRole('button', { name: '打开编辑面板' }).click()
+    await page.locator('.control-library').getByRole('button', { name: '多行文本', exact: true }).click()
+    await field.fill(text)
+    await returnToTemplates.click()
+    await expect(dialog).toBeVisible()
+  }
+  await addNote('暂时离不开')
+  await expect(dialog.getByRole('button')).toHaveText(['继续编辑', '放弃修改', '保存并离开'])
+  expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+  await dialog.getByRole('button', { name: '继续编辑' }).click()
+  await expect(field).toHaveValue('暂时离不开')
+  await returnToTemplates.click()
+  await dialog.getByRole('button', { name: '放弃修改' }).click()
+  await expect(page).toHaveURL(/#\/create$/)
+  expect(await libraryRecords(page, 'pages')).toHaveLength(0)
+
+  await addNote('写入页面库')
+  await dialog.getByRole('button', { name: '保存并离开' }).click()
+  await expect(page).toHaveURL(/#\/create$/)
+  const records = await libraryRecords(page, 'pages')
+  expect(records).toHaveLength(1)
+  expect(parseDocument(records[0].document).widgets[0].cells[0][0].text).toBe('写入页面库')
 })
 
 test('creation has blank, template and My pages entrances without the discarded explanation', async ({ page }) => {
@@ -209,10 +915,19 @@ for(const mode of ['dynamic','host-dynamic']) test(`phone creation selects ${mod
   expect(JSON.parse(record.document).pageMode).toBe(mode)
   // URL parameters cannot downgrade a saved dynamic source to a static page.
   await page.goto(`/#/create/canvas/blank?width=400&height=300&pageMode=static&page=${record.id}`)
-  await expect(page.locator('footer [role=status]')).toContainText('已打开本地页面')
+  await expect(page.locator('.feedback-toast[role=status]')).toContainText('已打开本地页面')
   await expect(page.locator('.native-template-title span')).toContainText(mode==='dynamic'?'设备动态页面':'主机动态页面')
+  await page.getByRole('button',{name:'画笔',exact:true}).click()
   await page.getByRole('button',{name:'打开编辑面板',exact:true}).click()
-  await expect(page.getByRole('button',{name:mode==='dynamic'?'设备控件':'天气数据控件',exact:true})).toBeVisible()
+  if (mode==='dynamic') {
+    await expect(page.getByRole('button',{name:'设备控件',exact:true})).toBeVisible()
+    await page.locator('.control-library').getByRole('button',{name:'日历',exact:true}).click()
+  } else {
+    await page.getByRole('button',{name:'天气控件',exact:true}).click()
+    await page.getByRole('button',{name:'天气组合',exact:true}).click()
+  }
+  await expect(page.getByRole('button',{name:'选择',exact:true})).toHaveAttribute('aria-pressed','true')
+  await expect(page.getByLabel('自由画笔画布')).toHaveCount(0)
   await expect(page.getByRole('button',{name:'发送到设备',exact:true})).toBeDisabled()
 })
 
@@ -251,7 +966,7 @@ for(const [mode,width] of [['dynamic',1280],['dynamic',320]] as const) test(`slo
   await page.locator('.control-library').getByRole('button',{name:'图槽轮播',exact:true}).click()
   if(width===320){
     await page.getByRole('button',{name:'打开编辑面板',exact:true}).click()
-    await page.getByRole('navigation',{name:'编辑面板',exact:true}).getByRole('button',{name:'属性',exact:true}).click()
+    await page.getByRole('navigation',{name:'编辑面板',exact:true}).getByRole('tab',{name:'属性',exact:true}).click()
   }
   const numbers=page.getByLabel('轮播图槽编号',{exact:true})
   await numbers.fill('0')
@@ -695,7 +1410,7 @@ test('resource images insert into the new canvas without modifying the original 
   await expect(picker).toHaveCount(0)
   await expect(page.getByRole('button', { name: '替换本地图片' })).toBeVisible()
   await savePage(page)
-  await expect(page.locator('footer [role="status"]')).toContainText('页面已保存')
+  await expect(page.getByRole('status').filter({ hasText: '页面已保存' })).toBeVisible()
   await page.goto('/#/library')
   await expect(page.locator('.resource-preview img')).toBeVisible()
   await page.getByRole('button', { name: /图片素材/ }).click()
@@ -774,16 +1489,15 @@ test('mobile editor keeps the canvas foremost and opens controls or properties o
   await expect(header.locator('.native-template-title strong')).toHaveText('一周课表')
   await expect(header.locator('.native-template-title span')).toContainText('400 × 300')
   await expect(header.getByRole('button', { name: '发送到设备' })).toBeVisible()
-  await expect(header.getByRole('button', { name: '发送到设备' })).toBeDisabled()
+  await expect(header.getByRole('button', { name: '发送到设备' })).toBeEnabled()
   await expect(header.getByRole('button', { name: '载入草稿' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '载入草稿' })).toHaveCount(0)
   const headerGeometry = await header.evaluate(element => {
     const back = element.querySelector('a.icon-button')!.getBoundingClientRect()
     const title = element.querySelector('.native-template-title')!.getBoundingClientRect()
     const titleSize = Number.parseFloat(getComputedStyle(element.querySelector('.native-template-title strong')!).fontSize)
-    const history = element.querySelector('.native-template-history')!.getBoundingClientRect()
     const send = element.querySelector('button[aria-label="发送到设备"]')!.getBoundingClientRect()
-    return { oneRow: [title, history, send].every(box => Math.abs(box.top + box.height / 2 - back.top - back.height / 2) <= 2), order: back.right <= title.left && title.right <= history.left && history.right <= send.left, fits: element.scrollWidth <= window.innerWidth, backSize: back.width, titleSize, backTitleGap: Math.round(title.left - back.right) }
+    return { oneRow: [title, send].every(box => Math.abs(box.top + box.height / 2 - back.top - back.height / 2) <= 2), order: back.right <= title.left && title.right <= send.left, fits: element.scrollWidth <= window.innerWidth, backSize: back.width, titleSize, backTitleGap: Math.round(title.left - back.right) }
   })
   expect(headerGeometry).toEqual({ oneRow: true, order: true, fits: true, backSize: 44, titleSize: 16, backTitleGap: 10 })
   await expect(header).not.toContainText('InkTag')
@@ -800,8 +1514,13 @@ test('mobile editor keeps the canvas foremost and opens controls or properties o
   await dock.getByRole('button', { name: '打开编辑面板' }).click()
   await expect(controls).toBeVisible()
   await expect(properties).toBeHidden()
-  await expect(dock.getByRole('button', { name: '控件与图层' })).toHaveAttribute('aria-pressed', 'true')
-  await dock.getByRole('button', { name: '属性', exact: true }).click()
+  const controlsTab = dock.getByRole('tab', { name: '控件与图层' })
+  const propertiesTab = dock.getByRole('tab', { name: '属性', exact: true })
+  await expect(controlsTab).toHaveAttribute('aria-selected', 'true')
+  expect((await dock.boundingBox())!.height).toBeLessThanOrEqual(40)
+  await controlsTab.press('ArrowRight')
+  await expect(propertiesTab).toBeFocused()
+  await expect(propertiesTab).toHaveAttribute('aria-selected', 'true')
   await expect(properties).toBeVisible()
   await expect(controls).toBeHidden()
   const storeToggle = properties.getByRole('checkbox', { name: '发送时保存到设备槽' })
@@ -810,7 +1529,7 @@ test('mobile editor keeps the canvas foremost and opens controls or properties o
   await expect(properties).toBeHidden()
   await dock.getByRole('button', { name: '打开编辑面板' }).click()
   await expect(properties).toBeVisible()
-  await dock.getByRole('button', { name: '控件与图层' }).click()
+  await dock.getByRole('tab', { name: '控件与图层' }).click()
   await controls.getByRole('button', { name: '文字', exact: true }).click()
   await expect(controls).toBeHidden()
   await expect(dock.getByRole('button', { name: '打开编辑面板' })).toBeVisible()
@@ -845,7 +1564,7 @@ for (const width of [320, 390]) {
     const panelBox = await page.locator('.lab-tools').boundingBox()
     expect(Math.abs(openStage!.y + openStage!.height - dockBox!.y)).toBeLessThan(1)
     expect(Math.abs(dockBox!.y + dockBox!.height - panelBox!.y)).toBeLessThan(1)
-    await dock.getByRole('button', { name: '属性', exact: true }).click()
+    await dock.getByRole('tab', { name: '属性', exact: true }).click()
     await expect(page.locator('.properties')).toBeVisible()
     expect((await stage.boundingBox())!.height).toBe(openStage!.height)
     await expect.poll(async () => (await geometry()).centered).toBe(true)
@@ -857,6 +1576,48 @@ for (const width of [320, 390]) {
     await expect.poll(async () => { const view = await geometry(); return view.centered && view.fits && view.scale === fullScale }).toBe(true)
   })
 }
+
+test('erases a wide area while dragging and undoes the entire gesture', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/#/create/canvas/blank?width=400&height=300&pageMode=static')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('画笔').click()
+  await button('原始大小').click()
+  const brush = page.getByLabel('自由画笔画布')
+  const bounds = (await brush.boundingBox())!
+  const pointer = (x: number, y: number, steps = 1) => page.mouse.move(bounds.x + x, bounds.y + y, { steps })
+  for (const y of [60, 82]) {
+    await pointer(30, y)
+    await page.mouse.down()
+    await pointer(170, y, 8)
+    await page.mouse.up()
+  }
+
+  const ink = (x: number, y: number) => page.locator('.canvas-host canvas').first().evaluate((element, point) => {
+    const canvas = element as HTMLCanvasElement
+    const box = canvas.getBoundingClientRect()
+    const px = Math.round((point.x - box.left) * canvas.width / box.width)
+    const py = Math.round((point.y - box.top) * canvas.height / box.height)
+    return canvas.getContext('2d')!.getImageData(px, py, 1, 1).data[0] < 80
+  }, { x: bounds.x + x, y: bounds.y + y })
+  await expect.poll(() => ink(90, 60)).toBe(true)
+  await expect.poll(() => ink(90, 82)).toBe(true)
+  await button('橡皮').click()
+  await expect(button('橡皮 32 像素')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByLabel('橡皮擦画布')).toHaveCSS('cursor', 'none')
+  const eraserBounds = (await page.getByLabel('橡皮擦画布').boundingBox())!
+  expect(eraserBounds.y).toBeCloseTo(bounds.y)
+  await pointer(55, 71)
+  await page.mouse.down()
+  await pointer(140, 71, 5)
+  await expect.poll(() => ink(90, 60)).toBe(false)
+  await expect.poll(() => ink(90, 82)).toBe(false)
+  await expect.poll(() => ink(168, 82)).toBe(true)
+  await page.mouse.up()
+  await button('撤销').click()
+  await expect.poll(() => ink(90, 60)).toBe(true)
+  await expect.poll(() => ink(90, 82)).toBe(true)
+})
 
 test('mobile drawing controls wrap, use ink and size icons, and keep separate eraser width', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -873,7 +1634,7 @@ test('mobile drawing controls wrap, use ink and size icons, and keep separate er
   await expect(page.getByRole('button', { name: '画笔 4 像素' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: '画笔颜色 红' }).click()
   await page.getByRole('button', { name: '橡皮', exact: true }).click()
-  await expect(page.getByRole('button', { name: '橡皮 8 像素' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: '橡皮 32 像素' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: '橡皮 16 像素' }).click()
   await expect(page.getByRole('button', { name: '橡皮 16 像素' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: '画笔', exact: true }).click()

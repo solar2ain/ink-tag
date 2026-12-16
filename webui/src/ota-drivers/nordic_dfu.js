@@ -125,6 +125,7 @@
     }
 
     async function inflateRaw(compressed, expectedSize) {
+        if (global.InkTagOtaInflateRaw) return global.InkTagOtaInflateRaw(compressed, expectedSize);
         if (typeof DecompressionStream === 'undefined') {
             throw new Error('当前浏览器不支持 ZIP 解压，请升级 Chrome 或 Edge');
         }

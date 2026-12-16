@@ -6,11 +6,15 @@ import type { Plugin } from 'vite'
 // Classic scripts also work beside an HTML opened with file://. Fetching a
 // sibling WOFF2 from that origin is blocked by some browsers' font CORS rules.
 export function optionalAssetsPlugin(root: string): Plugin {
-  const defaultFontModule = 'virtual:inktag-default-creation-fonts'
+  const defaultFontModule = 'virtual:inktag-default-creation-font'
   const defaultFonts = Object.fromEntries(Object.entries({ pixelBody: 'body', pixelFusion: 'fusion' }).map(([key, name]) => [
     key, `data:application/gzip;base64,${readFileSync(resolve(root, `src/assets/fonts/creation-${name}.bin.gz`)).toString('base64')}`,
   ]))
   const inputs = {
+    kuaile: ['src/assets/fonts/ZCOOLKuaiLe-Regular.woff2', 'font/woff2'],
+    xiaowei: ['src/assets/fonts/ZCOOLXiaoWei-Regular.woff2', 'font/woff2'],
+    longcang: ['src/assets/fonts/LongCang-Regular.woff2', 'font/woff2'],
+    zhimang: ['src/assets/fonts/ZhiMangXing-Regular.woff2', 'font/woff2'],
     calligraphy: ['src/assets/fonts/MaShanZheng-Regular.woff2', 'font/woff2'],
     pixelCompact: ['src/assets/fonts/creation-compact.bin.gz', 'application/gzip'],
     pixelMini: ['src/assets/fonts/creation-mini.bin.gz', 'application/gzip'],
@@ -25,13 +29,18 @@ export function optionalAssetsPlugin(root: string): Plugin {
     const source = `globalThis.__inktagOptionalAssets??={};globalThis.__inktagOptionalAssets[${JSON.stringify(id)}]=${JSON.stringify(`data:${mime};base64,${bytes.toString('base64')}`)};`
     return { key, id, fileName, source }
   })
-  const fontLicenses = ['FusionPixel-NOTICES.txt', 'OFL-MuzaiPixel.txt', 'OFL-ZLabsPixel.txt', 'OFL-ChillBitmap.txt', 'ChillBitmap7x-LICENSE.txt']
+  const fontLicenses = ['FusionPixel-NOTICES.txt', 'OFL-MuzaiPixel.txt', 'OFL-ZLabsPixel.txt', 'OFL-ChillBitmap.txt', 'ChillBitmap7x-LICENSE.txt',
+    'OFL-ZCOOLKuaiLe.txt', 'OFL-ZCOOLXiaoWei.txt', 'OFL-LongCang.txt', 'OFL-ZhiMangXing.txt']
     .map(name => `${name}\n\n${readFileSync(resolve(root, 'src/assets/fonts', name), 'utf8')}`).join('\n\n')
   return {
     name: 'inktag-optional-assets',
-    resolveId(id) { if (id === 'virtual:inktag-optional-assets' || id === defaultFontModule) return '\0' + id },
+    resolveId(id) { if (id === 'virtual:inktag-optional-assets' || id.startsWith(defaultFontModule + '/')) return '\0' + id },
     load(id) {
-      if (id === '\0' + defaultFontModule) return `export default ${JSON.stringify(defaultFonts)};`
+      if (id.startsWith('\0' + defaultFontModule + '/')) {
+        const font = defaultFonts[id.slice(defaultFontModule.length + 2)]
+        if (!font) throw new Error(`Unknown default creation font: ${id}`)
+        return `export default ${JSON.stringify(font)};`
+      }
       if (id === '\0virtual:inktag-optional-assets') return `export default ${JSON.stringify(Object.fromEntries(resources.map(({ key, id, fileName }) => [key, { id, path: fileName }])))};`
     },
     generateBundle() {

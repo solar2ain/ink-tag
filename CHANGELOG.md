@@ -1,5 +1,39 @@
 # 更新说明 / Changelog
 
+## 0.2.3.4
+
+### 中文
+
+- 屏幕设置可分别调整控制器原始分辨率、可视区域及 X/Y 偏移，方便适配不同屏幕和换屏后的显示边缘。
+- 增加华为 3.98 寸四色 A1.1 的 600 行适配配置。
+- 修正华为 3.98 寸四色 A1.1 的升压启动参数，改善照片和细网点中的红色表现。已在 OM6626 BASIC 上实屏验证。
+- 创作模板预览加载更快。手机编辑区更宽敞，支持在画板内编辑多行文字、调整行距和批量选择控件。
+- WebUI 可分别设置蓝牙直传与写图槽的确认间隔，图片页和创作页共用偏好；传输重试成功后清除上一次错误。
+- 调整 WebUI 的低电量提示颜色。修复 OM6626 基础版待机电流偏高的问题，并同步有线烧录工具的屏参校验。
+- 修复 OM6626 进入恢复模式时，设备可能在回复升级请求前就重启的问题。
+- 改进创作页整表选择、文字行距和清单的红色显示。
+- 创作画板支持横竖版选择和切换，改进橡皮擦和手机端图层列表。
+
+- 修复部分汉朔 TLSR8359 设备冷启动无广播、无刷屏的问题，并为 PolarisPro-260Q-N（`HSEL3_02_60M_33`）提供烧录配置。
+- 增加汉朔 PolarisPro-750Q-N（`HSEL3_07_50M_10`）的 7.5 寸四色试用配置。群友已验证早期 BASIC 的首启和四色传图，当前候选通过离线校验。
+
+### English
+
+- Set the controller resolution, visible area and X/Y offsets separately to fit more panels and align the edges after a panel swap.
+- Adds a 600-row profile for the Huawei 3.98-inch four-colour A1.1.
+- Corrects the booster start-up settings for the Huawei 3.98-inch four-colour A1.1 panel, improving reds in photos and fine patterns. Verified on OM6626 BASIC hardware.
+- Creation template previews load faster. The mobile editor makes more room for the canvas and supports inline multiline text, adjustable line spacing and multi-select.
+- Set separate confirmation preferences for direct Bluetooth transfers and gallery writes in both the Image and Creation pages. A successful retry clears the previous transfer error.
+- Updates the WebUI low-battery indicator, fixes high standby current on OM6626 BASIC, and aligns wired flashing tools with the new screen settings.
+- Fixes OM6626 rebooting before it could acknowledge a request to enter Recovery.
+- Improves whole-table selection, text line spacing and red ink in Creation checklists.
+- Creation supports landscape and portrait canvases and improves the eraser and the mobile layers list.
+
+- Fixes a cold-start hang on affected Hanshow TLSR8359 devices and adds a flashing preset for the PolarisPro-260Q-N (`HSEL3_02_60M_33`).
+- Adds an experimental configuration for the 7.5-inch four-colour Hanshow PolarisPro-750Q-N (`HSEL3_07_50M_10`). A contributor verified first boot and four-colour transfers on an earlier BASIC build. The current candidate passed offline checks.
+
+[本期发布说明 / Release notes](RELEASE_NOTES.md)
+
 ## 0.2.2.3
 
 ### 中文
@@ -20,7 +54,7 @@
 - Fixes a DA14585 issue that could cause wireless firmware updates to fail at the final step.
 - **Improves Windows flashing tools.** Adds numbered serial port and J-Link probe selection, improves write and verification progress and logs, fixes scripts that could fail to find firmware or start flashing, and standardizes board instructions.
 
-[本期发布说明 / Release notes](RELEASE_NOTES.md)
+[0.2.2.3 发布说明 / Release notes](https://github.com/solar2ain/ink-tag/releases/tag/v0.2.2.3-20261201.1)
 
 ## 0.2.2.1
 

@@ -6,13 +6,13 @@ declare module '*?ota-adapter' {
 }
 
 declare module 'virtual:inktag-optional-assets' {
-  const assets: Record<'calligraphy' | 'colorPhoto' | 'pixelCompact' | 'pixelMini' | 'pixelSong', { id: string; path: string }>
+  const assets: Record<'kuaile' | 'xiaowei' | 'longcang' | 'zhimang' | 'calligraphy' | 'colorPhoto' | 'pixelCompact' | 'pixelMini' | 'pixelSong', { id: string; path: string }>
   export default assets
 }
 
-declare module 'virtual:inktag-default-creation-fonts' {
-  const fonts: Record<'pixelBody' | 'pixelFusion', string>
-  export default fonts
+declare module 'virtual:inktag-default-creation-font/*' {
+  const font: string
+  export default font
 }
 
 interface BluetoothRemoteGATTCharacteristic extends EventTarget {

@@ -4,8 +4,9 @@ import { X, ZoomIn, ZoomOut } from 'lucide-react'
 import type { ScreenConfig } from '../../types'
 import { deviceEffect, paperPreview } from './deviceEffect'
 import { adaptFrameToSize } from '../../image/canvasFit'
+import { automaticImageRotation } from '../../image/orientation'
 import { canvasSizeForScreen } from '../../protocol/screen'
-import type { RgbaFrame } from '../../../../packages/inktag-client-core/src/screen'
+import { transformRgba, type RgbaFrame } from '../../../../packages/inktag-client-core/src/screen'
 
 const zoomSteps = [.25, .35, .5, .65, .8, .9, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75, 4]
 
@@ -47,8 +48,10 @@ export function DeviceEffectDialog({ prepareCanvas, color, screen, close, overla
         if (!context) throw new Error('无法读取画板')
         const original=context.getImageData(0,0,source.width,source.height)
         const sized=deviceSize?adaptFrameToSize(original,deviceSize):original
-        const input=overlay?overlay(sized):sized
-        const { frame, profileMatched } = deviceEffect(input, color, screen)
+        const turned = deviceSize && automaticImageRotation(original.width, original.height, deviceSize.width, deviceSize.height)
+        const { frame: deviceFrame, profileMatched } = deviceEffect(sized, color, screen)
+        const readingFrame = turned ? transformRgba(deviceFrame, 3) : deviceFrame
+        const frame = overlay ? overlay(readingFrame) : readingFrame
         if (disposed) return
         const target = canvas.current!, output = target.getContext('2d')
         if (!output) throw new Error('浏览器无法生成预览')

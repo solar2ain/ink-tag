@@ -23,7 +23,7 @@ function requireValue<T>(value: T | null, label: string): T {
   return value
 }
 
-export async function readOnlySnapshotV2(request: V2Requester): Promise<ReadOnlySnapshotV2> {
+export async function readOnlySnapshotV2(request: V2Requester, includeHealth: (capabilities: CapabilitiesV2) => boolean = () => true): Promise<ReadOnlySnapshotV2> {
   const hello = requireValue(decodeHelloV2(await request(CommandV2.HELLO)), 'HELLO response')
   const capabilities = requireValue(
     decodeCapabilitiesV2(await request(CommandV2.GET_CAPABILITIES)), 'capabilities response',
@@ -32,7 +32,7 @@ export async function readOnlySnapshotV2(request: V2Requester): Promise<ReadOnly
   const statusBytes = await request(CommandV2.GET_STATUS)
   const timeBytes = await request(CommandV2.GET_TIME)
   const screenBytes = await request(CommandV2.GET_SCREEN_PROFILE)
-  const health = (capabilities.mask & CapabilityV2.HEALTH) !== 0
+  const health = (capabilities.mask & CapabilityV2.HEALTH) !== 0 && includeHealth(capabilities)
     ? requireValue(decodeHealthV2(await request(CommandV2.GET_HEALTH, Uint8Array.of(0))), 'health response')
     : null
   return {

@@ -13,6 +13,7 @@ import {useSerialTag} from '../nfc/serialTag'
 
 vi.mock('../components/DeviceImageSlots',()=>({DeviceImageSlots:()=> <div>设备图片区域</div>}))
 vi.mock('../components/SendCanvasDialog',()=>({SendCanvasDialog:()=>null}))
+vi.mock('../data/creationFonts',async original=>({...await original<typeof import('../data/creationFonts')>(),loadCreationFont:vi.fn().mockResolvedValue(undefined)}))
 vi.mock('../nfc/serialTag',()=>({useSerialTag:vi.fn()}))
 vi.mock('../device-gui/editionBadgeBitmap',async importOriginal=>({...await importOriginal<typeof import('../device-gui/editionBadgeBitmap')>(),createEditionBadgeBitmap:vi.fn(()=>document.createElement('canvas'))}))
 vi.mock('../image/optimize',()=>({algorithmGroups:[{label:'常用',options:[['auto','Hybrid 自适应（默认）']]}],processingPresets:[['balanced','不处理']],usesDirectStrength:()=>false,optimizeCanvas:vi.fn(async()=>{})}))
@@ -29,7 +30,7 @@ beforeEach(()=>{
   vi.stubGlobal('cancelAnimationFrame',(id:number)=>clearTimeout(id))
   vi.spyOn(URL,'createObjectURL').mockImplementation(()=>`blob:test-${images.length}`)
   vi.spyOn(URL,'revokeObjectURL').mockImplementation(()=>{})
-  vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockImplementation(()=>({drawImage:vi.fn(),fillRect:vi.fn(),clearRect:vi.fn(),save:vi.fn(),restore:vi.fn(),translate:vi.fn(),rotate:vi.fn(),getImageData:()=>({data:new Uint8ClampedArray(400*300*4),width:400,height:300})}) as never)
+  vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockImplementation(()=>({measureText:()=>({width:60}),fillText:vi.fn(),drawImage:vi.fn(),fillRect:vi.fn(),clearRect:vi.fn(),save:vi.fn(),restore:vi.fn(),translate:vi.fn(),rotate:vi.fn(),getImageData:()=>({data:new Uint8ClampedArray(400*300*4),width:400,height:300})}) as never)
   useDeviceStore.setState({connection:'connected',deviceName:'IKT_TL_TEST',action:'idle',screen:null})
   host=document.createElement('div');document.body.append(host);root=createRoot(host)
 })
@@ -43,6 +44,32 @@ const choose=()=>act(async()=>{
   Object.defineProperty(input,'files',{configurable:true,value:[new File(['fixture'],'fixture.png',{type:'image/png'})]})
   input.dispatchEvent(new Event('change',{bubbles:true}))
 })
+it('opens caption tools over the image and edits in place via pencil or double click', async () => {
+  await open()
+  await choose()
+  await act(async()=>images[0].onload?.())
+  const button=(name:string)=>host.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`)!
+  expect(button('转到画板编辑').closest('.image-crop-heading')).not.toBeNull()
+  expect(host.querySelector('.image-crop-heading [title="还原图片与画布位置"]')).not.toBeNull()
+  expect(button('添加文字').closest('.crop-actions')).not.toBeNull()
+  await act(async()=>button('添加文字').click())
+  expect(button('编辑文字').closest('.image-viewport')).not.toBeNull()
+  expect(host.querySelector('[aria-label="文字字体"]')?.textContent).toContain('站酷快乐体')
+  expect(host.querySelector<HTMLSelectElement>('[aria-label="文字字体"]')?.value).toBe('InkTag Pixel Body')
+  expect(host.querySelector<HTMLSelectElement>('[aria-label="字号"]')?.value).toBe('12')
+  expect(host.querySelectorAll('.caption-box .image-resize-grip')).toHaveLength(4)
+  await act(async()=>button('左对齐').click())
+  expect(button('左对齐').getAttribute('aria-pressed')).toBe('true')
+  expect(button('居中').getAttribute('aria-pressed')).toBe('false')
+  expect(host.querySelector('[aria-label="文字内容"]')).toBeNull()
+  await act(async()=>button('编辑文字').click())
+  const input=host.querySelector<HTMLInputElement>('.image-caption-popup.inline input')!
+  expect(document.activeElement).toBe(input)
+  await act(async()=>{input.value='测试文字';input.blur()})
+  await act(async()=>{button('移动文字').dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))})
+  expect(host.querySelector<HTMLInputElement>('.image-caption-popup.inline input')?.value).toBe('测试文字')
+})
+
 it('pastes a clipboard image through the normal loader and leaves text paste alone', async () => {
   await open()
   const file = new File(['fixture'], 'clipboard.png', { type: 'image/png' })
@@ -61,6 +88,26 @@ it('pastes a clipboard image through the normal loader and leaves text paste alo
   })
   expect(images).toHaveLength(1)
   expect(host.querySelector('[title="clipboard.png"]')).not.toBeNull()
+})
+
+it('accepts image items without a FileList and ignores paste behind a modal', async () => {
+  await open()
+  const file = new File(['fixture'], 'item.png', { type: 'image/png' })
+  const paste = () => {
+    const event = new Event('paste', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'clipboardData', { value: {
+      items: [{ kind: 'file', type: file.type, getAsFile: () => file }],
+    } })
+    host.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  const modal = document.createElement('dialog')
+  modal.open = true
+  host.append(modal)
+  expect(paste()).toBe(false)
+  modal.remove()
+  await act(async () => { expect(paste()).toBe(true) })
+  expect(images).toHaveLength(1)
 })
 
 it('waits for the connected screen profile before opening the Bluetooth send dialog', async () => {

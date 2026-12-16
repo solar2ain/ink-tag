@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { creationPixelFonts, defaultCreationTypography, loadCreationFont, pixelFontSize, rasterCreationText } from './creationFonts'
+import { creationPixelFonts, defaultCreationTypography, estimateCreationPpi, newControlTypography, loadCreationFont, pixelFontSize, pixelFontSizes, rasterCreationText } from './creationFonts'
 
 vi.mock('./optionalAssets', () => ({
   loadOptionalAsset: async (name: string) => {
@@ -26,7 +26,19 @@ describe('creation pixel fonts', () => {
       return native.mask[row * native.width + column]
     })
     expect(double.mask).toEqual(repeated)
-    expect(pixelFontSize(font, 17)).toBe(12)
+    expect(pixelFontSize(font, 17)).toBe(18)
+  })
+
+  it('scales 12px glyphs to 18px with integral edges and caps new sizes at 120', () => {
+    const font=creationPixelFonts[0]
+    expect(pixelFontSizes(font).slice(0,3)).toEqual([12,18,24])
+    for(const item of creationPixelFonts) expect(Math.max(...pixelFontSizes(item))).toBeLessThanOrEqual(120)
+    const draw=(fontSize:number)=>rasterCreationText('日月星', {...style,fontSize,fontFamily:font.family})!
+    const original=draw(12), large=draw(18)
+    expect(large.advance).toBe(original.advance*1.5)
+    expect(large.mask.length).toBe(large.width*large.height)
+    expect(new Set(large.mask)).toEqual(new Set([0,1]))
+    expect(draw(240).advance).toBe(original.advance*20)
   })
 
   it('uses all five distinct WenQuanYi native strikes and one-bit glyphs for each family', () => {
@@ -50,6 +62,16 @@ describe('creation pixel fonts', () => {
     const small = defaultCreationTypography(212, 104)
     expect(small).toEqual({ fontFamily: fusion.family, fontSize: 10 })
     expect(defaultCreationTypography(400, 300)).toEqual({ fontFamily: 'InkTag Pixel Body', fontSize: 12 })
+    expect(Math.round(estimateCreationPpi(400,300)!)).toBe(119)
+    expect(Math.round(estimateCreationPpi(552,768)!)).toBe(238)
+    expect(newControlTypography(400,300)).toMatchObject({typography:{fontSize:12},widthScale:1})
+    expect(newControlTypography(768,552)).toMatchObject({typography:{fontSize:24},widthScale:2})
+    for (const [w,h] of [[212,104],[300,400],[400,300]]) {
+      expect(newControlTypography(w,h).typography).toEqual({fontFamily:creationPixelFonts[0].family,fontSize:12})
+    }
+    for (const [w,h] of [[401,200],[301,400],[800,480]]) expect(newControlTypography(w,h).typography.fontSize).toBe(24)
+    expect(estimateCreationPpi(152,296)).toBeUndefined()
+    expect(estimateCreationPpi(123,456)).toBeUndefined()
     const plain = rasterCreationText('08:00', { ...style, ...small })!
     const bold = rasterCreationText('08:00', { ...style, ...small, bold: true })!
     expect(bold.advance).toBe(plain.advance)

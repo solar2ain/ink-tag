@@ -19,6 +19,8 @@
   const screenSaveFixture = new URLSearchParams(location.search).get('screen-save')
   const screenFixture = new URLSearchParams(location.search).get('screen-fixture')
   const daOriginal = screenFixture === 'da-original'
+  const readingFixture = new URLSearchParams(location.search).get('reading-fixture')
+  if (readingFixture) window.__inktagCanvasTransfer = null
   const fontFixture = new URLSearchParams(location.search).has('font-fixture')
   const passwordFixture = new URLSearchParams(location.search).get('password-fixture')
   const activationFixture = new URLSearchParams(location.search).has('activation-fixture')
@@ -44,12 +46,13 @@
   }
 
   const hello = new Uint8Array([1, 0x10, 244, 0, 240, 0])
-  const capabilities = littleEndian(17, (bytes, view) => {
+  const capabilities = littleEndian(readingFixture ? 28 : 17, (bytes, view) => {
     bytes[0] = 1
     view.setUint32(1, (imageFixture ? 0x1000000b : 0x00000003) | (fontFixture ? 0x800000 : 0) | (passwordFixture ? 0x8002000 : 0) | (activationFixture ? 0x2000 : 0) | (nrfAppSameMac ? 0x20000 : 0), true)
     view.setUint16(5, 0x000f, true)
     bytes[13] = 18
     bytes[14] = 32
+    if (readingFixture === 'oriented') view.setUint32(24, 1, true)
   })
   const board = encoder.encode(daOriginal ? 'aesl29_da' : nrfAppSameMac ? 'nrf52832_priceetag' : compactNrf ? 'aesl22_nrf' : new URLSearchParams(location.search).get('board-fixture') || 'gr551x_zkc42vm')
   const name = encoder.encode(nrfAppSameMac ? 'IKT_NRF_EE02' : compactNrf ? 'IKT_NRF_37DE' : 'InkTag_GR_E2E')
@@ -75,9 +78,14 @@
       view.setUint16(5, 128, true); view.setUint16(7, 296, true)
       view.setUint16(13, 128, true); view.setUint16(15, 296, true)
     }
+    if (screenFixture === 'larger-canvas') {
+      view.setUint16(5, 640, true); view.setUint16(7, 480, true)
+      view.setUint16(13, 640, true); view.setUint16(15, 480, true)
+    }
     if (screenFixture?.startsWith('huawei')) {
-      bytes.set([1, 0x31, 1, 3, screenFixture === 'huawei-rotated' ? 0x29 : 0x22], 0)
-      view.setUint16(5, 768, true); view.setUint16(7, 552, true)
+      const a11 = screenFixture === 'huawei-a11'
+      bytes.set([1, 0x31, a11 ? 3 : 1, 3, screenFixture === 'huawei-rotated' ? 0x29 : 0x22], 0)
+      view.setUint16(5, 768, true); view.setUint16(7, a11 ? 600 : 552, true)
       view.setUint16(13, screenFixture === 'huawei-custom' ? 760 : 768, true)
       view.setUint16(15, 552, true)
     }
@@ -92,7 +100,7 @@
     bytes[0] = 1
     bytes[2] = daOriginal || compactNrf === 'invalid' ? 0x04 : 0x0c
     bytes[7] = compactNrf === 'expired' ? 25 : compactNrf ? 22 : 23
-    view.setUint16(8, 3010, true)
+    view.setUint16(8, Number(new URLSearchParams(location.search).get('voltage-mv') ?? 3010), true)
     if (panelNrf) {
       bytes.set([0x49, 0x54, 0x54, 1, compactNrf === 'panel' ? 3 : 1], 16)
       view.setInt16(21, 25 * 16, true)
@@ -214,7 +222,26 @@
         if ((hasStoredImage && !unchanged) || screenSaveFixture === 'screen-fail') responseStatus = 0x0a
         else screen.set(requested)
       }
-      const payload = screenSaveFixture && request[0] === 0x08 ? screen
+      let readingReply
+      if (readingFixture && request[0] === 0x10) {
+        const view = new DataView(request.buffer, request.byteOffset, request.byteLength)
+        window.__inktagCanvasTransfer = { quarterTurns: (request[6] >> 2) & 3, total: view.getUint32(7, true), written: 0, committed: false }
+        readingReply = new Uint8Array(0)
+      }
+      if (readingFixture && request[0] === 0x11) {
+        const view = new DataView(request.buffer, request.byteOffset, request.byteLength)
+        const transfer = window.__inktagCanvasTransfer
+        if (!transfer || transfer.written !== view.getUint32(3, true)) throw new Error('unexpected canvas transfer offset')
+        transfer.written += request.length - 7
+        readingReply = new Uint8Array(0)
+      }
+      if (readingFixture && request[0] === 0x12) {
+        const transfer = window.__inktagCanvasTransfer
+        if (!transfer || transfer.written !== transfer.total) throw new Error('incomplete canvas transfer')
+        transfer.committed = true
+        readingReply = new Uint8Array(0)
+      }
+      const payload = readingReply ?? (screenSaveFixture && request[0] === 0x08 ? screen
         : screenSaveFixture && request[0] === 0x1c ? new Uint8Array(0)
         : imageFixture && request[0] === 0x19
         ? request[3] === 0xff && hasStoredImage ? resource : resourceDone
@@ -232,7 +259,7 @@
                 ? 0 : row % 48 < 8 && position % 50 > 10 && position % 50 < 40 ? 0xaa : 0xff
             }
           })
-        : replies.get(request[0])
+        : replies.get(request[0]))
       if (!payload) throw new Error(`virtual device has no reply for opcode 0x${request[0].toString(16)}`)
       const response = new Uint8Array(3 + payload.length)
       response.set([request[0], request[1], responseStatus], 0)
@@ -252,6 +279,11 @@
             this.dispatchEvent(new Event('characteristicvaluechanged'))
             timeWork.completed = true
           }, 750)
+        }
+        if (readingFixture && request[0] === 0x12) {
+          const complete = new Uint8Array([0xe2, 0, 0, request[0], request[1]])
+          this.value = new DataView(complete.buffer)
+          this.dispatchEvent(new Event('characteristicvaluechanged'))
         }
         if (daOriginal && (request[0] === 0x09 || request[0] === 0x71)) {
           status[2] |= 0x08; status[7] = 23

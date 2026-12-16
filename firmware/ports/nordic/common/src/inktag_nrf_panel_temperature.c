@@ -9,9 +9,12 @@ bool inktag_nrf_panel_temperature_requires_awake(const epd_model_t *epd) {
     /* Also used for final cleanup when optional temperature reads are off. */
     if (epd == NULL) return false;
     if (epd->driver_id == EPD_SCREEN_DRIVER_JD79665AA &&
-        epd->color == COLOR_BWRY && epd->width == 768u && epd->height == 552u &&
-        (epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A0 ||
-         epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A1)) return true;
+        epd->color == COLOR_BWRY && epd->width == 768u &&
+        ((epd->height == 552u &&
+          (epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A0 ||
+           epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A1)) ||
+         (epd->height == 600u &&
+          epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A11))) return true;
 #if INKTAG_BUILD_PRO
 #define INKTAG_NRF_PRO_SECTION 3
 #include "inktag_nrf_epd_e6_pro.inc"

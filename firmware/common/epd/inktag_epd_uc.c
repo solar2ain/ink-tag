@@ -158,20 +158,14 @@ static void Stellar154_Sleep(void) {
 }
 #endif
 
-static void UC8xxx_WriteRows(const uint8_t* data, uint16_t stride, uint8_t row_len,
-                             uint16_t height, uint8_t fallback, bool invert) {
+static void UC8xxx_WriteRows(const uint8_t* data, uint8_t stride,
+                             uint16_t height, bool invert) {
     uint8_t fill[128];
-    if (data == NULL) {
-        for (uint8_t i = 0; i < row_len; i++) fill[i] = invert ? (uint8_t)~fallback : fallback;
-    }
-    for (uint16_t y = 0; y < height; y++) {
-        if (data == NULL) {
-            EPD_WriteData(fill, row_len);
-        } else if (invert) {
-            UC8xxx_WriteInvertedData(data + y * stride, row_len);
-        } else {
-            EPD_WriteData((uint8_t*)(data + y * stride), row_len);
-        }
+    if (!data) memset(fill, invert ? 0x00 : 0xFF, stride);
+    for (uint16_t y = 0; y < height; ++y) {
+        if (!data) EPD_WriteData(fill, stride);
+        else if (invert) UC8xxx_WriteInvertedData(data + y * stride, stride);
+        else EPD_WriteData((uint8_t*)(data + y * stride), stride);
     }
 }
 
@@ -230,9 +224,9 @@ int8_t UC8xxx_ReadTemp(epd_model_t* epd) {
 }
 
 static void UC8xxx_SetWindow(epd_model_t* epd, uint16_t x, uint16_t y, uint16_t w, uint16_t h) {
-    (void)epd;
     uint16_t left = x & 0xFFF8u;
     uint16_t right = (x + w - 1) | 7;
+    if ((epd->width & 7u) && right >= epd->width) right = epd->width - 1u;
     uint16_t bottom = y + h - 1;
     EPD_Write(UC8xxx_PTL, left >> 8, left & 255, right >> 8, right & 255,
               y >> 8, y & 255, bottom >> 8, bottom & 255, 0x00);
@@ -316,8 +310,17 @@ void UC8xxx_Init(epd_model_t* epd) {
         };
         EPD_Write(UC8xxx_PSR, 0x0E);
         delay(5);
-        program = panel_registers;
-        length = sizeof(panel_registers);
+        EPD_WriteInitCommands(panel_registers, sizeof(panel_registers));
+        /* R61h takes three bytes and counts whole horizontal octets.
+         * Existing standard sizes and the SES recipes use OTP geometry. */
+        if (epd->color == COLOR_BWR &&
+            (epd->panel_recipe == INKTAG_RECIPE_UC8151_BWR_BLACK_DIRECT ||
+             (epd->panel_recipe == INKTAG_RECIPE_UC8151_STANDARD &&
+              !((epd->width == 104u && epd->height == 212u) ||
+                (epd->width == 152u && epd->height == 296u))))) {
+            EPD_Write(UC8xxx_TRES, (epd->width + 7u) & ~7u,
+                      epd->height >> 8, epd->height & 255);
+        }
         resolution = generic = false;
     }
     if (program != NULL) EPD_WriteInitCommands(program, length);
@@ -357,12 +360,13 @@ void UC8xxx_Clear(epd_model_t* epd, bool refresh) {
 #if INKTAG_EPD_ENABLE_UC8159
     if (epd->ic == DRV_IC_UC8159) {
         EPD_WriteCmd(UC8xxx_DTM1);
-        for (uint32_t pairs = bytes * 4; pairs != 0; --pairs) EPD_WriteByte(0x33);
+        for (uint32_t pairs = (uint32_t)(epd->width / 2u) * epd->height; pairs != 0; --pairs) EPD_WriteByte(0x33);
     } else
 #endif
     {
         bool global_bwr = UC8xxx_IsUC8151Bwr(epd);
-        EPD_FillRAM(UC8xxx_DTM1, global_bwr ? 0x00 : 0xFF, bytes);
+        EPD_FillRAM(UC8xxx_DTM1, global_bwr &&
+                    epd->panel_recipe != INKTAG_RECIPE_UC8151_BWR_BLACK_DIRECT ? 0x00 : 0xFF, bytes);
         EPD_FillRAM(UC8xxx_DTM2, global_bwr || UC8xxx_IsHanshowNowa213(epd) ? 0x00 : 0xFF, bytes);
     }
     if (refresh) UC8xxx_Refresh(epd);
@@ -372,48 +376,52 @@ void UC8176_WriteImage(epd_model_t* epd, uint8_t* black, uint8_t* color, uint16_
                        uint16_t h) {
     uint16_t stride = (w + 7) / 8;
     bool global_bwr = UC8xxx_IsUC8151Bwr(epd);
-    bool windowed = !global_bwr && !UC8xxx_IsHanshowNowa213(epd);
+    bool nowa = UC8xxx_IsHanshowNowa213(epd);
+    bool windowed = !global_bwr && !nowa;
     x &= 0xFFF8u;
     w = stride * 8;
-    if (x + w > epd->width || y + h > epd->height) return;
+    if (x + w > ((epd->width + 7u) & ~7u) || y + h > epd->height) return;
     if (windowed) {
         EPD_WriteCmd(UC8xxx_PTIN);
         UC8xxx_SetWindow(epd, x, y, w, h);
     }
-    const uint8_t *source = black;
-    uint8_t first = epd->color == COLOR_BWR ? 0 : 1;
-    for (uint8_t index = first; index < 2; ++index) {
-        EPD_WriteCmd(index == 0 ? UC8xxx_DTM1 : UC8xxx_DTM2);
-        UC8xxx_WriteRows(source, stride, (uint8_t)stride, h, 0xFF,
-                         global_bwr || (index != 0 && UC8xxx_IsHanshowNowa213(epd)));
-        source = color;
+    if (epd->color == COLOR_BWR) {
+        EPD_WriteCmd(UC8xxx_DTM1);
+        UC8xxx_WriteRows(black, stride, h, global_bwr &&
+                         epd->panel_recipe != INKTAG_RECIPE_UC8151_BWR_BLACK_DIRECT);
+        black = color;
     }
+    EPD_WriteCmd(UC8xxx_DTM2);
+    UC8xxx_WriteRows(black, stride, h, global_bwr || nowa);
     if (windowed) EPD_WriteCmd(UC8xxx_PTOUT);
 }
 
 #if INKTAG_EPD_ENABLE_UC8159
-static void UC8159_SendPixel(uint8_t black_data, uint8_t color_data) {
-    for (uint8_t bit = 0x80; bit != 0; bit >>= 2) {
-        uint8_t next = bit >> 1;
-        uint8_t left = !(color_data & bit) ? 4 : (!(black_data & bit) ? 0 : 3);
-        uint8_t right = !(color_data & next) ? 4 : (!(black_data & next) ? 0 : 3);
-        EPD_WriteByte((uint8_t)((left << 4) | right));
-    }
-}
-
 void UC8159_WriteImage(epd_model_t* epd, uint8_t* black, uint8_t* color, uint16_t x, uint16_t y, uint16_t w,
                        uint16_t h) {
-    uint16_t stride = (w + 7) / 8;
+    uint16_t stride = (w + 7u) / 8u;
     x &= 0xFFF8u;
-    w = stride * 8;
-    if (x + w > epd->width || y + h > epd->height) return;
+    w = stride * 8u;
+    if (x + w > ((epd->width + 7u) & ~7u) || y + h > epd->height) return;
+    if (x + w > epd->width) w = epd->width - x;
     EPD_WriteCmd(UC8xxx_PTIN);
     UC8xxx_SetWindow(epd, x, y, w, h);
     EPD_WriteCmd(UC8xxx_DTM1);
-    uint32_t count = (uint32_t)(w / 8) * h;
-    for (uint32_t offset = 0; offset < count; ++offset)
-        UC8159_SendPixel(black == NULL ? 0xFF : black[offset],
-                         color == NULL ? 0xFF : color[offset]);
+    /* Input bitplanes are byte padded. DTM1 takes exactly one byte per
+     * pair of scan pixels, so the last input byte can contribute 1–4 pairs. */
+    for (uint16_t row = 0; row < h; ++row) {
+        for (uint16_t pixel = 0; pixel < w; pixel += 2u) {
+            uint8_t k = black ? black[pixel / 8u] : 0xFFu;
+            uint8_t c = color ? color[pixel / 8u] : 0xFFu;
+            uint8_t left_bit = 0x80u >> (pixel & 7u);
+            uint8_t right_bit = left_bit >> 1;
+            uint8_t left = !(c & left_bit) ? 4u : (!(k & left_bit) ? 0u : 3u);
+            uint8_t right = !(c & right_bit) ? 4u : (!(k & right_bit) ? 0u : 3u);
+            EPD_WriteByte((left << 4) | right);
+        }
+        if (black) black += stride;
+        if (color) color += stride;
+    }
     EPD_WriteCmd(UC8xxx_PTOUT);
 }
 #endif
@@ -468,7 +476,8 @@ void UC8xxx_WriteRam(epd_model_t* epd, bool begin, bool black, uint8_t* data, ui
         uint8_t command = epd->color == COLOR_BWR && black ? UC8xxx_DTM1 : UC8xxx_DTM2;
         EPD_WriteCmd(command);
     }
-    if (global_bwr || (nowa && !black)) UC8xxx_WriteInvertedData(data, len);
+    if (global_bwr ? (!black || epd->panel_recipe != INKTAG_RECIPE_UC8151_BWR_BLACK_DIRECT)
+                   : (nowa && !black)) UC8xxx_WriteInvertedData(data, len);
     else EPD_WriteData(data, len);
 }
 

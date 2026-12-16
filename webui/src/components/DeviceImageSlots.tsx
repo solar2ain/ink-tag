@@ -1,3 +1,4 @@
+import { PaperPreviewImage } from './PaperPreviewImage'
 import { FeedbackNotice, useFeedbackMessage } from './FeedbackNotice'
 import { ChevronLeft, ChevronRight, CloudDownload, CloudOff, Download, HardDrive, MonitorUp, Pause, Play, RefreshCw, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -133,7 +134,7 @@ export function DeviceImageSlots() {
         </div>
         {selected && <div className="slot-preview-pane">
           <div className="slot-preview-heading"><strong>{selected.name}</strong><span>{selected.compatible ? selected.contentType === 'image' ? '参与图片轮播' : '独立页面，不参与图片轮播' : '与当前屏幕配置不兼容'}</span></div>
-          <div className="slot-preview-media">{previews[selected.id] ? <img src={previews[selected.id]} alt={`${selected.name} 的设备回读预览`} /> : <div><HardDrive /><strong>{readingId === selected.id ? `正在回读 ${Math.round(readProgress * 100)}%` : '尚未回读预览'}</strong><span>WebUI 不会自动读取整帧；需要时请单独点击回读。</span></div>}</div>
+          <div className="slot-preview-media">{previews[selected.id] ? <PaperPreviewImage src={previews[selected.id]} alt={`${selected.name} 的设备回读预览`} /> : <div><HardDrive /><strong>{readingId === selected.id ? `正在回读 ${Math.round(readProgress * 100)}%` : '尚未回读预览'}</strong><span>WebUI 不会自动读取整帧；需要时请单独点击回读。</span></div>}</div>
           <div className="slot-preview-actions"><button className="button secondary" disabled={!selected.compatible || !manualOperationAvailable || readingId !== null} onClick={() => void readPreview()}><CloudDownload />{readingId === selected.id ? '回读中' : '回读预览'}</button><button className="button secondary" disabled={!selected.compatible || readingId !== null || (!previews[selected.id] && !manualOperationAvailable)} onClick={() => void downloadPreview()}><Download />导出 PNG</button><button className="button primary" disabled={!selected.compatible || !manualOperationAvailable || readingId !== null} onClick={() => void run(() => inktagClient.showStoredImage(selected.id), '已请求设备显示所选图片。')}><MonitorUp />在设备上预览</button><button className="button secondary danger-text" title="删除图槽" disabled={readingId !== null} onClick={() => void deleteSelected()}><Trash2 />删除图片</button></div>
         </div>}
       </div> : resourceReadState === 'idle' && imageStoreInfo ? <div className="slot-empty"><HardDrive /><strong>设备图片槽为空</strong><span>在上方发送图片时，可以选择加入新图槽。</span></div> : null}

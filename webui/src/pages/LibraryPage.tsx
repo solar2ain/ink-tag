@@ -145,6 +145,7 @@ export function LibraryPage() {
     {sendTarget && <SendCanvasDialog defaultName={sendTarget.page.name}
       initialDestination={sendTarget.store ? 'store' : 'display'}
       contentType={['schedule', 'wifi', 'todo', 'business'].includes(documentKind(sendTarget.page)) ? documentKind(sendTarget.page) as ImageSlotContentType : 'page'}
+      readingCanvasSize={sendTarget.page}
       prepareCanvas={() => dataUrlCanvas(sendTarget.page.preview!)} canSend={() => canSendSavedPage(sendTarget.page)}
       message={setMessage} close={() => setSendTarget(null)} />}
     {confirmation.dialog}

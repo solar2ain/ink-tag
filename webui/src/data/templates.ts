@@ -34,14 +34,27 @@ export function compareTemplates(left: PageTemplate, right: PageTemplate) {
     || right.width - left.width || left.id.localeCompare(right.id)
 }
 
+const photoVariants = [
+  { base: 'photo-diptych', id: 'photo-diagonal', name: '斜切双拼', summary: '两张照片沿对角线拼接。', layoutData: 'diptych-diagonal' },
+  { base: 'photo-grid', id: 'photo-rounded-grid', name: '圆角四拼', summary: '四张照片使用统一的圆角边框。', layoutData: 'grid-rounded' },
+  { base: 'photo-diptych', id: 'photo-circles', name: '圆形双拼', summary: '两张照片用圆形裁切并保留图注。', layoutData: 'diptych-circles' },
+] as const
+
+function withPhotoVariants(templates: PageTemplate[]) {
+  return [...templates, ...templates.flatMap(template => photoVariants.filter(variant => variant.base === template.sourceId).map(variant => ({
+    ...template, id: template.id.replace(variant.base, variant.id), sourceId: variant.id,
+    name: variant.name, summary: variant.summary, layoutData: variant.layoutData,
+  })))].sort(compareTemplates)
+}
+
 /** Generate a new fixed-size document. Never migrate an existing saved page. */
 export function templatesForResolution(width: number, height: number) {
-  return clientTemplatesForResolution(width, height) as PageTemplate[]
+  return withPhotoVariants(clientTemplatesForResolution(width, height) as PageTemplate[])
 }
 export const commonTemplateScreens = [...COMMON_TEMPLATE_SCREENS]
-export const pageTemplates = buildClientPageTemplates() as PageTemplate[]
+export const pageTemplates = withPhotoVariants(buildClientPageTemplates() as PageTemplate[])
 /** Include actual profile sizes even before the user selects a resolution. */
-export const templatesForScreens = (screens: readonly { width: number; height: number }[]) => buildClientPageTemplates(screens) as PageTemplate[]
+export const templatesForScreens = (screens: readonly { width: number; height: number }[]) => withPhotoVariants(buildClientPageTemplates(screens) as PageTemplate[])
 
 export const templateResolutionOptions = commonTemplateScreens.map(({width, height, label}) => ({
   id: `${width}x${height}`, width, height, label,

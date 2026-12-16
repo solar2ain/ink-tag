@@ -277,7 +277,7 @@ function Test-NordicReadResult {
     if ($Programmer -ne 'jlink') { return $false }
     # Only the observed initial connect failure may be superseded. Keep the
     # original log, never retry a read, and never apply this exception to a
-    # Flash download/reset. Every requested read needs its own ordered success proof.
+    # download/reset. Every requested read needs its own ordered success proof.
     $halt = [regex]::Matches($Result.Text, '(?m)^J-Link>halt\r?$')
     $initial = [regex]::Matches($Result.Text, '(?m)^Cannot connect to target\.\r?$')
     if ($halt.Count -ne 1 -or $initial.Count -ne 1 -or $initial[0].Index -ge $halt[0].Index) { return $false }

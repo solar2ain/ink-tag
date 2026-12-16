@@ -6,6 +6,7 @@ import { resolveV1Countdown } from './countdownData'
 const digits = '0123456789'
 export const textVariables = [
   { id: 'date', label: '日期', possibleCharacters: digits + '年月日' },
+  { id: 'yearProgress', label: '年度进度条', possibleCharacters: digits + '■□ %' },
   { id: 'year', label: '年份', possibleCharacters: digits },
   { id: 'month', label: '月份', possibleCharacters: digits },
   { id: 'day', label: '日', possibleCharacters: digits },
@@ -61,7 +62,10 @@ export function resolveTextTemplate(text: string, widget: DeviceGuiWidget, base?
   const week = Math.ceil(((utc.getTime() - Date.UTC(utc.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7)
   const target = widget.data.countdownDate?.split('-').map(Number)
   const countdown = resolveV1Countdown(Math.trunc(Date.UTC(year, month - 1, day) / 1000), widget.data.countdownTarget)
+  const elapsed = (Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 1)) / (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1))
+  const filled = Math.floor(elapsed * 10)
   const values: Record<string, string | number> = { date: `${year}年${month}月${day}日`, year, month, day,
+    yearProgress: `${"■".repeat(filled)}${"□".repeat(10 - filled)} ${Math.floor(elapsed * 100)}%`,
     time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
     weekday: `星期${'日一二三四五六'[now.getDay()]}`, lunar: `${lunar.isLeap ? '闰' : ''}${lunarMonthStrings[lunar.month]}${lunarDateStrings[lunar.day]}`,
     lunarYear: `${lunarStemStrings[lunar.year % 10]}${lunarBranchStrings[lunar.year % 12]}年${lunarZodiacStrings[lunar.year % 12]}`,

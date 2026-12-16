@@ -16,7 +16,7 @@ def selector(record: bytes, *, unconfigured: bool = False):
     for byte in record[:8]:h=((h^byte)*16777619)&0xffffffff
     flags=int.from_bytes(record[6:8],'little')
     if (len(record)!=12 or record[:5]!=b'ITB1\1' or
-            not (record[5] in range(1,11) or (unconfigured and record[5]==0 and flags==4))
+            not (record[5] in range(1,12) or (unconfigured and record[5]==0 and flags==4))
             or flags & ~7 or (flags & 1 and record[5]!=2)
             or int.from_bytes(record[8:],'little')!=h):
         raise ValueError('Unknown/damaged exact-board Factory selector')

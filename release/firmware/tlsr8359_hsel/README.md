@@ -20,6 +20,8 @@
 | [HS_EL5101_5M_66_05](tools/configs/HS_EL5101_5M_66_05.toml) | [镜像与地址表](flash-images/HS_EL5101_5M_66_05/) |
 | [HS_EL5102_1M_67_33](tools/configs/HS_EL5102_1M_67_33.toml) | [镜像与地址表](flash-images/HS_EL5102_1M_67_33/) |
 | [HSEL3_02_66M_36](tools/configs/HSEL3_02_66M_36.toml) | [镜像与地址表](flash-images/HSEL3_02_66M_36/) |
+| [HSEL3_02_60M_33](tools/configs/HSEL3_02_60M_33.toml) | [镜像与地址表](flash-images/HSEL3_02_60M_33/) |
+| [HSEL3_07_50M_10](tools/configs/POLARIS_PRO_750Q_N.toml) | [镜像与地址表](flash-images/POLARIS_PRO_750Q_N/) |
 | [HSEL4Q_01_54M_31](tools/configs/HSEL4Q_01_54M_31.toml) | [镜像与地址表](flash-images/HSEL4Q_01_54M_31/) |
 | [HSEL4Q_02_13M_30](tools/configs/HSEL4Q_02_13M_30.toml) | [镜像与地址表](flash-images/HSEL4Q_02_13M_30/) |
 | [HSEL4Q_04_20M_33-JD79668](tools/configs/HSEL4Q_04_20M_33-JD79668.toml) | [镜像与地址表](flash-images/HSEL4Q_04_20M_33-JD79668/) |
@@ -28,10 +30,12 @@
 | [HSEL5_01_54M_02](tools/configs/HSEL5_01_54M_02.toml) | [镜像与地址表](flash-images/HSEL5_01_54M_02/) |
 | [HSEL5Q_01_54M_00](tools/configs/HSEL5Q_01_54M_00.toml) | [镜像与地址表](flash-images/HSEL5Q_01_54M_00/) |
 
+7.5 寸四色板型 `HSEL3_07_50M_10` 继续使用 `POLARIS_PRO_750Q_N` 配置。
+
 在本目录运行下面的示例，并替换为对应板型的配置。 TLSR 示例中的 `COM13` 请换成实际串口。命令末尾加 `-DryRun` 可离线检查固件和配置。
 
 ```powershell
-.\tools\flash-zh.bat -Firmware ".\full\InkTag-BASIC-0.2.2.3-tlsr8359_hsel-full.zip" -Config ".\tools\configs\HS_EL5101_5M_60_04.toml" -Port COM13
+.\tools\flash-zh.bat -Firmware ".\full\InkTag-BASIC-0.2.3.4-tlsr8359_hsel-full.zip" -Config ".\tools\configs\HS_EL5101_5M_60_04.toml" -Port COM13
 ```
 
 ## 数据与验证

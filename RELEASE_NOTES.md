@@ -1,41 +1,53 @@
-# InkTag 0.2.2.3
+# InkTag 0.2.3.4
 
-## 新增功能
+## 中文
 
-- WebUI 的图片页支持直接粘贴剪贴板图片。蓝牙和 NFC 传图均显示实际发送的数据量和速度。
-- 优化手机图片页的排版和预览。调整图片、抖动和颜色时更容易看到效果，暖色模式对三色、四色屏分别处理。
+### 屏幕适配
 
-## 修复与改进
+- 可分别调整屏幕分辨率、可视区域和偏移。
+- 支持华为 3.98 寸四色 A1.1 屏，改善照片中的红色显示。
+- 新增汉朔 PolarisPro-260Q-N 配置和 PolarisPro-750Q-N 试用配置。
 
-- 提升部分设备的蓝牙传图和图槽保存速度，WebUI 的传图进度显示也更流畅。兼容设备使用 0.2.2.3 固件时，桌面 WebUI 支持两包待确认的蓝牙传图，压缩图片也可加速。正式版的手机网页逐包发送。蓝牙和 NFC 的数据量统一以 KB 显示。设备连接后，WebUI 会等屏幕设置读完再开放传图。
-- 优化图库的保存、删除和清空操作，包括兼容设备通过 NFC 保存图片。低压保护继续生效。
-- 本地 WebUI 在系统支持时会显示蓝牙连接参数，方便排查连接问题。
-- TLSR8359 可用更多空闲引脚配置屏幕和指示灯，WebUI 设置会显示引脚名称。修正 Nebular 420R 三色 SSD1683 屏在开机后等待首次刷新时的休眠流程。
-- 修复 DA14585 无线固件更新可能在最后一步失败的问题。
+### WebUI
 
-## Windows 烧录工具
+- 大幅优化创作画板的功能和易用性，模板打开更快，手机编辑更顺手。
+- 创作支持横竖版切换、多行文字就地编辑、整表选择和批量调整样式。
+- 新增拼图模板、图片形状和暖色模式。
+- 优化蓝牙传图的偏好设置、进度和重试提示，调整低电量提示颜色。
 
-- 改进 `flash.bat` 向导，可按编号选择串口或 J-Link 探针。烧录和回读进度更清楚，失败时可查看日志。
-- 对于提供 BIN 或 HEX 的板型，可直接选取固件文件，生成时也可使用默认保存位置和文件名。
-- 修复部分脚本找不到固件、找不到厂商工具或无法启动的问题。OM6626 所需的 J-Link 设备文件随包提供。各板型的烧录说明集中在对应固件目录的 README。
+### 固件与烧录
+
+- 修复 OM6626 BASIC 待机电流偏高，以及部分 OM6626 进入恢复模式时升级中断的问题。
+- 修复部分汉朔设备冷启动卡死。
+- 更新有线烧录工具的屏幕参数校验，修复 GR 烧录时保留原激活的问题。
+
+### 社区贡献
+
+- 感谢 **@kocoary** 分享 ZKC21V 2.13 寸屏幕的适配资料。
+- 感谢 **@半导体** 分享两款汉朔板型的适配资料，并反馈冷启动问题。
 
 ## English
 
-### Features
+### Screen support
 
-- Paste clipboard images directly into the WebUI Image page. Bluetooth and NFC transfers show the actual amount of data sent and the transfer rate.
-- The mobile Image page keeps the preview easier to see while adjusting the image, dithering and colors. Warm color processing adapts to three- and four-color displays.
+- Adjust screen resolution, visible area and offsets separately.
+- Adds support for the Huawei 3.98-inch four-colour A1.1 panel and improves reds in photos.
+- Adds a Hanshow PolarisPro-260Q-N preset and an experimental PolarisPro-750Q-N preset.
 
-### Fixes and improvements
+### WebUI
 
-- Speeds up Bluetooth image transfers and gallery saves on supported devices, with smoother progress in the WebUI. On compatible devices with firmware 0.2.2.3, the desktop WebUI keeps up to two Bluetooth packets in flight, including for compressed images. The stable mobile WebUI sends one packet at a time. Bluetooth and NFC show the amount transferred in KB. After connecting, the WebUI waits for the screen settings before enabling image transfers.
-- Improves saving, deleting and clearing images in the device gallery, including saving over NFC on supported devices. Low-voltage protection remains active.
-- The local WebUI shows Bluetooth connection details when the system provides them, making connection issues easier to troubleshoot.
-- TLSR8359 supports more available pins for the display and status LED, and the WebUI shows pin names in settings. Fixes the startup sleep sequence before the first refresh on the Nebular 420R with a three-color SSD1683 screen.
-- Fixes a DA14585 issue that could cause wireless firmware updates to fail at the final step.
+- Major improvements to Creation canvas features and usability, with faster template loading and easier mobile editing.
+- Switch between landscape and portrait, edit multiline text on the canvas, select whole tables and apply styles to multiple items.
+- Adds collage templates, image shapes and a warm-colour mode.
+- Improves Bluetooth transfer preferences, progress and retry messages, and updates the low-battery indicator.
 
-### Windows flashing tools
+### Firmware and flashing
 
-- The updated `flash.bat` wizard lets you select a serial port or J-Link probe by number. Writing and verification progress are easier to follow, and a log is available if flashing fails.
-- On boards with BIN or HEX support, choose a firmware file directly or generate one using the default output path and name.
-- Fixes scripts that could fail to find firmware, locate vendor tools or start flashing. The OM6626 package includes the J-Link device files it needs. Flashing instructions are in the README for each board's firmware.
+- Fixes high standby current on OM6626 BASIC and updates that could be interrupted when some OM6626 devices entered Recovery.
+- Fixes a cold-start hang on some Hanshow devices.
+- Updates screen checks in wired flashing tools and fixes GR activation retention when flashing.
+
+### Community contributions
+
+- Thanks to **@kocoary** for sharing configuration details for the ZKC21V 2.13-inch panel.
+- Thanks to **@半导体** for sharing configuration details for two Hanshow boards and reporting the cold-start issue.

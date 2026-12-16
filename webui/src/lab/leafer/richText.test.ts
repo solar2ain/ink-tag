@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EditorCore, parseDocument } from '../../../../packages/inktag-editor-core/src/index'
+import { layoutRichText } from '../../../../packages/inktag-editor-core/src/richText'
 import { nativeDocument } from './nativeBridge'
 import { resolveLabText, richTextLayout, richTextRaster, richTextWarnings, measureTextRun } from './richTextRenderer'
 import { previewTimestamp } from '../../design/layoutPreviewTime'
@@ -10,6 +11,23 @@ import { templateResolutionOptions } from '../../data/templates'
 
 const countdown=()=>nativeDocument('calendar',400,300).widgets.find(w=>w.name==='倒计时')!
 describe('independent rich text controls',()=>{
+  it('defaults to double spacing from font size and keeps an explicit distance between baselines', () => {
+    const base = {fontSize:12,color:'#191919',bold:false}
+    const measure: Parameters<typeof layoutRichText>[4] = (run, style) => ({
+      advance:8,left:0,right:8,top:-style.fontSize + (run.text === 'A' ? 4 : 2),bottom:2,
+    })
+    const content = {runs:[{text:'A\nB\nA'}]}
+    const distances = (layout: ReturnType<typeof layoutRichText>) => layout.baselines.slice(1)
+      .map((baseline, index) => baseline - layout.baselines[index])
+    for (const fontSize of [12, 18, 24]) {
+      const style = {...base,fontSize}
+      expect(distances(layoutRichText(content,style,100,180,measure))).toEqual([2*fontSize,2*fontSize])
+      expect(distances(layoutRichText({...content,lineHeight:32,underline:true},style,100,180,measure))).toEqual([32,32])
+    }
+    const mixed = {runs:[{text:'A\n'},{text:'B',style:{fontSize:24}},{text:'\nA'}]}
+    expect(distances(layoutRichText(mixed,base,100,180,measure))).toEqual([48,48])
+    expect(distances(layoutRichText({...mixed,lineGap:7},base,100,180,measure))).toEqual([31,17])
+  })
   it('does not apply device-font coverage validation to host-rendered pages',()=>{
     const w=countdown(),content={runs:[{text:'中文',fontId:'helv-bold-14-num' as const}]}
     expect(richTextWarnings(w,content,'static')).toEqual([])
@@ -85,6 +103,32 @@ describe('independent rich text controls',()=>{
     expect(layout.runs).toHaveLength(2)
     expect(layout.runs[1].y).toBeGreaterThan(layout.runs[0].y+10)
     expect(layout.overflow).toBe(false)
+  })
+  it('wraps mixed runs without changing saved breaks or losing styles and accounts for spacing and underlines', () => {
+    const core = new EditorCore({ version: 1, pageMode: 'static', width: 400, height: 300, widgets: [] })
+    core.add('text')
+    const w = core.selected!
+    const cell = w.cells[0][0]
+    cell.text = '日期日期\n\n甲'
+    cell.richText = { wrap: true, lineGap: 8, underline: true, runs: [
+      { text: '日期' }, { text: '日期\n\n甲', style: { color: '#000000', bold: true } },
+    ] }
+    const original = JSON.stringify(core.doc)
+    const layout = richTextLayout(w, cell.richText, w.style, 26, 150)
+    expect(layout.underlines).toHaveLength(3)
+    expect(layout.runs.filter(item => item.run.text).map(item => item.run.text)).toEqual(['日期', '日期', '甲'])
+    expect(layout.runs.at(-1)!.style.bold).toBe(true)
+    expect(layout.overflow).toBe(false)
+    const tight = richTextLayout(w, { ...cell.richText, lineGap: 2 }, w.style, 26, 150)
+    expect(layout.height - tight.height).toBe(18)
+    expect(richTextLayout(w, { ...cell.richText, wrap: false }, w.style, 26, 150).overflow).toBe(true)
+    const frame = richTextRaster(w, cell.richText, w.style, 26, 150)
+    for (const line of layout.underlines) {
+      const start = line.y * frame.width + line.x
+      expect(frame.alpha.slice(start, start + line.width).every(Boolean)).toBe(true)
+    }
+    expect(JSON.stringify(core.doc)).toBe(original)
+    expect(parseDocument(original).widgets[0].cells[0][0]).toEqual(cell)
   })
   it('warns about unavailable glyphs without replacing WQY',()=>{
     const w=countdown(),content=w.cells[0][0].richText!

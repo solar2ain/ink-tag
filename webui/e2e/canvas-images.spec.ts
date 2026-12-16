@@ -27,6 +27,9 @@ async function records(page:Page) {
     try {return await new Promise<any[]>((resolve,reject)=>{const r=db.transaction('pages').objectStore('pages').getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}finally{db.close()}
   })
 }
+async function dismissExportNotice(page: Page) {
+  await page.getByRole('status').filter({ hasText: 'PNG 已按原始分辨率导出' }).getByRole('button', { name: '关闭提示' }).click()
+}
 test('imports, dithers, fills all pixels, exports and reopens without losing the source',async({page})=>{
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message))
   await picture(page)
@@ -46,26 +49,60 @@ test('imports, dithers, fills all pixels, exports and reopens without losing the
   },png)
   expect(result).toEqual({width:400,height:300,colors:expect.arrayContaining(['0,0,0,255','255,255,255,255']),bottom:true})
   expect(result.colors).toHaveLength(2)
+  await dismissExportNotice(page)
   const [saved]=await records(page), doc=JSON.parse(saved.document)
   expect(doc.footerInset).toBe(0)
   expect(doc.widgets[0]).toMatchObject({x:0,y:0,width:400,height:300,imageFit:'cover',imageDither:'floydSteinberg'})
   expect(doc.widgets[0].image).toMatch(/^data:image\/png;base64,/)
   await page.goto(`/#/create/canvas/blank?width=400&height=300&page=${saved.id}`)
-  await expect(page.locator('footer [role=status]')).toContainText('已打开本地页面')
+  await expect(page.getByRole('status').filter({ hasText: '已打开本地页面' })).toBeVisible()
   await page.locator('.layer-select').first().click()
   await expect(page.getByLabel('图片抖动算法')).toHaveValue('floydSteinberg')
   await expect(page.getByRole('spinbutton',{name:'高度',exact:true})).toHaveValue('300')
   expect(errors).toEqual([])
 })
-test('double clicking an image frame opens its chooser and invalid input reports beside the controls',async({page})=>{
+test('double clicking outside the image prompt opens its chooser and invalid input reports beside the controls',async({page})=>{
   await page.getByRole('button',{name:'原始大小',exact:true}).click()
   const stage=(await page.locator('.stage').boundingBox())!,x=stage.x+stage.width/2,y=stage.y+stage.height/2
-  const choosing=page.waitForEvent('filechooser');await page.mouse.dblclick(x,y)
+  const choosing=page.waitForEvent('filechooser');await page.mouse.dblclick(x-58,y-24)
   await (await choosing).setFiles({name:'bad.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg/>')})
   await expect(page.locator('.image-import-status')).toContainText('暂不支持')
   await expect(page.getByRole('button',{name:'添加本地图片',exact:true})).toBeVisible()
   await picture(page)
   await expect(page.locator('.image-import-status')).toContainText('图片已添加')
+})
+test('shaped photos export their mask and warm colors, and retain both on reopen', async ({page}) => {
+  await picture(page)
+  await page.getByRole('button',{name:'铺满画板',exact:true}).click()
+  await page.getByText('画板色彩',{exact:true}).click()
+  await page.getByLabel('目标屏幕色彩',{exact:true}).selectOption('3')
+  await page.getByLabel('图片形状').selectOption('ellipse')
+  await page.getByLabel('图片抖动算法').selectOption('none')
+  const exported = async () => {
+    const pending = page.waitForEvent('download')
+    await page.getByRole('button',{name:'下载 PNG',exact:true}).click()
+    const bytes = await readFile(await (await pending).path())
+    await dismissExportNotice(page)
+    return bytes
+  }
+  const cold = await exported()
+  await page.getByRole('checkbox',{name:'暖色模式',exact:true}).check()
+  const warm = await exported()
+  expect(warm.equals(cold)).toBe(false)
+  const pixels = await page.evaluate(async source => {
+    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(source), char => char.charCodeAt(0))]))
+    const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height
+    const ctx=canvas.getContext('2d')!;ctx.drawImage(bitmap,0,0);bitmap.close()
+    const corner = Array.from(ctx.getImageData(1,1,1,1).data)
+    const interior = ctx.getImageData(100,100,200,100).data
+    return {corner, coloredInterior: interior.some((channel,index) => index % 4 !== 3 && channel < 240)}
+  }, warm.toString('base64'))
+  expect(pixels).toEqual({corner:[255,255,255,255],coloredInterior:true})
+  const [saved] = await records(page)
+  await page.goto(`/#/create/canvas/blank?width=400&height=300&page=${saved.id}`)
+  await page.locator('.layer-select').first().click()
+  await expect(page.getByLabel('图片形状')).toHaveValue('ellipse')
+  await expect(page.getByRole('checkbox',{name:'暖色模式',exact:true})).toBeChecked()
 })
 for(const corner of ['nw','ne','sw','se'])test(`drags ${corner} corner and undoes exactly one geometry change`,async({page})=>{
   for(const[label,value]of[['宽度','140'],['高度','100'],['X','60'],['Y','60']]){
@@ -103,10 +140,11 @@ for(const control of ['文字','表格','待办事项','列表','二维码','分
   await page.getByRole('button',{name:'解锁所选',exact:true}).click()
   const download=page.waitForEvent('download');await page.getByRole('button',{name:'下载 PNG',exact:true}).click()
   expect((await readFile(await (await download).path())).length).toBeGreaterThan(300)
+  await dismissExportNotice(page)
   const [record]=await records(page),source=JSON.parse(record.document)
   expect(source.widgets).toHaveLength(2)
   await page.goto(`/#/create/canvas/blank?width=400&height=300&page=${record.id}`)
-  await expect(page.locator('footer [role=status]')).toContainText('已打开本地页面')
+  await expect(page.getByRole('status').filter({ hasText: '已打开本地页面' })).toBeVisible()
   await expect(page.locator('.layer-select')).toHaveCount(2)
   expect(errors).toEqual([])
 })

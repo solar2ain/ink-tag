@@ -32,6 +32,7 @@ export type CapabilitiesV2 = {
   mask: number
   extensionMask: number
   displayModeMask: number
+  displayActionMask: number
   nameMaxBytes: number
   labelMaxBytes: number
   settingsSchema: number
@@ -104,7 +105,7 @@ export function decodeCapabilitiesV2(bytes: Uint8Array): CapabilitiesV2 | null {
   const data = view(bytes)
   return {
     mask: data.getUint32(1, true), extensionMask: bytes.length >= 28 ? data.getUint32(24, true) : 0,
-    displayModeMask: data.getUint16(5, true),
+    displayModeMask: data.getUint16(5, true), displayActionMask: data.getUint16(7, true),
     nameMaxBytes: bytes[13], labelMaxBytes: bytes[14], settingsSchema: bytes.length >= 24 ? bytes[17] : 0,
   }
 }

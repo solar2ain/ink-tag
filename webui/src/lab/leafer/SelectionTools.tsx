@@ -1,4 +1,4 @@
-import { Group, Ungroup, Lock, Unlock, Magnet, Ruler, Plus, X, MoveHorizontal, MoveVertical } from 'lucide-react'
+import { Group, Ungroup, Lock, Unlock, Magnet, Ruler, Plus, Minus, MoveHorizontal, MoveVertical } from 'lucide-react'
 import { deviceMark, type Alignment, type EditorCore } from '../../../../packages/inktag-editor-core/src/index'
 import { useState } from 'react'
 
@@ -30,9 +30,15 @@ export function SelectionTools({ core, act }: { core: EditorCore; act: (fn: () =
     <details className="inspector-section guide-panel"><summary>吸附与参考线</summary>
       <label className="lab-check"><input type="checkbox" aria-label="拖动吸附" checked={core.snapEnabled} onChange={event => act(() => { core.snapEnabled = event.target.checked })} /><Magnet />拖动吸附</label>
       <label className="lab-check"><input type="checkbox" aria-label="显示参考线" checked={core.showGuides} onChange={event => act(() => { core.showGuides = event.target.checked })} /><Ruler />显示参考线</label>
-      <div className="selection-pair"><button onClick={() => act(() => core.addGuide('x'))}><Plus />垂直参考线</button><button onClick={() => act(() => core.addGuide('y'))}><Plus />水平参考线</button></div>
-      <div className="guide-list">{core.doc.guides?.map((guide,index) => <div className="guide-setting" key={guide.id}><label>{guide.axis === 'x' ? '垂直' : '水平'} {index + 1}<input type="number" aria-label={`参考线 ${index + 1} 位置`} key={guide.position} defaultValue={guide.position} min={0} max={guide.axis === 'x' ? core.doc.width : core.doc.height - (core.doc.footerInset ?? 18)} onBlur={event => { if (event.target.value !== '') act(() => core.setGuide(guide.id, Number(event.target.value))) }} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} /></label><button className="icon-button" aria-label={`删除参考线 ${index + 1}`} onClick={() => act(() => core.removeGuide(guide.id))}><X /></button></div>)}</div>
-      <p className="field-hint">拖动画板边缘的蓝色标记可移动参考线。吸附到画板、其他控件和参考线；按住 Alt 临时关闭吸附。辅助线不会导出或发送到设备。</p>
+      {([['x', '垂直参考线'], ['y', '水平参考线']] as const).map(([axis, label]) => {
+        const count = core.doc.guides?.filter(guide => guide.axis === axis).length ?? 0
+        return <div className="guide-count" role="group" aria-label={label} key={axis}>
+          <span>{label}</span><button type="button" aria-label={`减少${label}`} disabled={!count} onClick={() => act(() => core.removeGuide(axis))}><Minus /></button>
+          <output aria-label={`${label}数量`}>{count}</output>
+          <button type="button" aria-label={`增加${label}`} onClick={() => act(() => core.addGuide(axis))}><Plus /></button>
+        </div>
+      })}
+      <p className="field-hint">横竖参考线分别等分画板。拖动时按住 Alt 可临时关闭吸附。导出和发送的图片不包含参考线。</p>
     </details>
   </section>
 }

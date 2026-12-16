@@ -5,6 +5,7 @@ SCREEN_BUSY_DEFAULTS = {
     0x1100: False,
     0x1101: False,
     0x1102: False,
+    0x1103: False,
     0x1200: False,
     0x1300: False,
     0x1301: False,

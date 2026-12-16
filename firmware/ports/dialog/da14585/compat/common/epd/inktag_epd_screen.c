@@ -16,28 +16,20 @@ extern volatile uint8_t inktag_boot_stage;
 #define COLOR_BIT(color) ((uint16_t)1u << (color))
 #define COLORS_BW_BWR (COLOR_BIT(EPD_SCREEN_COLOR_BW) | COLOR_BIT(EPD_SCREEN_COLOR_BWR))
 
-typedef enum {
-    GEOMETRY_DYNAMIC = 0,
-    GEOMETRY_UC8151,
-    GEOMETRY_ZKC42V,
-    GEOMETRY_SES_213,
-    GEOMETRY_SES_266,
-    GEOMETRY_HEMA_213,
-    GEOMETRY_SSD1680,
-    GEOMETRY_HUAWEI_398,
-    GEOMETRY_LENMORY_H364F067,
-    GEOMETRY_ZKC21B,
-    GEOMETRY_ZKC42B,
-    GEOMETRY_HANSHOW_NEBULAR_420,
-    GEOMETRY_HANSHOW_NOWA_213,
-} geometry_rule_t;
+/* The low bits mark width bits that must be zero for a packed row.
+ * Named fixed recipes use their scan dimensions as both size and limit. */
+#define GEOMETRY_ALIGN_2 1u
+#define GEOMETRY_ALIGN_4 3u
+#define GEOMETRY_ALIGN_8 7u
+#define GEOMETRY_ALIGN_MASK 7u
+#define GEOMETRY_FIXED 8u
+#define GEOMETRY_UC8151 16u
 
 typedef struct {
     uint8_t driver_id;
     uint8_t panel_recipe;
     uint8_t transfer_format;
-    uint8_t width_alignment;
-    uint8_t geometry_rule;
+    uint8_t geometry;
     uint16_t color_mask;
     uint16_t max_width;
     uint16_t max_height;
@@ -52,50 +44,49 @@ typedef struct {
 static const driver_descriptor_t s_drivers[] = {
 #if INKTAG_EPD_ENABLE_UC8XXX
     {EPD_SCREEN_DRIVER_UC8XXX, INKTAG_RECIPE_UC8XXX_STANDARD,
-     0, 8, GEOMETRY_DYNAMIC, COLORS_BW_BWR, 800, 600},
+     0, GEOMETRY_ALIGN_8, COLORS_BW_BWR, 800, 600},
     {EPD_SCREEN_DRIVER_UC8XXX, INKTAG_RECIPE_UC8XXX_HANSHOW_NOWA_213R_N,
-     0, 8, GEOMETRY_HANSHOW_NOWA_213,
+     0, GEOMETRY_ALIGN_8 | GEOMETRY_FIXED,
      COLOR_BIT(EPD_SCREEN_COLOR_BWR), 128, 250},
 #if INKTAG_EPD_ENABLE_UC8151
     {EPD_SCREEN_DRIVER_UC8151, INKTAG_RECIPE_UC8151_STANDARD,
-     0, 8, GEOMETRY_UC8151, COLOR_BIT(EPD_SCREEN_COLOR_BWR), 152, 296},
+     0, GEOMETRY_ALIGN_8 | GEOMETRY_UC8151, COLOR_BIT(EPD_SCREEN_COLOR_BWR), 152, 296},
     {EPD_SCREEN_DRIVER_UC8151, INKTAG_RECIPE_UC8151_SES_SE2213FS093,
-     0, 8, GEOMETRY_SES_213, COLOR_BIT(EPD_SCREEN_COLOR_BWR), 104, 212},
+     0, GEOMETRY_ALIGN_8 | GEOMETRY_FIXED, COLOR_BIT(EPD_SCREEN_COLOR_BWR), 104, 212},
     {EPD_SCREEN_DRIVER_UC8151, INKTAG_RECIPE_UC8151_SES_SE2266FS093,
-     0, 8, GEOMETRY_SES_266,
+     0, GEOMETRY_ALIGN_8 | GEOMETRY_FIXED,
      COLOR_BIT(EPD_SCREEN_COLOR_BWR), 152, 296},
 #endif
 #if INKTAG_EPD_ENABLE_UC8159
     {EPD_SCREEN_DRIVER_UC8159, INKTAG_RECIPE_UC8159_STANDARD,
-     EPD_SCREEN_TRANSFER_INDEXED_4BPP, 2,
-     GEOMETRY_DYNAMIC, COLORS_BW_BWR, 800, 600},
+     EPD_SCREEN_TRANSFER_INDEXED_4BPP, GEOMETRY_ALIGN_2, COLORS_BW_BWR, 640, 480},
 #endif
     {EPD_SCREEN_DRIVER_UC8176, INKTAG_RECIPE_UC8176_STANDARD,
-     0, 8, GEOMETRY_DYNAMIC, COLORS_BW_BWR, 800, 600},
+     0, GEOMETRY_ALIGN_8, COLORS_BW_BWR, 800, 600},
     {EPD_SCREEN_DRIVER_UC8176, INKTAG_RECIPE_UC8176_ZKC42V_FACTORY,
-     0, 8, GEOMETRY_ZKC42V,
+     0, GEOMETRY_ALIGN_8 | GEOMETRY_FIXED,
      COLOR_BIT(EPD_SCREEN_COLOR_BWR), 400, 300},
 #if INKTAG_EPD_ENABLE_UC8179
     {EPD_SCREEN_DRIVER_UC8179, INKTAG_RECIPE_UC8179_STANDARD,
-     0, 8, GEOMETRY_DYNAMIC, COLORS_BW_BWR, 960, 680},
+     0, GEOMETRY_ALIGN_8, COLORS_BW_BWR, 960, 680},
 #endif
     {EPD_SCREEN_DRIVER_UC8276, INKTAG_RECIPE_UC8276_STANDARD,
-     0, 8, GEOMETRY_DYNAMIC, COLORS_BW_BWR, 800, 600},
+     0, GEOMETRY_ALIGN_8, COLORS_BW_BWR, 800, 600},
     {EPD_SCREEN_DRIVER_UC8276, INKTAG_RECIPE_UC8276_ZKC42V_HE042AD7A2,
-     0, 8, GEOMETRY_ZKC42V,
+     0, GEOMETRY_ALIGN_8 | GEOMETRY_FIXED,
      COLOR_BIT(EPD_SCREEN_COLOR_BWR), 400, 300},
 #endif
 
 #if INKTAG_EPD_ENABLE_SSD1XXX
     {EPD_SCREEN_DRIVER_SSD1619, INKTAG_RECIPE_SSD1619_STANDARD,
-     0, 8, GEOMETRY_DYNAMIC, COLORS_BW_BWR, 400, 300},
+     0, GEOMETRY_ALIGN_8, COLORS_BW_BWR, 400, 300},
     {EPD_SCREEN_DRIVER_SSD1619, INKTAG_RECIPE_SSD1619_HEMA_213_BWR,
-     0, 8, GEOMETRY_HEMA_213,
+     0, GEOMETRY_ALIGN_8 | GEOMETRY_FIXED,
      COLOR_BIT(EPD_SCREEN_COLOR_BWR), 128, 250},
 
 #if INKTAG_EPD_ENABLE_SSD1677
     {EPD_SCREEN_DRIVER_SSD1677, INKTAG_RECIPE_SSD1677_STANDARD,
-     0, 8, GEOMETRY_DYNAMIC,
+     0, GEOMETRY_ALIGN_8,
      COLORS_BW_BWR
 #if INKTAG_EPD_ENABLE_SSD1677_GRAY4
          | COLOR_BIT(EPD_SCREEN_COLOR_GRAY4)
@@ -103,54 +94,53 @@ static const driver_descriptor_t s_drivers[] = {
      , 960, 680},
 #endif
     {EPD_SCREEN_DRIVER_SSD1680, INKTAG_RECIPE_SSD1680_STANDARD,
-     0, 8, GEOMETRY_DYNAMIC, COLORS_BW_BWR, 176, 296},
+     0, GEOMETRY_ALIGN_8, COLORS_BW_BWR, 176, 296},
     {EPD_SCREEN_DRIVER_SSD1680, INKTAG_RECIPE_SSD1680_ZKC21V_FACTORY,
-     0, 8, GEOMETRY_SSD1680,
+     0, GEOMETRY_ALIGN_8 | GEOMETRY_FIXED,
      COLORS_BW_BWR, 128, 250},
 #if INKTAG_EPD_ENABLE_SSD1683
     {EPD_SCREEN_DRIVER_SSD1683, INKTAG_RECIPE_SSD1683_STANDARD,
-     0, 8, GEOMETRY_DYNAMIC, COLORS_BW_BWR, 400, 300},
+     0, GEOMETRY_ALIGN_8, COLORS_BW_BWR, 400, 300},
     {EPD_SCREEN_DRIVER_SSD1683, INKTAG_RECIPE_SSD1683_ZKC42VM_FACTORY,
-     0, 8, GEOMETRY_DYNAMIC,
+     0, GEOMETRY_ALIGN_8,
      COLORS_BW_BWR, 400, 300},
 #endif
 #endif
 
 #if INKTAG_EPD_ENABLE_JD79XXX
     {EPD_SCREEN_DRIVER_JD79661, INKTAG_RECIPE_JD79661_STANDARD,
-     EPD_SCREEN_TRANSFER_INDEXED_2BPP, 4, GEOMETRY_DYNAMIC,
+     EPD_SCREEN_TRANSFER_INDEXED_2BPP, GEOMETRY_ALIGN_4,
      COLOR_BIT(EPD_SCREEN_COLOR_BWRY), 400, 300},
     {EPD_SCREEN_DRIVER_JD79661, INKTAG_RECIPE_JD79661_ZKC21B_FACTORY_B2,
-     EPD_SCREEN_TRANSFER_INDEXED_2BPP, 4, GEOMETRY_ZKC21B,
+     EPD_SCREEN_TRANSFER_INDEXED_2BPP, GEOMETRY_ALIGN_4 | GEOMETRY_FIXED,
      COLOR_BIT(EPD_SCREEN_COLOR_BWRY), 128, 250},
     {EPD_SCREEN_DRIVER_JD79665AA, INKTAG_RECIPE_JD79665AA_STANDARD,
-     EPD_SCREEN_TRANSFER_INDEXED_2BPP, 4,
-     GEOMETRY_DYNAMIC, COLOR_BIT(EPD_SCREEN_COLOR_BWRY), 800, 600},
+     EPD_SCREEN_TRANSFER_INDEXED_2BPP, GEOMETRY_ALIGN_4, COLOR_BIT(EPD_SCREEN_COLOR_BWRY), 800, 600},
     {EPD_SCREEN_DRIVER_JD79665AA, INKTAG_RECIPE_JD79665AA_HUAWEI_398_A0,
-     EPD_SCREEN_TRANSFER_INDEXED_2BPP, 4, GEOMETRY_HUAWEI_398,
+     EPD_SCREEN_TRANSFER_INDEXED_2BPP, GEOMETRY_ALIGN_4 | GEOMETRY_FIXED,
      COLOR_BIT(EPD_SCREEN_COLOR_BWRY), 768, 552},
     {EPD_SCREEN_DRIVER_JD79665AA, INKTAG_RECIPE_JD79665AA_HUAWEI_398_A1,
-     EPD_SCREEN_TRANSFER_INDEXED_2BPP, 4, GEOMETRY_HUAWEI_398,
+     EPD_SCREEN_TRANSFER_INDEXED_2BPP, GEOMETRY_ALIGN_4 | GEOMETRY_FIXED,
      COLOR_BIT(EPD_SCREEN_COLOR_BWRY), 768, 552},
     {EPD_SCREEN_DRIVER_JD79668AA, INKTAG_RECIPE_JD79668AA_STANDARD,
-     EPD_SCREEN_TRANSFER_INDEXED_2BPP, 4, GEOMETRY_DYNAMIC,
+     EPD_SCREEN_TRANSFER_INDEXED_2BPP, GEOMETRY_ALIGN_4,
      COLOR_BIT(EPD_SCREEN_COLOR_BWR) | COLOR_BIT(EPD_SCREEN_COLOR_BWRY),
      400, 300},
     {EPD_SCREEN_DRIVER_JD79668AA,
      INKTAG_RECIPE_JD79668AA_HANSHOW_NEBULAR_420R_N,
-     EPD_SCREEN_TRANSFER_INDEXED_2BPP, 4, GEOMETRY_HANSHOW_NEBULAR_420,
+     EPD_SCREEN_TRANSFER_INDEXED_2BPP, GEOMETRY_ALIGN_4 | GEOMETRY_FIXED,
      COLOR_BIT(EPD_SCREEN_COLOR_BWR) | COLOR_BIT(EPD_SCREEN_COLOR_BWRY),
      400, 300},
     {EPD_SCREEN_DRIVER_JD79668AA, INKTAG_RECIPE_JD79668AA_ZKC42B_FACTORY_B3,
-     EPD_SCREEN_TRANSFER_INDEXED_2BPP, 4, GEOMETRY_ZKC42B,
+     EPD_SCREEN_TRANSFER_INDEXED_2BPP, GEOMETRY_ALIGN_4 | GEOMETRY_FIXED,
      COLOR_BIT(EPD_SCREEN_COLOR_BWRY), 400, 300},
     {EPD_SCREEN_DRIVER_JD79XXX, INKTAG_RECIPE_JD79XXX_STANDARD,
-     EPD_SCREEN_TRANSFER_INDEXED_2BPP, 4, GEOMETRY_DYNAMIC,
+     EPD_SCREEN_TRANSFER_INDEXED_2BPP, GEOMETRY_ALIGN_4,
      COLOR_BIT(EPD_SCREEN_COLOR_BWR) | COLOR_BIT(EPD_SCREEN_COLOR_BWRY),
      800, 600},
     {EPD_SCREEN_DRIVER_JD79XXX,
      INKTAG_RECIPE_JD79XXX_HANSHOW_NEBULAR_213R_N,
-     EPD_SCREEN_TRANSFER_INDEXED_2BPP, 4, GEOMETRY_HANSHOW_NOWA_213,
+     EPD_SCREEN_TRANSFER_INDEXED_2BPP, GEOMETRY_ALIGN_4 | GEOMETRY_FIXED,
      COLOR_BIT(EPD_SCREEN_COLOR_BWR) | COLOR_BIT(EPD_SCREEN_COLOR_BWRY),
      128, 250},
 #endif
@@ -186,65 +176,29 @@ static bool color_id_is_known(uint8_t color_id) {
     return color_id >= EPD_SCREEN_COLOR_BW && color_id <= EPD_SCREEN_COLOR_BWRYGBO;
 }
 
-static bool geometry_rule_matches(
-    const driver_descriptor_t *driver, const epd_screen_config_t *config) {
-    uint8_t rule = driver->geometry_rule;
-
-    /* Keep this as comparisons instead of a switch. The TLSR8359 TC32
-     * compiler emits an invalid indirect jump table for this contiguous enum,
-     * which faults only when a fixed panel recipe reaches the table. */
-#if INKTAG_EPD_ENABLE_UC8XXX && INKTAG_EPD_ENABLE_UC8151
-    if (rule == GEOMETRY_UC8151) {
-        return (config->width == 104u && config->height == 212u) ||
-               (config->width == 152u && config->height == 296u);
-    }
-#endif
-    if (rule == GEOMETRY_ZKC42V || rule == GEOMETRY_ZKC42B ||
-        rule == GEOMETRY_HANSHOW_NEBULAR_420) {
-        return config->width == 400u && config->height == 300u;
-    }
-#if INKTAG_EPD_ENABLE_UC8XXX && INKTAG_EPD_ENABLE_UC8151
-    if (rule == GEOMETRY_SES_213) {
-        return config->width == 104u && config->height == 212u;
-    }
-    if (rule == GEOMETRY_SES_266) {
-        return config->width == 152u && config->height == 296u;
-    }
-#endif
-    if (rule == GEOMETRY_HEMA_213) {
-        return config->width == 128u && config->height == 250u;
-    }
-    if (rule == GEOMETRY_HANSHOW_NOWA_213) {
-        return config->width == 128u && config->height == 250u &&
-               config->visible_x == 0u && config->visible_y == 0u &&
-               config->visible_width == 122u && config->visible_height == 250u;
-    }
-    if (rule == GEOMETRY_SSD1680 || rule == GEOMETRY_ZKC21B) {
-        return config->width == 128u && config->height == 250u;
-    }
-    if (rule == GEOMETRY_HUAWEI_398) {
-        return config->width == 768u && config->height == 552u;
-    }
-    return true;
-}
-
 static bool geometry_is_valid(
     const driver_descriptor_t *driver, const epd_screen_config_t *config) {
     uint32_t visible_right;
     uint32_t visible_bottom;
-    uint8_t alignment = driver->width_alignment;
+    uint8_t alignment_mask = driver->geometry & GEOMETRY_ALIGN_MASK;
 
     if (config->width == 0u || config->height == 0u ||
         config->visible_width == 0u || config->visible_height == 0u ||
         config->width > driver->max_width || config->height > driver->max_height ||
-        alignment == 0u || (alignment & (uint8_t)(alignment - 1u)) != 0u ||
-        (config->width & (uint16_t)(alignment - 1u)) != 0u) {
+        (config->width & alignment_mask) != 0u) {
         return false;
     }
     visible_right = (uint32_t)config->visible_x + config->visible_width;
     visible_bottom = (uint32_t)config->visible_y + config->visible_height;
     if (visible_right > config->width || visible_bottom > config->height) return false;
-    if (!geometry_rule_matches(driver, config)) return false;
+    if ((driver->geometry & GEOMETRY_FIXED) != 0u &&
+        (config->width != driver->max_width || config->height != driver->max_height)) return false;
+#if INKTAG_EPD_ENABLE_UC8XXX && INKTAG_EPD_ENABLE_UC8151
+    if ((driver->geometry & GEOMETRY_UC8151) != 0u) {
+        return (config->width == 104u && config->height == 212u) ||
+               (config->width == 152u && config->height == 296u);
+    }
+#endif
 #if INKTAG_EPD_ENABLE_SSD1677_GRAY4
     if (config->driver_id == EPD_SCREEN_DRIVER_SSD1677 &&
         config->color_id == EPD_SCREEN_COLOR_GRAY4) {
@@ -320,7 +274,6 @@ epd_screen_status_t epd_screen_resolve(
         transfer_format == EPD_SCREEN_TRANSFER_INDEXED_2X2BPP) {
         frame_bytes *= 2u;
     }
-    if (row_bytes > UINT16_MAX) return EPD_SCREEN_STATUS_INVALID_GEOMETRY;
 
     EPD_TRACE(0xD5u);
     /* Keep config padding deterministic as well as fields. Several ports

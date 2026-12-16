@@ -1,7 +1,7 @@
 import type { PageTemplate } from '../data/templates'
 import { pageTemplates, templatesForResolution } from '../data/templates'
 import { canvasSizeForScreen } from '../protocol/screen'
-import { templatePageMode } from '../data/pageMode'
+import { selectDashboardTemplates } from '../../../packages/inktag-client-core/src/templates'
 import { imageSlotContentTypeLabels, type DeviceCapabilities, type FirmwareActivation, type ImageStoreInfo, type ImageStoreItem, type ScreenConfig } from '../types'
 
 /** Firmware reports current backend/profile eligibility, not a controller-name guess. */
@@ -37,13 +37,5 @@ export function calendarCountdownSupported(screen: ScreenConfig | null) {
 export function dashboardTemplates(screen: ScreenConfig | null): PageTemplate[] {
   const size = screen ? canvasSizeForScreen(screen) : null
   const templates = size ? templatesForResolution(size.width, size.height) : pageTemplates
-  const staticTemplates = templates.filter(template => templatePageMode(template) === 'static')
-  if (size) return staticTemplates.slice(0, 3)
-  const preview: PageTemplate[] = []
-  for (const template of staticTemplates) {
-    if (preview.some(item => item.kind === template.kind)) continue
-    preview.push(template)
-    if (preview.length === 3) break
-  }
-  return preview
+  return selectDashboardTemplates(templates, Boolean(size))
 }

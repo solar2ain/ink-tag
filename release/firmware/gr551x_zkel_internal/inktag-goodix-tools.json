@@ -4,17 +4,17 @@
   "firmwareIncluded": false,
   "chip": "gr5513",
   "firmwareFamily": "gr5513_zkel_internal",
-  "buildId": "native-guide-25d55397512a",
-  "sourceCommit": "25d55397512a2906d32cf135a0a77d0e50b147d8",
+  "buildId": "native-screen-geometry-11a94f34c792",
+  "sourceCommit": "11a94f34c79218c585b8ad5f29990378c04dd84f",
   "runtime": "tools/internal/runtime",
   "files": {
     "README.en.md": {
       "bytes": 2071,
-      "sha256": "4e3bbdb8735216d9ad5f2c5cf3584c8b46b9b365c3eea20fe12c080224b0e4f3"
+      "sha256": "c292068a4893b3371d958816b51ddd2c149310acc435f9588ee8a663bdc6f47d"
     },
     "README.md": {
       "bytes": 1949,
-      "sha256": "ad2f177e0661f4ffff7c06869b10e07ab7371514fa48f11257e0ef487e55ed22"
+      "sha256": "b2ef0bbc898f4e415e2c3c831ad2bc021396d4d547e18cfcfafbe77dac2b25ab"
     },
     "THIRD_PARTY_NOTICES.md": {
       "bytes": 446,
@@ -64,6 +64,14 @@
       "bytes": 2638,
       "sha256": "053d0f9d474825d8a1b9d6a20837ea22500dba52263e94dfdac79e595767dfaa"
     },
+    "tools/internal/runtime/firmware/factory/native-font-template.json": {
+      "bytes": 15705,
+      "sha256": "79b13ea1d63e084556d618e368038ea6b882c3185716996ce580d1d983de6258"
+    },
+    "tools/internal/runtime/firmware/ports/goodix/common/src/goodix-pin-backends.json": {
+      "bytes": 4003,
+      "sha256": "81f8c609968bd86283c6ba469cabb70bad2cc3d441298bcdf50e94504f2e7c2a"
+    },
     "tools/internal/runtime/metadata/goodix-pin-backends.json": {
       "bytes": 4055,
       "sha256": "837a274dc9ef0bb36eaa4801cbd7ca893e8dcce6e188603ff43661e62e30ae6e"
@@ -75,6 +83,10 @@
     "tools/internal/runtime/tools/flash-log.ps1": {
       "bytes": 726,
       "sha256": "536114fb6b957209a45890cecbe4f6352f3112119c6662cfc62b29df84ec8772"
+    },
+    "tools/internal/runtime/tools/hardware/activation-preservation.ps1": {
+      "bytes": 5115,
+      "sha256": "3af89fec09d30a67b70596fdaedbed5f0be2c0a650837748414eec526063029f"
     },
     "tools/internal/runtime/tools/hardware/activation_preservation.py": {
       "bytes": 3454,
@@ -109,8 +121,8 @@
       "sha256": "a83c1c2c23c5c8646d9c6200eccc59f9eeccf9c720b908837906206adb86eb2e"
     },
     "tools/internal/runtime/tools/hardware/goodix-clean-format.ps1": {
-      "bytes": 45507,
-      "sha256": "317b69c11a47f184b41de69ad28e597b109fa6afc48821f5b5e7dba898dd39e7"
+      "bytes": 45214,
+      "sha256": "62350e21b9e9856b046e454b3e6bc7af7ab28ae859d6a2608a543b23c4d129a3"
     },
     "tools/internal/runtime/tools/hardware/goodix-clean-guide.ps1": {
       "bytes": 10441,
@@ -121,8 +133,8 @@
       "sha256": "7762037aa2bcc184a713bcb657791a89cf64f7c467e64580ccfffcd8fb4b0a0b"
     },
     "tools/internal/runtime/tools/hardware/goodix-clean-screen-rules.json": {
-      "bytes": 11895,
-      "sha256": "115697782b0269829599a54d0925535bc07a0ac73fa8509d835683db2402921e"
+      "bytes": 11875,
+      "sha256": "afc67dbc216e1b901cd52bbd30b99094788bf5b5257b3d01ffa739cb0aa840fa"
     },
     "tools/internal/runtime/tools/hardware/goodix-stock-workflow.py": {
       "bytes": 21322,
@@ -339,7 +351,7 @@
   },
   "buildTarget": "gr551x_zkel_internal",
   "brand": "zkel",
-  "toolsVersion": "0.2.0.14",
+  "toolsVersion": "0.2.0.15",
   "format": "plaintext-directory",
-  "baselineManifestSha256": "c910510b2107bc2182ea1106f1d6181d7b279cbe42b93f905d731df0b4ba83e5"
+  "baselineManifestSha256": "c439e19ac269d188865071532a9d5739e4c829d0336f06a6d1b3c76e29639fe6"
 }

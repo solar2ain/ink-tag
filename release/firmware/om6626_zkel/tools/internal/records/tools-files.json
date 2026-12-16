@@ -78,8 +78,8 @@
     },
     {
       "path": "om-contract.json",
-      "bytes": 13786,
-      "sha256": "0fac55e474ce420bac21a6a214f8a19e78f8d214c27c3c67c02dcac49d93023a"
+      "bytes": 13943,
+      "sha256": "a3d4bb3c01cfa5c3009836ba6cd70b2195f61a5a0ddd8f07a0fbe5c6291936e6"
     },
     {
       "path": "om-format.ps1",

@@ -967,7 +967,8 @@ static bool driver_owns_failure_sleep(void) {
 #endif
     return s_model->driver_id == EPD_SCREEN_DRIVER_JD79665AA &&
         (s_model->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A0 ||
-         s_model->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A1);
+         s_model->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A1 ||
+         s_model->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A11);
 }
 
 void inktag_epd_configure(inktag_board_id_t board) {

@@ -44,6 +44,8 @@ The different 200×200 panels below need separate profiles. SSD1681 is the displ
 | Nowa-213R-N, P213124-MF1-A | 2.13 inch, 128×250 | Black/white/red | UC factory profile, Nowa 213R | TLSR8359: calendar visually confirmed; stored images and page operations tested | Not offered |
 | Nebular-213R-N, AN0213A250-122KS682 / HS-E2.13ME-V1.0-M | 2.13 inch, 128×250 | Black/white/red/yellow | JD79676, Nebular 213R | TLSR8359: full refresh, native pages and images | Not offered |
 | PolarisPro-260Q-N, HSEL3_02_66M_36 | 2.66 inch, 152×296 | Black/white/red/yellow | JD family, HSEL3_02_66M_36 | TLSR8359: calendar, portrait images, user fonts and orientation | Not offered |
+| PolarisPro-260Q-N, HSEL3_02_60M_33 | 2.6 inch, 152×296 | Black/white/red/yellow | JD family, same waveform as HSEL3_02_66M_36 | Contributor tested first boot, four-colour images and refresh after wake with a patched build | Untested |
+| PolarisPro-750Q-N, HSEL3_07_50M_10, DEPG0750RYF665F66HP-H0 | 7.5 inch, 800×480 | Black/white/red/yellow | Standard JD79 family profile, exact IC unconfirmed | Community member @半导体 tested the first-boot device page and a four-colour image with eight grey levels, 1 px lines and corner markers | Untested |
 | Nebular-420R-N, YW2520 four-colour assembly | 4.2 inch, 400×300 | Black/white/red/yellow | JD79668AA, Nebular 420R | TLSR8359 original panel; clear, calendar and four-colour images visually confirmed on GR5513 replacements | Not offered |
 | Nebular-420R-N, YW2427 three-colour assembly | 4.2 inch, 400×300 | Black/white/red | SSD1683 | Original-panel display on TLSR8359; separate from the four-colour assembly above | Not offered |
 

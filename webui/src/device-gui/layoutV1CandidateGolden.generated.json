@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "layoutRevision": "v1",
+  "firmwareVersion": "0.2.2.3",
   "renderer": "firmware/common/gui/inktag_gui_default.inc",
   "renders": [
     {

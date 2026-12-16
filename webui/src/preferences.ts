@@ -4,8 +4,18 @@ import type { FindMapProvider } from './find/map'
 export type LanguageMode = 'browser' | 'zh-CN' | 'en'
 export type FindMapPreference = 'system' | FindMapProvider
 export const PREFERENCES_KEY = 'inktag-web-preferences-v1'
-type Preferences = { language: LanguageMode; findMapProvider: FindMapPreference; findMapKeys: Record<FindMapProvider, string> }
-const defaults: Preferences = { language: 'browser', findMapProvider: 'system', findMapKeys: { baidu: '', amap: '', osm: '' } }
+export type ImageConfirmation = 'auto' | '1' | '2'
+type Preferences = {
+  language: LanguageMode
+  findMapProvider: FindMapPreference
+  findMapKeys: Record<FindMapProvider, string>
+  imageSendConfirmation: ImageConfirmation
+  imageSlotConfirmation: ImageConfirmation
+}
+const defaults: Preferences = {
+  language: 'browser', findMapProvider: 'system', findMapKeys: { baidu: '', amap: '', osm: '' },
+  imageSendConfirmation: 'auto', imageSlotConfirmation: 'auto',
+}
 let current: Preferences = defaults
 let browserLanguage: 'zh-CN' | 'en' = 'zh-CN'
 const listeners = new Set<() => void>()
@@ -16,6 +26,8 @@ export function parsePreferences(value: string | null): Preferences {
     return {
       language: parsed?.language === 'zh-CN' || parsed?.language === 'en' ? parsed.language : 'browser',
       findMapProvider: ['baidu', 'amap', 'osm'].includes(parsed?.findMapProvider) ? parsed.findMapProvider : 'system',
+      imageSendConfirmation: parsed?.imageSendConfirmation === '1' || parsed?.imageSendConfirmation === '2' ? parsed.imageSendConfirmation : 'auto',
+      imageSlotConfirmation: parsed?.imageSlotConfirmation === '1' || parsed?.imageSlotConfirmation === '2' ? parsed.imageSlotConfirmation : 'auto',
       findMapKeys: {
         baidu: typeof parsed?.findMapKeys?.baidu === 'string' ? parsed.findMapKeys.baidu.trim().slice(0, 256) : '',
         amap: typeof parsed?.findMapKeys?.amap === 'string' ? parsed.findMapKeys.amap.trim().slice(0, 256) : '',
@@ -89,6 +101,15 @@ const english: Record<string, string> = {
   '延时需为 30–65535 秒的整数，请调整后写入设备。': 'Enter a whole number from 30 to 65535 seconds before saving to the device.',
   '延时至少 30 秒。启动或断开连接后开始计时；按键或 NFC 触碰可重新开放连接。日历、时钟、轮播和 Find My 继续运行。': 'Use a delay of at least 30 seconds. The timer starts after startup or disconnection. A button or NFC tap makes the device connectable again. Calendar, clock, slideshow and Find My keep running.',
   '墨水屏的颜色': 'E-paper colors',
+  '编辑文字': 'Edit text', '输入文字': 'Enter text', '文字内容': 'Text', '文字颜色': 'Text color', '字号': 'Font size',
+  '底框设置':'Text frame settings', '文字底框':'Text frame', '无底框':'None', '形状':'Shape', '矩形':'Rectangle', '圆角矩形':'Rounded rectangle', '圆形／椭圆':'Circle / ellipse',
+  '三角形':'Triangle', '星星':'Star', '心形':'Heart', '菱形':'Diamond', '六边形':'Hexagon', '五边形':'Pentagon', '箭头':'Arrow',
+  '填充':'Fill', '圆角':'Radius', '描边':'Border', '线宽':'Width', '边框颜色':'Border color', '边框粗细':'Border width',
+  '文字字体':'Font', '加粗文字':'Bold', '文字':'Text', '背景':'Fill', '背景填充':'Background', '透明':'Clear',
+  '系统默认':'System default', '左对齐':'Align left', '居中':'Center', '右对齐':'Align right',
+  '黑': 'Black', '白': 'White', '蓝': 'Blue', '黄': 'Yellow', '红': 'Red', '绿': 'Green', '橙': 'Orange',
+  '添加文字': 'Add text', '转到画板编辑': 'Continue on canvas', '移动文字': 'Move text', '删除文字': 'Delete text',
+  '无法创建画板草稿，请检查浏览器存储空间。': 'Cannot create a draft. Check browser storage.',
   '旋转画布': 'Rotate canvas', '画布调整': 'Canvas', '预览倍率': 'Preview scale',
   '暖色模式': 'Warm colors',
   '青绿和亮蓝偏黄，深蓝偏红，保留肤色和中性色。': 'Shifts greens, teals and light blues toward yellow, and deep blues toward red. Keeps skin tones and neutrals.',

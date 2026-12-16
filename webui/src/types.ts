@@ -145,11 +145,7 @@ export interface FirmwareActivation {
   requestActive?: boolean
 }
 
-export type LedPolicy = 'off' | 'all' | 'critical'
-
-export interface LedSettings {
-  policy: LedPolicy
-}
+export type { LedPolicy, LedSettings } from '../../packages/inktag-client-core/src/indicator'
 
 export type DeviceInputAction =
   | 'disabled'

@@ -7,6 +7,7 @@
     "12544": false,
     "12545": false,
     "12546": false,
+    "12547": false,
     "12801": false,
     "13056": false,
     "13057": false,
@@ -26,6 +27,7 @@
     "4352": false,
     "4353": false,
     "4354": false,
+    "4355": false,
     "4608": false,
     "4864": false,
     "4865": false,
@@ -108,7 +110,6 @@
           200
         ]
       ],
-      "full_viewport": true,
       "max": [
         200,
         200
@@ -192,6 +193,24 @@
       "max": [
         768,
         552
+      ],
+      "transfer_format": 3
+    },
+    "12547": {
+      "align": 4,
+      "color_fixed_sizes": {},
+      "colors": [
+        3
+      ],
+      "fixed_sizes": [
+        [
+          768,
+          600
+        ]
+      ],
+      "max": [
+        768,
+        600
       ],
       "transfer_format": 3
     },
@@ -473,23 +492,14 @@
       "transfer_format": 0
     },
     "4352": {
-      "align": 8,
+      "align": 1,
       "color_fixed_sizes": {},
       "colors": [
         2
       ],
-      "fixed_sizes": [
-        [
-          104,
-          212
-        ],
-        [
-          152,
-          296
-        ]
-      ],
+      "fixed_sizes": [],
       "max": [
-        152,
+        160,
         296
       ],
       "transfer_format": 0
@@ -530,6 +540,19 @@
       ],
       "transfer_format": 0
     },
+    "4355": {
+      "align": 1,
+      "color_fixed_sizes": {},
+      "colors": [
+        2
+      ],
+      "fixed_sizes": [],
+      "max": [
+        160,
+        296
+      ],
+      "transfer_format": 0
+    },
     "4608": {
       "align": 2,
       "color_fixed_sizes": {},
@@ -539,8 +562,8 @@
       ],
       "fixed_sizes": [],
       "max": [
-        800,
-        600
+        640,
+        480
       ],
       "transfer_format": 5
     },
@@ -661,15 +684,10 @@
         1,
         2
       ],
-      "fixed_sizes": [
-        [
-          152,
-          152
-        ]
-      ],
+      "fixed_sizes": [],
       "max": [
-        152,
-        152
+        160,
+        296
       ],
       "transfer_format": 0
     },
@@ -720,15 +738,10 @@
         1,
         2
       ],
-      "fixed_sizes": [
-        [
-          128,
-          250
-        ]
-      ],
+      "fixed_sizes": [],
       "max": [
-        128,
-        250
+        176,
+        296
       ],
       "transfer_format": 0
     },

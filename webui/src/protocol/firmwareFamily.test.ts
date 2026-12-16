@@ -9,7 +9,8 @@ afterEach(() => useDeviceStore.getState().resetDevice())
 const families = [
   ['tlsr8359_hanshow', 'telink'], ['gr5331_zkel', 'goodix'], ['gr551x_zkel', 'goodix'],
   ['gr5513_zkel_internal', 'goodix'],
-  ['om6626_zkcxxb', 'onmicro'], ['om6626_hsela', 'onmicro'],
+  ['om6626_zkcxxb', 'onmicro'], ['om6626_zkc21v', 'onmicro'], ['om6626_hsela', 'onmicro'],
+  ['unknown_board', 'none'],
 ] as const
 
 it.each(families.flatMap(([identity, ota]) => [false, true].map(enabled => ({identity, ota, enabled}))))('routes $identity without a model/PCB lookup (OTA advertised: $enabled)', async ({identity, ota, enabled}) => {

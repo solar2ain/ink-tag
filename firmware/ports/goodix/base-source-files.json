@@ -84,24 +84,8 @@
       "destination": "firmware/common/ble/inktag_findmy.h"
     },
     {
-      "source": "firmware/common/ble/inktag_findmy_keyring.h",
-      "destination": "firmware/common/ble/inktag_findmy_keyring.h"
-    },
-    {
-      "source": "firmware/common/ble/inktag_findmy_owner.h",
-      "destination": "firmware/common/ble/inktag_findmy_owner.h"
-    },
-    {
-      "source": "firmware/common/ble/inktag_findmy_p224.h",
-      "destination": "firmware/common/ble/inktag_findmy_p224.h"
-    },
-    {
       "source": "firmware/common/ble/inktag_findmy_public.h",
       "destination": "firmware/common/ble/inktag_findmy_public.h"
-    },
-    {
-      "source": "firmware/common/ble/test-vectors/inktag_findmy_p224_v1.json",
-      "destination": "firmware/common/ble/test-vectors/inktag_findmy_p224_v1.json"
     },
     {
       "source": "firmware/common/epd/inktag_busy_defaults.inc",
@@ -550,10 +534,6 @@
     {
       "source": "firmware/common/storage/inktag_board_record.h",
       "destination": "firmware/common/storage/inktag_board_record.h"
-    },
-    {
-      "source": "firmware/common/storage/inktag_findmy_keyring_store.h",
-      "destination": "firmware/common/storage/inktag_findmy_keyring_store.h"
     },
     {
       "source": "firmware/common/storage/inktag_findmy_public_store.h",

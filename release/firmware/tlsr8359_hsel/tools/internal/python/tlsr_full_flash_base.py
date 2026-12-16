@@ -57,6 +57,8 @@ def verify_bundle(path: Path) -> tuple[dict, bytes]:
     from tlsr_base_package import json_bytes
     manifest = json_bytes(data['base.json'])
     policy = package.POLICY
+    backend_ids = sorted({row[4] for row in PCB_BACKENDS.values()})
+    legacy_backend_ids = [value for value in backend_ids if value != 11]
     expected_fields = {'format_version', 'required_baseline', 'mcu', 'layout', 'compatibility_epoch',
                        'config_schema', 'backend_ids', 'images'}
     base_profile = type(manifest) is dict and manifest.get('edition') == 'InkTag'
@@ -71,7 +73,7 @@ def verify_bundle(path: Path) -> tuple[dict, bytes]:
             or not 0<=manifest['compatibility_epoch']<=65535
             or type(manifest['config_schema']) is not int or manifest['config_schema'] != 1
             or type(manifest['backend_ids']) is not list
-            or manifest['backend_ids'] != sorted({entry[4] for entry in PCB_BACKENDS.values()})
+            or manifest['backend_ids'] not in (legacy_backend_ids, backend_ids)
             or any(type(value) is not int for value in manifest['backend_ids'])):
         raise ValueError('Full ZIP MCU/layout/config/backend contract mismatch')
     profile = tlsr_layout_profile(manifest['layout'])
@@ -160,7 +162,7 @@ def configure(base_directory: Path, config_path: Path) -> tuple[bytes, dict]:
     config = read_board_config(config_path, protected_c=protected_c)
     if (manifest.get('package_verified') and config['board_id'] not in manifest['backend_ids']):
         raise ValueError('backend ID not included in the Full ZIP')
-    if config['board_id'] in (5,8) and config['board_id'] not in manifest.get('peripheral_backend_ids', []):
+    if config['board_id'] in (5, 8, 11) and config['board_id'] not in manifest.get('peripheral_backend_ids', []):
         raise ValueError(f"Board requires an updated Full package with peripheral backend {config['board_id']}; old screen-only App refused")
     image = bytearray(neutral)
     base_profile = manifest.get('edition') == 'InkTag'

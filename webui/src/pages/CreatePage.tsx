@@ -1,3 +1,4 @@
+import { PaperPreviewImage } from '../components/PaperPreviewImage'
 import {
   ChevronLeft, ChevronRight, Monitor, PanelTop, RectangleHorizontal, RectangleVertical, Square, Search, FilePlus2, FolderOpen, LayoutTemplate, Trash2, X,
 } from 'lucide-react'
@@ -8,6 +9,7 @@ import { TemplatePreview } from '../components/TemplatePreview'
 import { PageModeFilter } from '../components/PageModeFilter'
 import { useConfirmationDialog } from '../components/ConfirmationDialog'
 import { db, type PageKind, type SavedTemplate } from '../data/db'
+import { creationPixelFont, defaultCreationTypography, loadCreationFont } from '../data/creationFonts'
 import { documentKindLabels, documentLayout, documentResolution, documentMode, matchesDocumentFilters } from '../data/documentLibrary'
 import {
   builtInScreenProfiles, findScreenProfileForDevice, findScreenProfileById, screenProfileFamily, screenProfileFamilyLabels,
@@ -18,6 +20,7 @@ import {
   type PageTemplate, type TemplateLayout,
 } from '../data/templates'
 import { canvasSizeForScreen } from '../protocol/screen'
+import type { ScreenConfig } from '../types'
 import { useDeviceStore } from '../store/device'
 import { colorModes } from '../lab/leafer/palette'
 import { pageModeLabels, pageModeNotices, type PageMode } from '../data/pageMode'
@@ -25,6 +28,12 @@ import { pageModeLabels, pageModeNotices, type PageMode } from '../data/pageMode
 const TEMPLATES_PER_PAGE = 6
 const profileFamilyOrder: ScreenProfileFamily[] = ['uc8xxx', 'ssd1xxx', 'jd79xxx', 'other']
 type CatalogTemplate = { source: 'preset'; record: PageTemplate } | { source: 'mine'; record: SavedTemplate }
+
+function templateScreenSize(config: ScreenConfig) {
+  const size = canvasSizeForScreen(config)
+  const width = Math.max(size.width, size.height), height = Math.min(size.width, size.height)
+  return { id: `${width}x${height}`, width, height }
+}
 
 export function CreatePage() {
   const navigate = useNavigate()
@@ -68,6 +77,7 @@ export function CreatePage() {
   const profiles = useMemo(() => sortScreenProfiles([...builtInScreenProfiles, ...userProfiles]
     .filter((profile) => !connected || screenProfileAllowedOnBoard(profile, boardId))), [userProfiles, connected, boardId])
   const selectedProfile = findScreenProfileById(profiles, profileId)
+  const selectedProfileSize = selectedProfile && templateScreenSize(selectedProfile.config)
   const profileGroups = useMemo(() => [
     ...profileFamilyOrder.map((family) => ({
       id: family,
@@ -80,9 +90,8 @@ export function CreatePage() {
   const resolutionOptions = useMemo(() => {
     const options = new Map(templateResolutionOptions.map((item) => [item.id, item]))
     profiles.forEach((profile) => {
-      const { width, height } = profile.config
-      const long = Math.max(width, height), short = Math.min(width, height)
-      options.set(`${long}x${short}`, { id: `${long}x${short}`, width: long, height: short, label: profile.name })
+      const size = templateScreenSize(profile.config)
+      options.set(size.id, { ...size, label: profile.name })
     })
     userTemplates.forEach(template => {
       const [width, height] = documentResolution(template).split('x').map(Number)
@@ -98,7 +107,7 @@ export function CreatePage() {
     const match = findScreenProfileForDevice(profiles, screen)
     if (!match) return
     setProfileId(match.id)
-    setResolution(`${Math.max(match.config.width, match.config.height)}x${Math.min(match.config.width, match.config.height)}`)
+    setResolution(templateScreenSize(screen).id)
   }, [profiles, screen])
 
   useEffect(() => setPage(1), [kind, pageModeFilter, layout, profileId, query, resolution, source])
@@ -129,31 +138,40 @@ export function CreatePage() {
   const selectProfile = (nextId: string) => {
     setProfileId(nextId)
     const profile = profiles.find((item) => item.id === nextId)
-    if (profile) setResolution(`${Math.max(profile.config.width, profile.config.height)}x${Math.min(profile.config.width, profile.config.height)}`)
+    if (profile) setResolution(templateScreenSize(profile.config).id)
   }
 
   const selectResolution = (nextResolution: string) => {
     setResolution(nextResolution)
-    if (!selectedProfile || nextResolution === `${selectedProfile.config.width}x${selectedProfile.config.height}`) return
+    if (!selectedProfileSize || nextResolution === selectedProfileSize.id) return
     setProfileId('all')
   }
 
   const newBlankCanvas = () => {
-    if (connection === 'connected' && screen && deviceSize) {
-      setBlankCanvas({ ...deviceSize, color: screen.color, pageMode: 'static' })
-      return
-    }
     const chosenSize = resolutionOptions.find(item => item.id === resolution)
-    const size = chosenSize ?? (selectedProfile ? canvasSizeForScreen(selectedProfile.config) : deviceSize) ?? { width: 400, height: 300 }
+    const size = connected && deviceSize ? deviceSize
+      : chosenSize ?? (selectedProfile ? canvasSizeForScreen(selectedProfile.config) : deviceSize) ?? { width: 400, height: 300 }
     const long = Math.max(size.width, size.height), short = Math.min(size.width, size.height)
     const portrait = layout === 'portrait' || (layout === 'all' && size.width < size.height)
     setBlankCanvas({ width: portrait ? short : long, height: portrait ? long : short,
-      color: colorModes.find(mode => mode.value === previewColor)?.value ?? 2, pageMode: 'static' })
+      color: connected && screen ? screen.color : colorModes.find(mode => mode.value === previewColor)?.value ?? 2, pageMode: 'static' })
   }
   const deleteTemplate = async (template: SavedTemplate) => {
     if (!await confirmation.confirm({ title: '删除自建模板', message: <>删除模板<strong>“{template.name}”</strong>？已从它创建的页面不会受影响。</>, confirmLabel: '删除', danger: true })) return
     await db.templates.delete(template.id)
     setUserTemplates(await db.templates.orderBy('updatedAt').reverse().toArray())
+  }
+  const openTemplate = ({ source, record }: CatalogTemplate) => {
+    if (source === 'mine') {
+      navigate(`/create/canvas/blank?width=${record.width}&height=${record.height}&template=${encodeURIComponent(record.id)}`)
+      return
+    }
+    if (documentMode(record) === 'static') {
+      const font = creationPixelFont(defaultCreationTypography(record.width, record.height).fontFamily)
+      // Start the font alongside the lazy editor. The editor handles load errors.
+      if (font) void loadCreationFont(font.asset).catch(() => {})
+    }
+    navigate(pageTemplateTarget(record, { color: previewColor }))
   }
 
   return (
@@ -200,14 +218,14 @@ export function CreatePage() {
         </div>
       </section>
       <div className="template-results-bar">
-        <span>共 {templates.length} 个模板{selectedProfile ? ` · ${selectedProfile.config.width} × ${selectedProfile.config.height}` : ''}</span>
+        <span>共 {templates.length} 个模板{selectedProfileSize ? ` · ${selectedProfileSize.width} × ${selectedProfileSize.height}` : ''}</span>
         {templates.length > TEMPLATES_PER_PAGE && <TemplatePagination page={currentPage} pageCount={pageCount} setPage={setPage} />}
       </div>
       <section className="template-grid" aria-live="polite">
-        {visibleTemplates.map(({ source: origin, record: template }) => { const mode=documentMode(template);return (
+        {visibleTemplates.map(entry => { const { source: origin, record: template } = entry; const mode=documentMode(template);return (
           <div className="template-card-pair" key={`${origin}:${template.id}`}>
-            <button className="template-card" onClick={() => navigate(origin === 'preset' ? pageTemplateTarget(template as PageTemplate, { color: previewColor }) : `/create/canvas/blank?width=${template.width}&height=${template.height}&template=${encodeURIComponent(template.id)}`)}>
-              {origin === 'preset' ? <TemplatePreview template={template as PageTemplate} screenColor={previewColor} /> : <div className="template-preview saved-template-preview">{template.preview ? <img src={(template as SavedTemplate).preview} alt="" /> : <LayoutTemplate />}</div>}
+            <button className="template-card" onClick={() => openTemplate(entry)}>
+              {origin === 'preset' ? <TemplatePreview template={template as PageTemplate} screenColor={previewColor} /> : <div className="template-preview saved-template-preview">{template.preview ? <PaperPreviewImage src={(template as SavedTemplate).preview} alt="" /> : <LayoutTemplate />}</div>}
               <span className="template-copy"><strong>{template.name}</strong><small>{mode ? pageModeLabels[mode] : '原稿不可用'} · {template.width} × {template.height} · {documentLayout(template) === 'portrait' ? '竖屏' : documentLayout(template) === 'square' ? '方屏' : '横屏'} · {origin === 'preset' ? (template as PageTemplate).summary : `我的模板 · ${documentKindLabels[template.kind]}`}</small></span>
               <ChevronRight className="template-arrow" />
             </button>
@@ -227,14 +245,21 @@ export function CreatePage() {
             {Object.entries(pageModeLabels).map(([mode,label]) => <option key={mode} value={mode}>{label}</option>)}
           </select></label>
           <p className="blank-page-mode-hint" role="note">{pageModeNotices[blankCanvas.pageMode]}</p>
-          {connected && screen && deviceSize ? <p>使用当前设备：{blankCanvas.width} × {blankCanvas.height} · {colorModes.find(mode => mode.value === blankCanvas.color)?.label}。尺寸与色彩无需重复填写。</p> : <>
-          <p>选择实际屏幕尺寸。创建后尺寸固定，画板缩放不会改变导出像素。</p>
+          {blankCanvas.width !== blankCanvas.height && <div className="segmented-control blank-canvas-orientation" role="group" aria-label="画板方向">
+            <button type="button" className={blankCanvas.width > blankCanvas.height ? 'active' : undefined} aria-pressed={blankCanvas.width > blankCanvas.height} onClick={() => {
+              if (blankCanvas.width < blankCanvas.height) setBlankCanvas({ ...blankCanvas, width: blankCanvas.height, height: blankCanvas.width })
+            }}><RectangleHorizontal />横版</button>
+            <button type="button" className={blankCanvas.width < blankCanvas.height ? 'active' : undefined} aria-pressed={blankCanvas.width < blankCanvas.height} onClick={() => {
+              if (blankCanvas.width > blankCanvas.height) setBlankCanvas({ ...blankCanvas, width: blankCanvas.height, height: blankCanvas.width })
+            }}><RectangleVertical />竖版</button>
+          </div>}
+          {connected && screen && deviceSize ? <p>画板尺寸 {blankCanvas.width} × {blankCanvas.height} · {colorModes.find(mode => mode.value === blankCanvas.color)?.label}</p> : <>
+          <p>选择屏幕尺寸和画板方向。</p>
           <label>常用分辨率<select aria-label="画板分辨率" value={resolutionOptions.find(item => item.width === Math.max(blankCanvas.width, blankCanvas.height) && item.height === Math.min(blankCanvas.width, blankCanvas.height))?.id ?? 'custom'}
             onChange={event => { const size = resolutionOptions.find(item => item.id === event.target.value); if (size) setBlankCanvas({ ...blankCanvas, width: blankCanvas.width < blankCanvas.height ? size.height : size.width, height: blankCanvas.width < blankCanvas.height ? size.width : size.height }) }}>
             {resolutionOptions.map(item => <option key={item.id} value={item.id}>{item.width} × {item.height}</option>)}<option value="custom">自定义尺寸</option>
           </select></label>
           <div className="blank-canvas-size"><label>宽度（px）<input aria-label="画板宽度" required type="number" min={32} max={4096} value={blankCanvas.width || ''} onChange={event => setBlankCanvas({ ...blankCanvas, width: Number(event.target.value) })} /></label>
-            <button className="icon-button" type="button" aria-label="交换宽高" title="交换宽高" onClick={() => setBlankCanvas({ ...blankCanvas, width: blankCanvas.height, height: blankCanvas.width })}><RectangleVertical /></button>
             <label>高度（px）<input aria-label="画板高度" required type="number" min={48} max={4096} value={blankCanvas.height || ''} onChange={event => setBlankCanvas({ ...blankCanvas, height: Number(event.target.value) })} /></label></div>
           <label>屏幕色彩<select aria-label="画板色彩" value={blankCanvas.color} onChange={event => setBlankCanvas({ ...blankCanvas, color: Number(event.target.value) })}>{colorModes.map(mode => <option key={mode.value} value={mode.value}>{mode.label}</option>)}</select></label>
           </>}

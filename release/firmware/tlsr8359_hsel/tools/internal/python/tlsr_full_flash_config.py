@@ -23,11 +23,14 @@ PCB_BACKENDS = {
     "HSEL4Q_04_20M_33": ("hs_nebular420", "INKTAG_NEBULAR", "HSEL4Q_04_20M_33", "Hanshow Nebular-420R-N", 2),
     "HSEL4Q_01_54M_31": ("hs_nebularpro154q", "INKTAG_NEBULARPRO154Q", "HSEL4Q_01_54M_31", "Hanshow NebularPro-154Q-N", 5),
     "HSEL3_02_66M_36": ("hs_hsel3_266q", "INKTAG_HSEL3266Q", "HSEL3_02_66M_36", "Hanshow HSEL3_02_66M_36 (2.66 inch)", 6),
+    "POLARIS_PRO_750Q_N": ("hs_hsel3_750q", "INKTAG_HSEL3750Q", "POLARIS_PRO_750Q_N", "Hanshow PolarisPro-750Q-N", 11),
     "HS_EL5101_5M_60_04": ("hs_hsel5101_200bwr", "INKTAG_HSEL5101200", "HS_EL5101_5M_60_04", "Hanshow HS_EL5101_5M_60_04 (200x200 BWR; product unconfirmed)", 7),
     "HSEL5_01_54M_00": ("hs_stellar154", "INKTAG_STELLAR154", "HSEL5_01_54M_00", "Hanshow StellarPro-154R-N", 8),
     "HSEL5Q_01_54M_00": ("hs_stellarpro154q", "INKTAG_STELLARPRO154Q", "HSEL5Q_01_54M_00", "Hanshow StellarPro-154Q-N", 9),
     "HSEL5_01_54M_02": ("hs_hsel5154m02", "INKTAG_HSEL5154M02", "HSEL5_01_54M_02", "Hanshow HSEL5_01_54M_02 (native OTP BWR)", 10),
 }
+
+PCB_MARKING_ALIASES = {"HSEL3_02_60M_33": "HSEL3_02_66M_36"}
 
 # Historical host/OTA compatibility labels only; not public config inputs or
 # device-info values. The device reports MCU tlsr8359. Never rename signed IDs.
@@ -35,7 +38,7 @@ BOARD_HARDWARE = {
     'hs_nowa154':'tlsr8359_nowa154', 'hs_nowa213':'tlsr8359_nowa213',
     'hs_nebular213':'tlsr8359_nebular213', 'hs_nebular420':'tlsr8359_nebular420',
     'hs_nebularpro154q':'tlsr8359_nebular154', 'hs_hsel3_266q':'tlsr8359_polaris260',
-    'hs_hsel5101_200bwr':'tlsr8359_hsel5101',
+    'hs_hsel3_750q':'tlsr8359_polaris750', 'hs_hsel5101_200bwr':'tlsr8359_hsel5101',
     'hs_stellar154':'tlsr8359_stellar154', 'hs_stellarpro154q':'tlsr8359_stellar154',
     'hs_hsel5154m02':'tlsr8359_stellar154',
 }
@@ -45,9 +48,9 @@ HARDWARE = frozenset(BOARD_HARDWARE.values())
 # tools cannot require or export private firmware C headers. None means no
 # qualified ADC route, never permission to enable that board's Full writer.
 ADC_PROTECTED_GPIO = {1:'PB1', 2:'PB1', 3:'PB1', 4:'PB1', 5:'PB0',
-                      6:'PB0', 7:'PB0', 8:'PB0', 9:'PB0', 10:'PB0'}
+                      6:'PB0', 7:'PB0', 8:'PB0', 9:'PB0', 10:'PB0', 11:'PB0'}
 # Immutable supply rails remain owned even after moving/disabling screen pins.
-AUX_RAIL_GPIO = {1:15, 2:13, 3:15, 4:13, 5:13, 6:13, 7:15, 8:15, 9:None, 10:15}
+AUX_RAIL_GPIO = {1:15, 2:13, 3:15, 4:13, 5:13, 6:13, 7:15, 8:15, 9:None, 10:15, 11:13}
 
 
 NFC_GPIO = frozenset(('PC0', 'PC1', 'PC4', 'PC6'))
@@ -191,9 +194,13 @@ def validate_board_config(data: dict, *, protected_c=NFC_GPIO) -> dict:
     _mapping(data, ("format_version", "board_marking", "screen", "gpio"), "board configuration")
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ConfigurationError("unsupported board configuration version")
-    if type(data['board_marking']) is not str or data['board_marking'] not in PCB_BACKENDS:
+    pcb = data['board_marking']
+    if type(pcb) is not str:
         raise ConfigurationError('PCB has no confirmed immutable backend')
-    board, prefix, pcb, product, board_id = PCB_BACKENDS[data['board_marking']]
+    backend = PCB_BACKENDS.get(PCB_MARKING_ALIASES.get(pcb, pcb))
+    if backend is None:
+        raise ConfigurationError('PCB has no confirmed immutable backend')
+    board, _, _, _, board_id = backend
     hardware = BOARD_HARDWARE[board]
     screen = data["screen"]
     geometry = ("width", "height", "visible_x", "visible_y", "visible_width", "visible_height")

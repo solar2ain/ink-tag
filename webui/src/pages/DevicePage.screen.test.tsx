@@ -189,6 +189,43 @@ it('requires applying draft screen settings before a clear test', async () => {
   expect(client.runAction).not.toHaveBeenCalled()
 })
 
+it('shows the Huawei A1.1 visible resolution and saves its controller geometry', async () => {
+  const config = builtInScreenProfiles.find(profile => profile.id === 'huawei_398_a11')!.config
+  await act(async () => useDeviceStore.setState({ screen: config }))
+  expect(host.querySelector('.profile-select-trigger')?.textContent).toContain('768x552')
+  expect(host.querySelector('[aria-label="设备当前屏参"]')?.textContent).toContain('已读取：768×552')
+  const size = host.querySelector<HTMLSelectElement>('select[aria-label="尺寸 / 分辨率"]')!
+  expect(size.selectedOptions[0].textContent).toBe('3.98 寸 / 768 × 552')
+  for (const value of ['400x300', '768x552']) {
+    await act(async () => { size.value = value; size.dispatchEvent(new Event('change', { bubbles: true })) })
+  }
+  await act(async () => button('高级设置').click())
+  expect(host.textContent).toContain('控制器分辨率 768 × 600')
+  expect(host.querySelector<HTMLInputElement>('input[name="visibleHeight"]')?.value).toBe('552')
+  await act(async () => button('保存到设备').click())
+  expect(client.setScreen).toHaveBeenCalledExactlyOnceWith(config)
+  expect(client.clearStoredImages).not.toHaveBeenCalled()
+})
+
+it('allows a custom controller resolution without dropping a calibrated viewport', async () => {
+  const original = { ...builtInScreenProfiles.find(profile => profile.id === 'zkc21v_original')!.config,
+    recipe: 0, visibleX: 4, visibleY: 1, visibleHeight: 248 }
+  await act(async () => useDeviceStore.setState({ screen: original }))
+  const size = host.querySelector<HTMLSelectElement>('select[aria-label="尺寸 / 分辨率"]')!
+  await act(async () => { size.value = 'custom'; size.dispatchEvent(new Event('change', { bubbles: true })) })
+  const width = [...host.querySelectorAll('label')].find(label => label.firstChild?.textContent === '控制器宽度')!.querySelector('input')!
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(width, '136')
+    width.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await act(async () => button('高级设置').click())
+  expect(host.querySelector<HTMLInputElement>('input[name="visibleX"]')?.value).toBe('4')
+  expect(host.querySelector<HTMLInputElement>('input[name="visibleY"]')?.value).toBe('1')
+  await act(async () => button('保存到设备').click())
+  expect(client.setScreen).toHaveBeenCalledExactlyOnceWith({ ...original, width: 136 })
+  expect(client.clearStoredImages).not.toHaveBeenCalled()
+})
+
 it('disables clearing while busy or disconnected and preserves failure detail', async () => {
   await act(async () => useDeviceStore.setState({ action: 'ota' }))
   expect(clearButton().disabled).toBe(true)

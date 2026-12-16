@@ -158,10 +158,18 @@ int main(void) {
   assert(actual->panel_recipe==prior->panel_recipe);
   assert(actual->transfer_format==prior->transfer_format);
   assert(actual->width_alignment==prior->width_alignment);
-  assert(actual->geometry_rule==prior->geometry_rule);
   assert(actual->color_mask==prior->color_mask);
-  assert(actual->max_width==prior->max_width);
-  assert(actual->max_height==prior->max_height);
+  /* The frozen oracle predates runtime dimensions for standard SSD1680.
+   * The named ZKC21V factory waveform still has its fixed scan size. */
+  if (prior->driver_id==EPD_SCREEN_DRIVER_SSD1680 &&
+      prior->panel_recipe==INKTAG_RECIPE_SSD1680_STANDARD) {
+   assert(actual->geometry_rule==GEOMETRY_DYNAMIC);
+   assert(actual->max_width==176 && actual->max_height==296);
+  } else {
+   assert(actual->geometry_rule==prior->geometry_rule);
+   assert(actual->max_width==prior->max_width);
+   assert(actual->max_height==prior->max_height);
+  }
   for(unsigned color=0;color<16;color++)
    assert((actual->color_mask & ((uint16_t)1u<<color))==(prior->color_mask & ((uint16_t)1u<<color)));
  }

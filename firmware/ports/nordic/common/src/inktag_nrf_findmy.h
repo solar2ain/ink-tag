@@ -6,11 +6,7 @@
 
 void inktag_nrf_findmy_init(inktag_findmy_config_t *config);
 bool inktag_nrf_findmy_write(const inktag_findmy_config_t *config);
-/* CLEAR_CONFIG disables Find but preserves the existing public owner. */
 bool inktag_nrf_findmy_clear(void);
-bool inktag_nrf_findmy_unregister_valid(const uint8_t payload[41],
-                                       const uint8_t activation_id[8]);
-bool inktag_nrf_findmy_unregister(bool (*admit)(void *), void *context);
 inktag_find_public_store_result_t inktag_nrf_findmy_public_state(void);
 bool inktag_nrf_findmy_public_safe(bool first_provision);
 bool inktag_nrf_findmy_public_material(uint8_t fingerprint[16], uint8_t key[16]);

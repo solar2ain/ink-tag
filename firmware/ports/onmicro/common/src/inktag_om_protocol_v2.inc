@@ -2091,8 +2091,13 @@ static void v2_system_action(uint8_t opcode, uint8_t transaction_id,
             send_v2_status(opcode, transaction_id, INKTAG_STATUS_PERSISTENCE_ERROR);
         } else {
             inktag_status_v2_t ota_status = onmicro_ota_enter();
-            send_v2_status(opcode, transaction_id, ota_status);
             accepted = ota_status == INKTAG_STATUS_OK;
+            if (accepted) {
+                const uint8_t ack[] = {opcode, transaction_id, INKTAG_STATUS_OK};
+                send_notification(ack, sizeof(ack), true);
+            } else {
+                send_v2_status(opcode, transaction_id, ota_status);
+            }
         }
 #endif
     } else {

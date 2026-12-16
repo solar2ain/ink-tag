@@ -16,7 +16,7 @@ from tlsr_factory_config import (validate_records, validate_aux_record, PIN_CONF
                                  PIN_ROUTING_CAPABILITY, AUX_CAPABILITY, protected_port_c)
 from tlsr_full_flash_address import selector, typed_pair
 import tlsr_full_flash_address as factory_address
-from tlsr_full_flash_config import ROOT, PCB_BACKENDS, validate_pin_wire
+from tlsr_full_flash_config import ROOT, PCB_BACKENDS, PCB_MARKING_ALIASES, validate_pin_wire
 from tlsr_full_flash_contract import resolve_contract
 from tlsr_full_flash_state import BASE_BYTES, FACTORY, defaults, initialize_full_state, sha
 from tlsr_trusted_entry_profile import check_pair
@@ -85,6 +85,9 @@ def inspect_bin(image: bytes, context: dict | None = None) -> dict:
         epoch = policy['compatibilityEpoch']
         if type(context) is not dict:
             raise ValueError('Unsigned Base bin requires its matching exported companion JSON')
+        reported_marking = context.get('board_marking')
+        if type(reported_marking) is str and PCB_MARKING_ALIASES.get(reported_marking) == marking:
+            marking = reported_marking
         version = context.get('release_version')
         if type(version) is not int or not 0 < version <= 0xffffffff:
             raise ValueError('Invalid Base export release version')

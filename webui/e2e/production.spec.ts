@@ -6,6 +6,29 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 
 test.use({ locale: 'zh-CN' })
 
+for (const [voltageMv, tone, light, dark] of [
+  [2600, 'low', 'rgb(212, 71, 53)', 'rgb(255, 141, 126)'],
+  [2601, 'warning', 'rgb(226, 163, 41)', 'rgb(233, 184, 75)'],
+  [2800, 'warning', 'rgb(226, 163, 41)', 'rgb(233, 184, 75)'],
+  [2801, 'normal', 'rgb(68, 80, 73)', null],
+] as const) {
+  test(`battery icon shows ${tone} at ${voltageMv} mV`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.goto(`/?voltage-mv=${voltageMv}#/device?tab=overview`)
+    const battery = page.locator('.device-metrics .voltage-battery')
+    await expect(battery).toHaveAccessibleName('电池电量未知')
+    await page.getByRole('button', { name: /^(打开浏览器记住的设备|连接其他设备)$/ }).click()
+    await page.getByRole('button', { name: /选择附近设备/ }).click()
+    await expect(battery).toHaveClass(`voltage-battery ${tone}`)
+    await expect(battery).toHaveCSS('color', light)
+    if (dark) {
+      await page.emulateMedia({ colorScheme: 'dark' })
+      await expect(battery).toHaveCSS('color', dark)
+    }
+  })
+}
+
 test('acknowledged time refresh waits through automatic BUSY and ignores its old completion', async ({ page }) => {
   await page.goto('/?time-display-busy#/')
   await page.getByRole('button', { name: /^(打开浏览器记住的设备|连接其他设备)$/ }).click()
@@ -68,7 +91,7 @@ test('DA original horizontal profile is matched without changing device paramete
   await expect(page.locator('.profile-select-trigger')).not.toContainText('IC 待确认')
   await expect(trigger.locator('small')).toHaveText('SSD1619 / 2.9寸 / 128x296 / BWR / STANDARD')
   await expect(trigger).not.toContainText('E029A33N8C380')
-  await expect(trigger.locator('small')).toHaveAttribute('title', /E029A33N8C380 \/ HINK-E029A33-A0.*仅 da14585_asel29 原屏验证.*旋转 90°/)
+  await expect(trigger.locator('small')).toHaveAttribute('title', /E029A33N8C380 \/ HINK-E029A33-A0.*已在 da14585_asel29 原屏验证.*旋转 90°/)
   await expect(page.getByLabel('设备当前屏参')).toContainText('128×296 · BWR · 旋转 90° · 逻辑 296×128')
   await trigger.click()
   const option = page.getByRole('option').filter({has: page.getByText(title, {exact: true})})
@@ -1127,7 +1150,9 @@ test('nRF52811 screen picker excludes SES while retaining original and Huawei pr
   await page.locator('.profile-select-trigger').click()
   const choices = page.getByRole('listbox')
   await expect(choices.getByRole('option', { name: /SES_SE22(13|66)FS093/ })).toHaveCount(0)
-  await expect(choices.getByRole('option', { name: /SSD1619 \/ 2.13寸 \/ 128x250 \/ BWR/ })).toHaveCount(1)
+  await expect(choices.getByRole('option', { name: /SSD1619 \/ 2.13寸 \/ 128x250 \/ BWR \/ STANDARD$/ })).toHaveCount(1)
+  await expect(choices.getByRole('option', { name: /SSD1619 \/ 2.13寸 \/ 128x250 \/ BWR \/ HEMA_213_BWR$/ })).toHaveCount(1)
+  await expect(choices.getByRole('option', { name: /适配asel29.*SSD1619 \/ 2.9寸 \/ 128x296/ })).toHaveCount(1)
   await expect(choices.getByRole('option', { name: /HUAWEI_398_A0/ })).toHaveCount(1)
   await expect(choices.getByRole('option', { name: /HUAWEI_398_A1/ })).toHaveCount(1)
   await page.getByRole('button', { name: '断开设备', exact: true }).click()

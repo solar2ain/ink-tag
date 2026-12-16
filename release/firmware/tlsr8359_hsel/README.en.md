@@ -20,6 +20,8 @@ Match the PCB marking and the actual screen. Choose the preset below.
 | [HS_EL5101_5M_66_05](tools/configs/HS_EL5101_5M_66_05.toml) | [Files](flash-images/HS_EL5101_5M_66_05/) |
 | [HS_EL5102_1M_67_33](tools/configs/HS_EL5102_1M_67_33.toml) | [Files](flash-images/HS_EL5102_1M_67_33/) |
 | [HSEL3_02_66M_36](tools/configs/HSEL3_02_66M_36.toml) | [Files](flash-images/HSEL3_02_66M_36/) |
+| [HSEL3_02_60M_33](tools/configs/HSEL3_02_60M_33.toml) | [Files](flash-images/HSEL3_02_60M_33/) |
+| [HSEL3_07_50M_10](tools/configs/POLARIS_PRO_750Q_N.toml) | [Image and address map](flash-images/POLARIS_PRO_750Q_N/) |
 | [HSEL4Q_01_54M_31](tools/configs/HSEL4Q_01_54M_31.toml) | [Files](flash-images/HSEL4Q_01_54M_31/) |
 | [HSEL4Q_02_13M_30](tools/configs/HSEL4Q_02_13M_30.toml) | [Files](flash-images/HSEL4Q_02_13M_30/) |
 | [HSEL4Q_04_20M_33-JD79668](tools/configs/HSEL4Q_04_20M_33-JD79668.toml) | [Files](flash-images/HSEL4Q_04_20M_33-JD79668/) |
@@ -28,10 +30,12 @@ Match the PCB marking and the actual screen. Choose the preset below.
 | [HSEL5_01_54M_02](tools/configs/HSEL5_01_54M_02.toml) | [Files](flash-images/HSEL5_01_54M_02/) |
 | [HSEL5Q_01_54M_00](tools/configs/HSEL5Q_01_54M_00.toml) | [Files](flash-images/HSEL5Q_01_54M_00/) |
 
+The 7.5-inch four-colour PCB `HSEL3_07_50M_10` uses the `POLARIS_PRO_750Q_N` configuration.
+
 From this directory, use the example below with the matching preset. Replace `COM13` with your actual serial port. Add `-DryRun` to check the package and preset offline.
 
 ```powershell
-.\tools\flash.bat -Firmware ".\full\InkTag-BASIC-0.2.2.3-tlsr8359_hsel-full.zip" -Config ".\tools\configs\HS_EL5101_5M_60_04.toml" -Port COM13
+.\tools\flash.bat -Firmware ".\full\InkTag-BASIC-0.2.3.4-tlsr8359_hsel-full.zip" -Config ".\tools\configs\HS_EL5101_5M_60_04.toml" -Port COM13
 ```
 
 ## Data and verification

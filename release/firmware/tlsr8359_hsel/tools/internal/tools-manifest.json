@@ -166,8 +166,8 @@
       "sha256": "8ee71e00e6e23ead5be4466bcf73c10a0ce94cc1a6bd2e9a8fe5014429f9e1d3"
     },
     "metadata/boards.json": {
-      "bytes": 87869,
-      "sha256": "7467167ff490fb411851fc5b022d6796475b4d1910b7bd41d3219107f054fb31"
+      "bytes": 90192,
+      "sha256": "a5521fedff093e331486d19ae03962d087efee7f1cac83a2cf294e0846dc83c3"
     },
     "metadata/build-targets.json": {
       "bytes": 1891,
@@ -282,8 +282,8 @@
       "sha256": "935caf0ceaa39c420d503ed94e8d10521eabee9f21e83ff454e052037cf6d024"
     },
     "python/tlsr_bin_flash.py": {
-      "bytes": 22977,
-      "sha256": "b03e2bce8d90a8e595982ddea0ecd25f98594859c547c34f1b1c51ccae578d54"
+      "bytes": 23192,
+      "sha256": "cba745fbe989e44a52f9b3437a9a9c12991128bcead50ca49545a83a1e420eaa"
     },
     "python/tlsr_factory_config.py": {
       "bytes": 3085,
@@ -295,19 +295,19 @@
     },
     "python/tlsr_full_flash_address.py": {
       "bytes": 11162,
-      "sha256": "59612286086ab4ea70944c845f03c17459e85acd9ae3a7e79640288bf3717c85"
+      "sha256": "760fbf1e6d5871686f34d8efbfce607b873730b8b4464ac4bb09877b539cf657"
     },
     "python/tlsr_full_flash_archive.py": {
       "bytes": 9864,
       "sha256": "435ed7b958235e7fb99f17ef4d79a967af5a3983d6420caf6c7115d1e9807a56"
     },
     "python/tlsr_full_flash_base.py": {
-      "bytes": 14382,
-      "sha256": "58e7614aa012cc7af6129069379972faa52a430544c49d96a6d89936904d3e11"
+      "bytes": 14512,
+      "sha256": "bb8c3f04faede2c8283497acfadffb14090f71fa371024fd67ac7be12a532359"
     },
     "python/tlsr_full_flash_config.py": {
-      "bytes": 15342,
-      "sha256": "a611faf5e2a75c73df78377b46d47afff1bf89a71a687bbc4de5575c61a92052"
+      "bytes": 15673,
+      "sha256": "b06867f2170c118b26f48329feda91d60ab449164b1b5906a652fcbf4532e53a"
     },
     "python/tlsr_full_flash_contract.py": {
       "bytes": 2672,

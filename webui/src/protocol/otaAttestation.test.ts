@@ -24,6 +24,7 @@ describe('firmware-family package compatibility', () => {
     ['goodix', 'gr551x_zkel', 'gr551x_zkc42v'],
     ['goodix', 'gr5513_zkel_internal', 'gr5513_zkel_internal'],
     ['onmicro', 'om6626_zkcxxb', 'om6626_zkcxxb'],
+    ['onmicro', 'om6626_zkc21v', 'om6626_zkcxxb'],
     ['onmicro', 'om6626_hsela', 'om6626_hsela'],
   ] as const
   it.each(pairs)('accepts only the exact %s / %s target %s', (ota, identity, target) => {

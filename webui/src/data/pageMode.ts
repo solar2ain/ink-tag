@@ -11,8 +11,7 @@ export const pageModeNotices = {
 } as const
 export const staticContentNotice = '静态页面不能包含动态控件或变量，请改用普通文字。'
 
-export const templatePageMode = (template: { nativeAction?: string; layoutData?: string; kind?: string }) =>
-  template.kind === 'weather' || template.kind === 'date-card' || template.layoutData?.startsWith('weather-') ? 'host-dynamic' as const : template.nativeAction === 'calendar' || template.nativeAction === 'clock' ? 'dynamic' as const : 'static' as const
+export { clientTemplatePageMode as templatePageMode } from '../../../packages/inktag-client-core/src/templates'
 
 export function savedPageMode(record: { document: string }) {
   try { return documentPageMode(parseDocument(record.document)) } catch { return undefined }

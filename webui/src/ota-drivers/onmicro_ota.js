@@ -508,7 +508,7 @@
         await transport.request(new Uint8Array([SET_PRN, 0, 0]));
         let offset = 0;
         let crc = 0;
-        const packetSize = 200;
+        const packetSize = Math.min(200, transport.service.device?.gatt?.maxWrite ?? 200);
         while (offset < bytes.length) {
             const chunk = bytes.slice(offset, offset + packetSize);
             await transport.scope.step('写入应用数据', () => transport.writeData(chunk), 15000);

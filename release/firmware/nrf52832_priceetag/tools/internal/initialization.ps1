@@ -9,9 +9,9 @@ param(
     [ValidateSet('en','zh')][string]$Language='en', [switch]$InteractiveLaunch,
     [switch]$Yes, [switch]$DryRun, [switch]$Json, [Alias('h')][switch]$Help
 )
-$ToolRoot=Split-Path -Parent $PSScriptRoot
+$ToolRoot=Split-Path $PSScriptRoot -Parent
 $ErrorActionPreference='Stop'
-. (Join-Path $PSScriptRoot 'terminal-log.ps1')
+. (Join-Path $ToolRoot 'internal/terminal-log.ps1')
 function Write-NordicInstruction([string]$English,[string]$Chinese,[ConsoleColor]$Colour) {
     $message=if($Language -eq 'zh'){$Chinese}else{$English}
     if($Json -or $DryRun){ [Console]::Error.WriteLine($message); return }
@@ -34,7 +34,7 @@ function Show-NordicFileDialog([string]$Title,[string]$Filter,[string]$Directory
 }
 function Select-NordicInitializationFirmware {
     $choices=@()
-    foreach($directory in @($ToolRoot,(Split-Path $ToolRoot -Parent),(Join-Path $ToolRoot 'firmware'),(Join-Path (Split-Path $ToolRoot -Parent) 'firmware'),(Join-Path (Split-Path $ToolRoot -Parent) 'full'))) {
+    foreach($directory in @($ToolRoot,(Split-Path $ToolRoot -Parent),(Join-Path $ToolRoot 'firmware'),(Join-Path (Split-Path $ToolRoot -Parent) 'firmware'))) {
         if(!(Test-Path -LiteralPath $directory -PathType Container)){continue}
         foreach($file in @(Get-ChildItem -LiteralPath $directory -File -Filter '*.zip' | Sort-Object Name)) {
             try {$null=Read-NordicNativeFirmware $file.FullName $SourceProfile}

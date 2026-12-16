@@ -74,7 +74,7 @@ function ProfileCopy({ profile }: { profile: ScreenProfile }) {
   const title = screenProfileTitle(profile)
   const note = screenProfileNote(profile)
   const detail = [note, ...(profile.qualifiedBoard ? [
-    profile.model, `仅 ${profile.qualifiedBoard} 原屏验证`, `旋转 ${(profile.config.transform & 3) * 90}°`,
+    profile.model, `已在 ${profile.qualifiedBoard} 原屏验证`, `旋转 ${(profile.config.transform & 3) * 90}°`,
   ] : [])].filter(Boolean).join(' / ')
   return <span className="profile-copy"><strong title={title}>{title}</strong><small title={detail}>{note}</small></span>
 }

@@ -1,5 +1,6 @@
 import { compareFirmwareVersions, loadUpdates, validateArtifact, validateFeed, verifyDownload, type FetchLike, type FirmwareTarget, type UpdateChannel } from './updates'
 import type { FirmwareBuildEdition } from '../types'
+import { dialogOtaTarget, omZkcOtaTarget } from './boards'
 export { compareFirmwareVersions } from './updates'
 export interface FirmwareUpdateInfo {
   currentVersion: string; latestVersion: string; releaseTag: string; boardId: string; boardName: string
@@ -12,28 +13,32 @@ export type FirmwareUpdateResolution =
   | { status: 'available'; latestVersion: string; update: FirmwareUpdateInfo }
   | { status: 'current' | 'not-published'; latestVersion: string; update: null }
 export type FirmwareCheckOptions = { channel?: UpdateChannel; target?: FirmwareTarget; releaseVersion?: number; edition?: FirmwareBuildEdition }
-// Fixed0.2 release-baseline contracts, keyed by exact executable wire identity.
-// No product-name aliases or future/legacy-protocol guesses.
-export function v020FirmwareOptions(family: string, version: string, protocol: number | null): FirmwareCheckOptions {
+const publishedOtaFamily = (boardId: string) => omZkcOtaTarget(boardId) ?? dialogOtaTarget(boardId) ?? boardId
+
+// Fixed 0.2 release-baseline contracts, keyed by exact executable wire identity.
+export function v020FirmwareOptions(boardId: string, version: string, protocol: number | null): FirmwareCheckOptions {
+  const family = publishedOtaFamily(boardId)
   const layouts: Record<string,string> = {gr5331_zkel:'layout-v1',gr551x_zkel:'layout-v1',gr5513_zkel_internal:'layout-v1',
     om6626_zkcxxb:'layout-v1',tlsr8359_hanshow:'layout-v1',aesl22_nrf:'N1V1',nrf52832_priceetag:'N3V1',da14585_aesl:'DAV1'}
-  if(protocol!==16 || !/^0\.2\.(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*))?$/.test(version) || !Object.hasOwn(layouts,family)) return {}
+  if(protocol!==16 || !/^0\.2\.(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*))?$/.test(version) ||
+    !Object.prototype.hasOwnProperty.call(layouts, family)) return {}
   const patch=Number(version.split('.')[2]), release=200+patch
   return {target:{boardId:family,family,protocolVersion:16,layout:layouts[family]!,compatibilityEpoch:1},
     releaseVersion:family==='aesl22_nrf'||family==='nrf52832_priceetag'?65536+release:release}
 }
-export function resolveFirmwareUpdate(value: unknown, family: string, currentVersion: string, options: FirmwareCheckOptions = {}): FirmwareUpdateResolution {
+export function resolveFirmwareUpdate(value: unknown, boardId: string, currentVersion: string, options: FirmwareCheckOptions = {}): FirmwareUpdateResolution {
   const feed = validateFeed(value, options.channel ?? 'stable')
   const absent = { status: 'not-published' as const, latestVersion: currentVersion, update: null }
   if (!feed.releaseReady || !feed.firmwareSelection.published) return absent
+  const family = publishedOtaFamily(boardId)
+  const edition = options.edition ?? 'basic'
+  const entries = feed.firmware.filter(item => item.edition === edition && item.target.family === family)
+  if (!entries.length) return absent
   if (!options.target || !Number.isSafeInteger(options.releaseVersion)) throw new Error('设备未提供自动匹配 OTA 所需的完整兼容信息，请选择与设备匹配的本地固件包')
   const target = options.target
-  const edition = options.edition ?? 'basic'
-  // No aliases, display-name equivalence, MCU-only matching or guessed layout.
-  const fields = ['boardId', 'family', 'protocolVersion', 'layout', 'compatibilityEpoch'] as const
+  const fields = ['boardId', 'protocolVersion', 'layout', 'compatibilityEpoch'] as const
   if (target.family !== family || fields.some(key => target[key] === undefined)) return absent
-  const match = feed.firmware.filter(item => item.edition === edition && fields.every(key =>
-    item.target[key as keyof FirmwareTarget] === target[key as keyof FirmwareTarget]))
+  const match = entries.filter(item => fields.every(key => item.target[key] === target[key]))
     .sort((a, b) => compareFirmwareVersions(b.version, a.version) || b.releaseVersion - a.releaseVersion)[0]
   if (!match) return absent
   const artifact = match.artifacts.find(item => item.type === 'ota')!
@@ -42,7 +47,7 @@ export function resolveFirmwareUpdate(value: unknown, family: string, currentVer
   }
   return { status: 'available', latestVersion: match.version, update: {
     currentVersion, latestVersion: match.version, releaseTag: match.releaseTag, edition,
-    boardId: family, boardName: `${family} / board_id ${target.boardId}`,
+    boardId, boardName: `${boardId} / board_id ${target.boardId}`,
     artifactName: artifact.name, downloadUrl: artifact.downloadUrl, sha256: artifact.sha256, bytes: artifact.bytes,
     ...(typeof match.buildTarget === 'string' ? { buildTarget: match.buildTarget } : {}),
     ...(artifact.repositoryPath !== undefined ? { repositoryPath: artifact.repositoryPath } : {}),

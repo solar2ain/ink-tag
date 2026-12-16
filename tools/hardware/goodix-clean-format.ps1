@@ -162,15 +162,16 @@ function Read-GrApp {
     $members=Read-GrArchive $Raw @{'manifest.json'=16384;'application.bin'=1048576}
     $m=Get-GrJson $members['manifest.json'];$a=$m.application;$app=$members['application.bin'];$family=$m.board
     $chip=if($family -ceq 'gr5331_zkc21v'){'GR5331'}else{'GR5513'};$g=Get-GrGeometry $family $chip;$layout=Get-GrLayout $family
-    Assert-Gr ($m.format -ceq 'inktag-ota-v1' -and $m.transport -ceq 'goodix-otas-v2' -and $m.layout -ceq 'layout-v1' -and $m.compatibilityEpoch -eq 1 -and $m.release -is [string] -and $m.release -cmatch '^0\.2\.2(?:\.(?:0|[1-9][0-9]{0,2}))?$') 'Wrong App container/version/epoch/layout'
+    Assert-Gr ($m.format -ceq 'inktag-ota-v1' -and $m.transport -ceq 'goodix-otas-v2' -and $m.layout -ceq 'layout-v1' -and $m.compatibilityEpoch -eq 1 -and $m.release -is [string] -and $m.release -cmatch '^0\.2\.[23](?:\.(?:0|[1-9][0-9]{0,2}))?$') 'Wrong App container/version/epoch/layout'
     Assert-Gr ($a.file -ceq 'application.bin' -and $a.size -is [int] -and $a.size -gt 40 -and $a.size -le $g.appEnd-$g.app-904 -and $a.transfer_size -eq $app.Length -and $app.Length -le $g.appEnd-$g.app -and $a.active_address -eq $g.base+$g.app -and $a.slot_size -eq $g.appEnd-$g.app) 'Wrong native App size/address'
     Assert-Gr ([InkTag.GoodixBytes]::Sha($app) -ceq $a.sha256) 'App SHA mismatch'
     $n=$a.size;$body=[InkTag.GoodixBytes]::Slice($app,0,$n);$info=[InkTag.GoodixBytes]::Slice($app,$n,48)
     Assert-Gr ([InkTag.GoodixBytes]::U16($info,0) -eq 0x4744 -and [InkTag.GoodixBytes]::U16($info,2) -eq 1 -and [InkTag.GoodixBytes]::U32($info,4) -eq $n -and [InkTag.GoodixBytes]::U32($info,8) -eq $a.checksum -and [InkTag.GoodixBytes]::Sum($body) -eq $a.checksum -and [InkTag.GoodixBytes]::U32($info,12) -eq $g.base+$g.app -and [InkTag.GoodixBytes]::U32($info,16) -eq $g.base+$g.app -and [InkTag.GoodixBytes]::U32($info,40) -eq $layout -and [InkTag.GoodixBytes]::U32($info,44) -eq ([uint32]::MaxValue -bxor $layout)) 'Native App descriptor mismatch'
     $versionParts=$m.release.Split('.')
+    $releaseVersion=200+[int]$versionParts[2]
     Assert-Gr ($versionParts.Count -eq 3 -or [int]$versionParts[3] -le 255) 'Native App revision out of range'
     $versionBytes=[byte[]](@($m.protocol) + $versionParts)
-    Assert-Gr ($m.releaseVersion -eq 202 -and $m.protocol -is [int] -and $m.protocol -ge 0 -and $m.protocol -le 255 -and [InkTag.GoodixBytes]::Contains($body,$versionBytes)) 'Native App release mismatch'
+    Assert-Gr ($m.releaseVersion -eq $releaseVersion -and $m.protocol -is [int] -and $m.protocol -ge 0 -and $m.protocol -le 255 -and [InkTag.GoodixBytes]::Contains($body,$versionBytes)) 'Native App release mismatch'
     $public=$null;$rsa=$family -cne 'gr5331_zkc21v'
     if($Base) {
         Assert-GrKeys $m.signature @('required','algorithm','policy')
@@ -178,7 +179,7 @@ function Read-GrApp {
         $comment=New-Object byte[] 12;$text=switch -CaseSensitive ($family){'gr5331_zkc21v'{'inktag5331'} 'gr551x_zkc42v'{'inktag551x'} default{'inktag5513i'}};[InkTag.GoodixBytes]::Put($comment,0,[Text.Encoding]::ASCII.GetBytes($text))
         Assert-Gr ([InkTag.GoodixBytes]::U32($info,20) -eq 3 -and [InkTag.GoodixBytes]::U32($info,24) -eq 0x744 -and [InkTag.GoodixBytes]::Equal([InkTag.GoodixBytes]::Slice($info,28,12),$comment)) 'Base native flags/comment mismatch'
         $r=[InkTag.GoodixBytes]::Slice($body,$n-40,40);$linked=[InkTag.GoodixBytes]::Slice($body,0,$n-40)
-        Assert-Gr ([InkTag.GoodixBytes]::HexText([InkTag.GoodixBytes]::Slice($r,0,8)) -ceq '494b434901280000' -and [InkTag.GoodixBytes]::U32($r,8) -eq $linked.Length -and [InkTag.GoodixBytes]::U32($r,12) -eq [InkTag.GoodixBytes]::Crc($linked) -and [InkTag.GoodixBytes]::U32($r,16) -eq $(if($rsa){0}else{2}) -and [InkTag.GoodixBytes]::U32($r,20) -eq $layout -and [InkTag.GoodixBytes]::U32($r,24) -eq 1 -and [InkTag.GoodixBytes]::U32($r,28) -eq 202 -and [InkTag.GoodixBytes]::U32($r,32) -eq 0 -and [InkTag.GoodixBytes]::U32($r,36) -eq [InkTag.GoodixBytes]::Crc([InkTag.GoodixBytes]::Slice($r,0,36))) 'Invalid Base IKCI'
+        Assert-Gr ([InkTag.GoodixBytes]::HexText([InkTag.GoodixBytes]::Slice($r,0,8)) -ceq '494b434901280000' -and [InkTag.GoodixBytes]::U32($r,8) -eq $linked.Length -and [InkTag.GoodixBytes]::U32($r,12) -eq [InkTag.GoodixBytes]::Crc($linked) -and [InkTag.GoodixBytes]::U32($r,16) -eq $(if($rsa){0}else{2}) -and [InkTag.GoodixBytes]::U32($r,20) -eq $layout -and [InkTag.GoodixBytes]::U32($r,24) -eq 1 -and [InkTag.GoodixBytes]::U32($r,28) -eq $releaseVersion -and [InkTag.GoodixBytes]::U32($r,32) -eq 0 -and [InkTag.GoodixBytes]::U32($r,36) -eq [InkTag.GoodixBytes]::Crc([InkTag.GoodixBytes]::Slice($r,0,36))) 'Invalid Base IKCI'
         Assert-Gr ($a.linked_size -eq $linked.Length -and $a.linked_sha256 -ceq [InkTag.GoodixBytes]::Sha($linked) -and [InkTag.GoodixBytes]::Contains($linked,[Text.Encoding]::ASCII.GetBytes($(switch -CaseSensitive ($family){'gr5331_zkc21v'{"gr5331_zkel`0"} 'gr551x_zkc42v'{"gr551x_zkel`0"} default{"gr5513_zkel_internal`0"}})))) 'Base linked family mismatch'
     } else {
         $s=$m.signature;$expected=if($rsa){'a410a4f0ce51dd2c89ba8cca1dade9b9'}else{'3d96ce5cf20e58cca5f5e291ca2bfd81'}

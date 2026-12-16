@@ -6,6 +6,35 @@ const widget = (id: string, x: number, y: number, width = 40, height = 20): Widg
 })
 const make = () => new EditorCore({ version: 1, width: 400, height: 300, widgets: [widget('a',20,40),widget('b',120,60,60,30),widget('c',220,100,30,20)] })
 describe('portable selection, alignment, groups and layer locks', () => {
+  it('switches a full landscape composition into portrait as one undoable edit', () => {
+    const original: Document = {
+      version: 1, width: 768, height: 552, footerInset: 0, widgets: [
+        { ...widget('left', 0, 0, 384, 552), style: { color: '#191919', bold: false, fontSize: 24 } },
+        { ...widget('right', 384, 0, 384, 552), cells: [[{ text: 'two' }]], groupId: 'origin' },
+      ],
+      guides: [{ id: 'middle', axis: 'x', position: 384 }],
+    }
+    const core = new EditorCore(clone(original))
+    expect(core.swapCanvasOrientation()).toBe(true)
+    const restored = parseDocument(JSON.stringify(core.doc))
+    expect(restored).toMatchObject({ width: 552, height: 768, guides: [{ position: 276 }] })
+    expect(restored.widgets[0]).toMatchObject({ x: 0, width: 276, height: 397, style: { fontSize: 17 } })
+    expect(restored.widgets[1]).toMatchObject({ x: 276, width: 276, cells: [[{ text: 'two' }]], groupId: 'origin' })
+    core.undo()
+    expect(core.doc).toEqual(original)
+    core.redo()
+    expect(core.doc.width).toBe(552)
+  })
+
+  it('keeps control dimensions and font sizes when the composition already fits in either direction', () => {
+    const core = make()
+    const before = core.doc.widgets.map(w => [w.width, w.height, w.style.fontSize])
+    expect(core.swapCanvasOrientation()).toBe(true)
+    expect([core.doc.width, core.doc.height]).toEqual([300, 400])
+    expect(core.doc.widgets.map(w => [w.width, w.height, w.style.fontSize])).toEqual(before)
+    expect(() => parseDocument(JSON.stringify(core.doc))).not.toThrow()
+  })
+
   it('shift/toggle selection never starts a drag or edits a cell', () => {
     const e = make(), before = clone(e.doc)
     e.select('a'); e.down({x:125,y:65},4,true); e.move({x:170,y:100}); e.up({x:170,y:100})
@@ -110,7 +139,7 @@ describe('portable selection, alignment, groups and layer locks', () => {
     const e=make();const original=clone(e.doc);expect(parseDocument(JSON.stringify(original))).toEqual(original)
     e.selectMany(['a','b']);e.group();e.setLocked(true);e.addGuide('x');e.addGuide('y')
     expect(parseDocument(JSON.stringify(e.doc))).toEqual(e.doc)
-    for (const mutate of [(d:Document)=>{d.widgets[0].locked='yes' as never},(d:Document)=>{d.widgets[0].groupId=''},(d:Document)=>{d.guides![0].position=-1},(d:Document)=>{d.guides![0].position=1.5},(d:Document)=>{d.guides![1].position=290},(d:Document)=>{d.guides!.push(clone(d.guides![0]))}]) {
+    for (const mutate of [(d:Document)=>{d.widgets[0].locked='yes' as never},(d:Document)=>{d.widgets[0].groupId=''},(d:Document)=>{d.guides![0].position=-1},(d:Document)=>{d.guides![0].position=1.5},(d:Document)=>{d.guides![1].position=301},(d:Document)=>{d.guides!.push(clone(d.guides![0]))}]) {
       const draft=clone(e.doc);mutate(draft);expect(()=>parseDocument(JSON.stringify(draft))).toThrow()
     }
   })
@@ -118,7 +147,7 @@ describe('portable selection, alignment, groups and layer locks', () => {
 
 describe('smart snapping and persistent nonprinting guides', () => {
   it('snaps a resize edge to a guide without scaling glyphs', () => {
-    const e=make();e.addGuide('x');e.setGuide(e.doc.guides![0].id,80);e.select('a')
+    const e=make();e.doc.guides=[{id:'saved',axis:'x',position:80}];e.select('a')
     const style=clone(e.selected!.style)
     e.down({x:60,y:60});e.move({x:78,y:60},2,5);e.up({x:78,y:60})
     expect(e.selected!.width).toBe(60);expect(e.selected!.style).toEqual(style)
@@ -140,18 +169,28 @@ describe('smart snapping and persistent nonprinting guides', () => {
     expect(e.selectionBounds!.x+e.selectionBounds!.width/2).toBe(120)
     expect(e.doc.widgets[1].x-e.doc.widgets[0].x).toBe(100)
   })
-  it('adds, edits, bounds and removes guides as separate undoable operations', () => {
-    const e=make();e.addGuide('x');expect(e.doc.guides![0].position).toBe(200)
-    const id=e.doc.guides![0].id;e.setGuide(id,999);expect(e.doc.guides![0].position).toBe(400)
-    e.undo();expect(e.doc.guides![0].position).toBe(200)
-    e.removeGuide(id);expect(e.doc.guides).toEqual([]);e.undo();expect(e.doc.guides![0].position).toBe(200)
-    e.addGuide('y');e.setGuide(e.doc.guides![1].id,999);expect(e.doc.guides![1].position).toBe(282)
+  it('distributes each guide direction independently after adding, removing, resizing and undoing', () => {
+    const e=make(); const positions = (axis: 'x' | 'y') => e.doc.guides!.filter(guide => guide.axis === axis).map(guide => guide.position)
+    e.addGuide('x'); expect(positions('x')).toEqual([200])
+    e.addGuide('y'); e.addGuide('x'); expect(positions('x')).toEqual([133, 267]); expect(positions('y')).toEqual([150])
+    e.addGuide('x'); expect(positions('x')).toEqual([100, 200, 300])
+    e.removeGuide('x'); expect(positions('x')).toEqual([133, 267])
+    e.undo(); expect(positions('x')).toEqual([100, 200, 300])
+    e.resizeCanvas({width:640,height:480}); expect(positions('x')).toEqual([160, 320, 480]); expect(positions('y')).toEqual([240])
   })
   it('snaps to manual guides only while visible and never changes the draw plan', () => {
-    const e=make(), plan=drawPlan(e.doc);e.addGuide('x');e.setGuide(e.doc.guides![0].id,87)
+    const e=make(), plan=drawPlan(e.doc);e.doc.guides=[{id:'saved',axis:'x',position:87}]
     expect(drawPlan(e.doc)).toEqual(plan)
     e.select('a');e.down({x:25,y:45});e.move({x:71,y:45},2,5)
     expect(e.selected!.x+e.selected!.width/2).toBe(87);e.cancel()
     e.showGuides=false;e.down({x:25,y:45});e.move({x:71,y:45},2,5);expect(e.selected!.x).toBe(66)
   })
+})
+
+it('moves to the front and back in a single undo without crossing locked layers', () => {
+  const e=make(), ids=()=>e.doc.widgets.map(w=>w.id).join('')
+  e.select('a');e.reorder(1,true);expect(ids()).toBe('bca')
+  e.undo();expect(ids()).toBe('abc')
+  e.select('c');e.reorder(-1,true);expect(ids()).toBe('cab')
+  e.doc.widgets[1].locked=true;e.reorder(1,true);expect(ids()).toBe('cab')
 })

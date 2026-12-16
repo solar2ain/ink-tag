@@ -59,9 +59,20 @@ static void test_hanshow_nowa213_byte_pitch(void) {
     assert(screen.row_bytes == 16u);
     assert(screen.frame_bytes == 8000u);
     assert(screen.transfer_format == EPD_SCREEN_TRANSFER_DUAL_1BPP);
-    config.visible_width = 128u;
+    config.visible_x = 4u;
+    config.visible_y = 6u;
+    config.visible_width = 124u;
+    config.visible_height = 244u;
+    config.transform = 5u;
+    assert(epd_screen_resolve(&config, &screen) == EPD_SCREEN_STATUS_OK);
+    assert(screen.config.visible_x == 4u && screen.config.transform == 5u);
+    assert(screen.frame_bytes == 8000u);
+    config.visible_width = 125u;
     assert(epd_screen_resolve(&config, &screen) == EPD_SCREEN_STATUS_INVALID_GEOMETRY);
-    config.visible_width = 122u;
+    config.visible_width = 124u;
+    config.width = 136u;
+    assert(epd_screen_resolve(&config, &screen) == EPD_SCREEN_STATUS_INVALID_GEOMETRY);
+    config.width = 128u;
     config.color_id = EPD_SCREEN_COLOR_BW;
     assert(epd_screen_resolve(&config, &screen) ==
            EPD_SCREEN_STATUS_UNSUPPORTED_COMBINATION);
@@ -143,7 +154,7 @@ static void test_nebular213_four_colour_pilot(void) {
            EPD_SCREEN_STATUS_UNSUPPORTED_COMBINATION);
     config.color_id = EPD_SCREEN_COLOR_BWRY;
     config.visible_width = 128u;
-    assert(epd_screen_resolve(&config, &screen) == EPD_SCREEN_STATUS_INVALID_GEOMETRY);
+    assert(epd_screen_resolve(&config, &screen) == EPD_SCREEN_STATUS_OK);
     config.visible_width = 122u;
     config.width = 400u;
     assert(epd_screen_resolve(&config, &screen) == EPD_SCREEN_STATUS_INVALID_GEOMETRY);

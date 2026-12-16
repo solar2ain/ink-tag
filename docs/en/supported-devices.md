@@ -53,6 +53,8 @@ Updated 2026-10-28. Identify the complete board marking and fitted panel; comple
 | HSEL5Q_01_54M_00 | Hanshow StellarPro-154Q-N | 1.54 inch, 200×200, four colours | BASIC communication, OTA and configuration tested; complete-panel image and colours still unconfirmed, so installation is not yet recommended |
 | HSEL4Q_01_54M_31 | Hanshow NebularPro-154Q-N | 1.54 inch, 200×200, four colours | Original-panel native pages, Chinese fonts and digits visually confirmed; NFC tested; complete-flashing verification still needs completion |
 | HSEL3_02_66M_36 | Hanshow PolarisPro-260Q-N | 2.66 inch, 152×296, four colours | Calendar, portrait images, user fonts and orientation tested; NFC and standby current need separate confirmation |
+| HSEL3_02_60M_33 | Hanshow PolarisPro-260Q-N | 2.6 inch, 152×296, four colours | Use the matching flashing preset. A contributor tested first boot, four-colour images, battery power and wake from sleep with a patched BASIC build. OTA, partial refresh and standby current remain untested. |
+| HSEL3_07_50M_10 (preset `POLARIS_PRO_750Q_N`) | Hanshow PolarisPro-750Q-N | 7.5 inch, 800×480, four colours | Community member @半导体 tested the first-boot device page and Bluetooth four-colour images on a BASIC 0.2.2.3 community build. The current candidate has been checked offline. OTA, partial refresh and standby current still need hardware testing. |
 
 The earlier and later StellarPro-154R-N share a product name but use different boards: `_00` has a replaceable panel and `_02` has a fixed panel. Their panel drivers differ. Matching pins do not make their complete board or screen configurations interchangeable.
 

@@ -56,3 +56,35 @@ export function assertOnMicroOtaAttestation(
     )
   }
 }
+
+export type OtaRuntimeImage = { version: number; appBytes: number; checksum: number }
+
+export function assertDialogOtaAttestation(
+  runtime: OtaRuntimeImage | null,
+  payload: { codeSize: number; crc32: number },
+) {
+  if (!runtime || runtime.appBytes !== payload.codeSize || runtime.checksum !== payload.crc32) {
+    throw new Error(
+      `DA14585 重连后的应用与升级包不一致（app_bytes=${runtime?.appBytes ?? 0}, ` +
+      `crc32=${runtime?.checksum ?? 0}；期望 app_bytes=${payload.codeSize}, ` +
+      `crc32=${payload.crc32}）`,
+    )
+  }
+}
+
+export function assertGoodixOtaAttestation(
+  runtime: OtaRuntimeImage | null,
+  payload: { manifest: any; application: any },
+) {
+  const expectedEpoch = Number(payload.manifest.compatibilityEpoch)
+  const expectedBytes = Number(payload.application.size)
+  const expectedChecksum = Number(payload.application.checksum)
+  if (!runtime || !Number.isInteger(expectedBytes) || expectedBytes <= 0 || runtime.version !== expectedEpoch ||
+      runtime.appBytes !== expectedBytes || runtime.checksum !== expectedChecksum) {
+    throw new Error(
+      `GR 重连后的应用与升级包不一致（epoch=${runtime?.version ?? -1}, ` +
+      `app_bytes=${runtime?.appBytes ?? 0}, checksum=${runtime?.checksum ?? 0}；` +
+      `期望 epoch=${expectedEpoch}, app_bytes=${expectedBytes}, checksum=${expectedChecksum}）`,
+    )
+  }
+}

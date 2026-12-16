@@ -40,5 +40,18 @@
       "sha256": "52602986a8ac141dff31b35b60ee0d1bebce7ad88b74b81c433ceeb2100b56f1"
     }
   ],
-  "fontValidationImplementation": "font_package.py: bounded Python translation of frozen fontRoles.js decodeFont/validateNative/parsePackage; pixel allocation omitted, all acceptance predicates retained; no font compiler"
+  "fontValidationImplementation": "font_package.py: bounded Python translation of frozen fontRoles.js decodeFont/validateNative/parsePackage; pixel allocation omitted, all acceptance predicates retained; no font compiler",
+  "screenRulesRefresh": {
+    "sourceCommit": "a6495d85e49a6be0ab76d4f6c453f257eec1e6ab",
+    "inputs": [
+      {
+        "path": "protocol/screen-controllers.json",
+        "sha256": "b3be3b50d86282903e3e9635335c4a44bde8853556af8fb515330571b3f70176"
+      },
+      {
+        "path": "cli/src/inktag_cli/generated_commands_v2.py",
+        "sha256": "70d229586b78c494a19bbb7bf81c51515427932f9610c7fc2212543f6fc01659"
+      }
+    ]
+  }
 }

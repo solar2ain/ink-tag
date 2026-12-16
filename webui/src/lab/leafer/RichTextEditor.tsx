@@ -1,14 +1,19 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Bold, AlignLeft, AlignCenter, AlignRight, Undo2, Redo2 } from 'lucide-react'
-import { documentPageMode, type EditorCore, type RichText, type TextRun } from '../../../../packages/inktag-editor-core/src/index'
+import { documentPageMode, gridWidget, kindOf, effectiveCellStyle, type EditorCore, type RichText, type Style, type TextRun } from '../../../../packages/inktag-editor-core/src/index'
 import { editText, formatText, templateText, tokenRange, type TextRange } from '../../../../packages/inktag-editor-core/src/textEditing'
 import { deviceGuiFontOptions } from '../../device-gui/model'
 import { VariablePicker } from './VariablePicker'
 import { applyTextPreset, selectedTextPreset } from './textPresetState'
-import { nativeFontSize } from './richTextRenderer'
-import { CreationFontOptions, CreationFontSize, creationFontValue, selectedFontSize } from './CreationFontFields'
-import { inksFor } from './palette'
+import { clearTextRasterCache, nativeFontSize } from './richTextRenderer'
+import { creationPixelFont, loadCreationFont } from '../../data/creationFonts'
+import { ensureBundledFont, bundledFontKey } from '../../data/bundledFonts'
+import { CreationFontOptions, CreationFontSize, creationFontValue } from './CreationFontFields'
+import { inkColor, inksFor } from './palette'
 import presets from './textPresets.json'
+import { gridAppearanceStyles } from './gridAppearance'
+import { textLineHeight } from '../../../../packages/inktag-editor-core/src/richText'
+import { layoutRuledNote } from './ruledNote'
 
 type SelectedText = TextRange & {key:string}
 const Context=createContext<{range:SelectedText|null;setRange:(range:SelectedText)=>void;active:{current:HTMLElement|null}}|null>(null)
@@ -37,19 +42,40 @@ function restoreRange(root:HTMLElement,selected:TextRange) {
   const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(range)
 }
 
-export function RichTextEditor({core,act,canvas=false}:{core:EditorCore;act:(fn:()=>unknown)=>void;canvas?:boolean}) {
-  const session=useContext(Context)!,root=useRef<HTMLDivElement>(null),composing=useRef(false)
+export function RichTextEditor({core,act,canvas=false,part='all',close,actions}:{
+  core:EditorCore;act:(fn:()=>unknown)=>void;canvas?:boolean;part?:'all'|'format'|'input';close?:()=>void;actions?:ReactNode
+}) {
+  const session=useContext(Context)!,root=useRef<HTMLDivElement>(null),composing=useRef(false),focused=useRef(false)
   const mode=documentPageMode(core.doc), dynamic=mode==='dynamic'
-  const w=core.selected!,s=core.selection!,row=s.row??0,col=s.col??0,cell=w.cells[row][col]
-  const content:RichText=cell.richText??{runs:[{text:cell.text}],padding:0}
+  const fontRequest=useRef(0),[pendingFont,setPendingFont]=useState<string|null>(null)
+  useLayoutEffect(()=>()=>{fontRequest.current++},[])
+  const w=core.selected!,s=core.selection!
+  const wholeGrid = part === 'format' && !core.multiple && gridWidget(w) && s.row === undefined && !s.cells
+  const wholeTable = wholeGrid && kindOf(w) === 'table'
+  const batch = part === 'format' && (wholeGrid || Boolean(s.cells))
+  const first = batch ? core.gridCells[0] : s
+  const row = first?.row ?? 0, col = first?.col ?? 0, cell = w.cells[row][col]
+  const ruled = w.noteRows !== undefined
+  const content:RichText=cell.richText??{runs:[{text:cell.text}],padding:ruled ? 4 : 0,verticalAlign:ruled ? 'top' : 'middle'}
   const text=templateText(content.runs),key=`${w.id}:${row}:${col}`
-  const range=session.range?.key===key?session.range:{start:0,end:0}
-  const base={...w.style,...cell.style}
+  const range=part!=='format'&&session.range?.key===key?session.range:{start:0,end:0}
+  const base=effectiveCellStyle(w,row,col)
+  const canvasText = canvas && kindOf(w) === 'text' && mode === 'static'
+  const lineHeight = canvasText ? `${ruled ? layoutRuledNote(w).pitch : textLineHeight(content, base)}px` : undefined
+  const background=base.background
   let at=0
   const current=content.runs.find(run=>{at+=run.text.length;return at>range.start})||content.runs[0]
-  const style={...base,...current?.style}
+  const styles = batch ? gridAppearanceStyles(core) : []
+  const style = styles[0] ?? {...base,...current?.style}
+  const mixed = (key: keyof Style) => styles.some(other => other[key] !== style[key])
+  const fontMixed = mixed('fontFamily') || mixed('fontId')
   const capture=()=>{const value=root.current&&domRange(root.current);if(value){session.active.current=root.current;session.setRange({...value,key})}}
-  const write=(next:RichText)=>act(()=>core.change(()=>{cell.richText=next;cell.text=templateText(next.runs)}))
+  const patchCellStyle=(patch:Partial<Style>)=>act(()=>batch ? core.updateGridStyle(patch) : core.change(()=>{
+    cell.style={...cell.style,...patch}
+  }))
+  const write=(next:RichText)=>act(()=>core.change(()=>{
+    cell.richText=next;cell.text=templateText(next.runs)
+  }))
   const sync=()=>{
     if(composing.current||!root.current)return
     capture()
@@ -62,23 +88,69 @@ export function RichTextEditor({core,act,canvas=false}:{core:EditorCore;act:(fn:
     const selected=active?domRange(host):undefined
     host.replaceChildren(...content.runs.map(run=>{
       const span=document.createElement('span'),local={...base,...run.style}
-      span.textContent=run.text;span.style.color=local.color
-      span.style.fontFamily=run.fontId||local.fontId?'sans-serif':local.fontFamily||'sans-serif'
+      span.textContent=run.text
+      if (!canvas) return span
+      span.style.color=local.color
+      span.style.fontFamily=run.fontId||(!run.style?.fontFamily&&local.fontId)?'sans-serif':local.fontFamily||'sans-serif'
       span.style.fontSize=`${Math.max(12,local.fontSize)}px`;span.style.fontWeight=local.bold?'700':'400'
       if(run.gap)span.style.marginLeft=`${Math.max(0,run.gap)}px`
       if(run.text.includes('{{'))span.className='editable-variable'
       if(local.color==='#ffffff')span.style.background='#59636a'
       return span
     }))
+    // Keep a caret position after a trailing newline without adding another character to the document.
+    if (text.endsWith('\n')) host.append(document.createElement('br'))
     if(active)restoreRange(host,selected||range)
-  },[JSON.stringify(content),JSON.stringify(base)])
+    if(part==='input'&&!focused.current){
+      focused.current=true
+      host.focus({preventScroll:true})
+      restoreRange(host,{start:text.length,end:text.length})
+    }
+  },[JSON.stringify(content),JSON.stringify(base),part])
   const change=(fn:(run:TextRun)=>TextRun,focusEditor=true)=>{
+    if (batch) {
+      patchCellStyle(fn({text}).style ?? {})
+      return
+    }
+    if(part==='format'&&!cell.richText){
+      const run=fn({text,fontId:base.fontId})
+      patchCellStyle({...run.style,fontId:run.fontId})
+      return
+    }
     const selected=tokenRange(text,range.start===range.end?{start:0,end:text.length}:range)
     const host=session.active.current?.isConnected?session.active.current:root.current
     // Keep the selection live when a toolbar takes focus (especially native selects).
-    if(focusEditor&&host?.isConnected){host.focus();restoreRange(host,selected)}
+    if(part!=='format'&&focusEditor&&host?.isConnected){host.focus();restoreRange(host,selected)}
     session.setRange({...selected,key})
     write({...content,runs:formatText(content.runs,range,fn)})
+  }
+  const applyFont=(value:string)=>{
+    const device=deviceGuiFontOptions.find(f=>f.id===value)
+    if (batch) {
+      patchCellStyle({fontId:device?.id,fontFamily:device ? undefined : value})
+      return
+    }
+    change(run=>({...run,fontId:device?.id,scale:undefined,
+      style:{...run.style,fontFamily:device?undefined:value,fontId:undefined}}),false)
+  }
+  const latestFont=useRef(applyFont)
+  latestFont.current=applyFont
+  const chooseFont=async(value:string)=>{
+    const request=++fontRequest.current
+    const pixel=mode==='static'&&creationPixelFont(value)
+    const load=pixel?loadCreationFont(pixel.asset):bundledFontKey(value)?ensureBundledFont(value):null
+    setPendingFont(load?value:null)
+    if(!load){applyFont(value);return}
+    try {
+      await load
+      if(request!==fontRequest.current||core.selected?.cells[row]?.[col]!==cell || (batch && core.selection !== s))return
+      clearTextRasterCache()
+      latestFont.current(value)
+    } catch(error) {
+      if(request===fontRequest.current)act(()=>error instanceof Error?error.message:String(error))
+    } finally {
+      if(request===fontRequest.current)setPendingFont(null)
+    }
   }
   const insert=(value:string)=>{
     const host=session.active.current?.isConnected?session.active.current:root.current!
@@ -93,39 +165,88 @@ export function RichTextEditor({core,act,canvas=false}:{core:EditorCore;act:(fn:
     session.active.current=host;session.setRange({...domRange(host)!,key})
     write({...content,runs:editText(content.runs,next)})
   }
+  // Soft keyboards and dictation can insert paragraphs without a keydown or paste event.
+  useLayoutEffect(() => {
+    const editor = root.current
+    if (!editor) return
+    const beforeInput = (event: InputEvent) => {
+      if (event.isComposing || !event.cancelable) return
+      const paragraph = event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak'
+      const multiline = event.inputType === 'insertText' && event.data && /[\r\n]/.test(event.data)
+      if (paragraph || multiline) {
+        event.preventDefault()
+        capture()
+        insert(paragraph ? '\n' : event.data!.replace(/\r\n?/g, '\n'))
+      } else if (event.inputType.startsWith('format')) event.preventDefault()
+    }
+    editor.addEventListener('beforeinput', beforeInput)
+    return () => editor.removeEventListener('beforeinput', beforeInput)
+  })
   const history=(redo:boolean)=>act(()=>redo?core.redo():core.undo())
-  const font=current?.fontId||current?.style?.fontFamily||base.fontId||base.fontFamily||'sans-serif'
-  return <div className={`simple-rich-editor ${canvas?'on-canvas-editor':''}`}>
+  const font = batch ? style.fontId || style.fontFamily || 'sans-serif'
+    : current?.fontId || current?.style?.fontFamily || base.fontId || base.fontFamily || 'sans-serif'
+  return <div className={`simple-rich-editor ${canvas?'on-canvas-editor':''}${part==='input'?' inline-rich-editor':''}`}>
+    {part!=='input'&&<>
     {!canvas&&dynamic&&<div className="rich-preset-row"><select aria-label="文字预置" value={selectedTextPreset(content,base)} onChange={e=>{
       if(e.target.value){session.setRange({key,start:0,end:0});act(()=>applyTextPreset(core,e.target.value))}
     }}><option value="" disabled>自定义</option>{presets.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></div>}
     <div className="rich-format-row" role="toolbar" aria-label="文字格式">
-      <select aria-label="选中文字字体" value={creationFontValue(font, mode)} onChange={e=>{
-        const device=deviceGuiFontOptions.find(f=>f.id===e.target.value),value=e.target.value
-        change(run=>({...run,fontId:device?.id,scale:device?256:undefined,style:{...run.style,fontFamily:device?undefined:value,fontId:undefined,fontSize:device?nativeFontSize(device.id):selectedFontSize(value, style.fontSize)}}))
-      }}><CreationFontOptions mode={mode}/></select>
-      <CreationFontSize label="选中文字字号" family={font} mode={mode} value={style.fontSize} onChange={size=>change(run=>{const id=run.fontId||(run.style?.fontFamily?undefined:base.fontId);return {...run,scale:id?Math.round(size/nativeFontSize(id)*256):undefined,style:{...run.style,fontSize:size}}},false)}/>
-      <button aria-label="加粗文字" title="加粗（Ctrl / ⌘ B）" aria-pressed={Boolean(style.bold)} onMouseDown={e=>e.preventDefault()} onClick={()=>change(run=>({...run,style:{...run.style,bold:!style.bold}}))}><Bold size={15}/></button>
+      <select aria-label="选中文字字体" aria-busy={Boolean(pendingFont)} value={pendingFont ?? (fontMixed ? '' : creationFontValue(font, mode))}
+        onChange={e=>void chooseFont(e.target.value)}><CreationFontOptions mode={mode} placeholder={fontMixed ? '混合' : undefined}/></select>
+      <CreationFontSize label="选中文字字号" family={fontMixed ? undefined : font} mode={mode} value={style.fontSize} mixed={mixed('fontSize')} onChange={size=>change(run=>{const id=run.fontId||(run.style?.fontFamily?undefined:base.fontId);return {...run,scale:id?Math.round(size/nativeFontSize(id)*256):undefined,style:{...run.style,fontSize:size}}},false)}/>
+      <button aria-label="加粗文字" title="加粗（Ctrl / ⌘ B）" aria-pressed={mixed('bold') ? 'mixed' : Boolean(style.bold)} onMouseDown={e=>e.preventDefault()} onClick={()=>change(run=>({...run,style:{...run.style,bold:mixed('bold') || !style.bold}}))}><Bold size={15}/></button>
     </div>
-    <div className="rich-color-row"><div role="group" aria-label="文字选区颜色">{inksFor(core.doc.colorMode).map(ink=><button key={ink.color} title={ink.name} aria-label={`文字颜色 · ${ink.name}`} aria-pressed={style.color===ink.color} onMouseDown={e=>e.preventDefault()} onClick={()=>change(run=>({...run,style:{...run.style,color:ink.color}}))}><i style={{background:ink.color}}/></button>)}</div>
+    {part!=='format'&&<div className="rich-color-row"><div role="group" aria-label="文字选区颜色">{inksFor(core.doc.colorMode).map(ink=><button key={ink.color} title={ink.name} aria-label={`文字颜色 · ${ink.name}`} aria-pressed={style.color===ink.color} onMouseDown={e=>e.preventDefault()} onClick={()=>change(run=>({...run,style:{...run.style,color:ink.color}}))}><i style={{background:ink.color}}/></button>)}</div>
       <span className="rich-scope">{range.start!==range.end?'已选文字':'全部文字'}</span>
-      {canvas&&<><button title="撤销" aria-label="撤销文字编辑" disabled={!core.canUndo} onMouseDown={e=>e.preventDefault()} onClick={()=>history(false)}><Undo2 size={13}/></button>
+      {canvas&&part==='all'&&<><button title="撤销" aria-label="撤销文字编辑" disabled={!core.canUndo} onMouseDown={e=>e.preventDefault()} onClick={()=>history(false)}><Undo2 size={13}/></button>
       <button title="重做" aria-label="重做文字编辑" disabled={!core.canRedo} onMouseDown={e=>e.preventDefault()} onClick={()=>history(true)}><Redo2 size={13}/></button></>}
-    </div>
-    {dynamic ? <VariablePicker insert={insert}/> : <div className="text-content-heading"><span>内容</span></div>}
-    <div ref={root} contentEditable suppressContentEditableWarning role="textbox" aria-label={canvas?'画布文字编辑':'富文本内容'} aria-multiline="true" spellCheck={false} className="rich-editable"
-      onFocus={capture} onSelect={capture} onMouseUp={capture} onKeyUp={capture} onInput={sync}
+    </div>}
+    {part==='format'&&<div className="canvas-format-colors">
+      <label>文字<select aria-label="文字颜色" value={mixed('color') ? '' : inkColor(style.color,core.doc.colorMode)}
+        onChange={e=>{const color=e.target.value;change(run=>({...run,style:{...run.style,color}}),false)}}>
+        {mixed('color') && <option disabled value="">混合</option>}
+        {inksFor(core.doc.colorMode).map(ink=><option key={ink.color} value={ink.color}>{ink.name}</option>)}
+      </select></label>
+      <label>背景<select aria-label={wholeTable ? '整表背景' : '背景填充'} value={wholeTable ? inkColor(w.style.background ?? '#ffffff', core.doc.colorMode)
+        : mixed('background') ? '' : inkColor(batch ? style.background ?? background : background,core.doc.colorMode)}
+        onChange={e=>{const background=e.target.value; if (wholeTable) act(()=>core.updateStyle({background})); else patchCellStyle({background})}}>
+        {!wholeTable && mixed('background') && <option disabled value="">混合</option>}
+        {!wholeTable && <option value="transparent">透明</option>}
+        {inksFor(core.doc.colorMode).map(ink=><option key={ink.color} value={ink.color}>{ink.name}</option>)}
+      </select></label>
+    </div>}
+    </>}
+    {part!=='format'&&<>
+    {part!=='input'&&(dynamic ? <VariablePicker insert={insert}/> : <div className="text-content-heading"><span>内容</span></div>)}
+    <div ref={root} contentEditable suppressContentEditableWarning role="textbox" aria-label={canvas?'画布文字编辑':'富文本内容'} aria-multiline="true" spellCheck={false} className={`rich-editable${canvasText ? ' canvas-rich-text' : ''}`}
+      style={canvasText ? {
+        whiteSpace: (content.wrap ?? ruled) ? 'pre-wrap' : 'pre',
+        textDecoration: content.underline ? 'underline' : undefined,
+        backgroundImage: ruled ? 'linear-gradient(transparent calc(100% - 1px), #c9cecb 0)' : undefined,
+        backgroundSize: ruled ? `100% ${lineHeight}` : undefined,
+        backgroundOrigin: 'content-box',
+        backgroundAttachment: 'local',
+        textAlign: base.align,
+        lineHeight,
+      } : undefined}
+      onFocus={capture} onSelect={capture} onMouseUp={capture} onKeyUp={capture} onInput={sync} onBlur={part==='input'?close:undefined}
       onCompositionStart={()=>{composing.current=true}} onCompositionEnd={()=>{composing.current=false;sync()}}
-      onPaste={e=>{e.preventDefault();capture();insert(e.clipboardData.getData('text/plain'))}}
+      onPaste={event => {
+        event.preventDefault()
+        const value = event.clipboardData.getData('text/plain')
+        if (!value) return
+        capture()
+        insert(value.replace(/\r\n?/g, '\n'))
+      }}
       onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();capture();const text=e.dataTransfer.getData('text/plain');if(text)insert(text)}}
-      onBeforeInput={e=>{const event=e.nativeEvent as InputEvent;if(['insertParagraph','insertLineBreak'].includes(event.inputType)){e.preventDefault();capture();insert('\n')}else if(event.inputType?.startsWith('format'))e.preventDefault()}}
       onKeyDown={e=>{
         if(e.nativeEvent.isComposing)return
-        if(canvas&&e.key==='Escape'){e.preventDefault();act(()=>core.select(w.id));return}
+        if(canvas&&e.key==='Escape'){e.preventDefault();e.stopPropagation();if(close)close();else act(()=>core.select(w.id));return}
         const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase()
         if(mod&&['z','y','b','i','u'].includes(k)){e.preventDefault();capture();if(k==='z'||k==='y')history(k==='y'||e.shiftKey);else if(k==='b')change(run=>({...run,style:{...run.style,bold:!style.bold}}))}
         if(e.key==='Enter'){e.preventDefault();capture();insert('\n')}
       }}/>
-    {!canvas&&<div className="rich-align-row"><small>段落对齐</small><div>{([['left',AlignLeft,'左对齐'],['center',AlignCenter,'居中'],['right',AlignRight,'右对齐']] as const).map(([align,Icon,label])=><button key={align} aria-label={label} title={label} aria-pressed={(base.align||'left')===align} onClick={()=>act(()=>core.updateStyle({align}))}><Icon size={13}/></button>)}</div></div>}
+    </>}
+    {(part==='format'||!canvas)&&<div className="rich-align-row">{part!=='format'&&<small>段落对齐</small>}<div role="group" aria-label="段落对齐">{([['left',AlignLeft,'左对齐'],['center',AlignCenter,'居中'],['right',AlignRight,'右对齐']] as const).map(([align,Icon,label])=><button key={align} aria-label={label} title={label} aria-pressed={!mixed('align') && ((batch ? style.align : base.align) || 'left')===align} onClick={()=>patchCellStyle({align})}><Icon size={13}/></button>)}</div>{actions}</div>}
   </div>
 }

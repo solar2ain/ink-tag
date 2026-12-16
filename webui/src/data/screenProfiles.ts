@@ -1,6 +1,6 @@
 import type { ScreenConfig } from '../types'
 import { colorCode, controllerDisplayName, driverName, makeScreenConfig, recipeName, screenConfigsEqual } from '../protocol/screen'
-import { boardDisplayName, canonicalBoardId } from '../protocol/boards'
+import { canonicalBoardId } from '../protocol/boards'
 
 /** The constrained 52811 build retires UC8151's SES profiles and alias.
  * This is a board-specific firmware boundary; the shared catalog stays intact. */
@@ -47,8 +47,7 @@ function profile(
 }
 
 export function screenProfileAllowedOnBoard(profile: ScreenProfile, boardId: string) {
-  return screenDriverAllowedOnBoard(profile.config.driver, boardId) &&
-    (!profile.qualifiedBoard || boardDisplayName(boardId) === profile.qualifiedBoard)
+  return screenDriverAllowedOnBoard(profile.config.driver, boardId)
 }
 
 export type ScreenProfileFamily = 'uc8xxx' | 'ssd1xxx' | 'jd79xxx' | 'ist7xxx' | 'other'
@@ -87,6 +86,9 @@ export const deviceScreenProfiles: ScreenProfile[] = [
   profile('hs_hsel3_266q', 'Hanshow 2.66 寸四色屏', '2.66', 152, 296, 0x3f, 3, {
     recipe: 3, transform: 5, device: 'HSEL3_02_66M_36', controllerLabel: 'JD79 系列', adaptationLabel: 'HSEL3_02_66M_36',
   }),
+  profile('hs_hsel3_750q', 'Hanshow Polaris Pro 7.5 寸四色屏', '7.5', 800, 480, 0x3f, 3, {
+    model: 'DEPG0750RYF665F66HP-H0', device: 'Hanshow PolarisPro-750Q-N', controllerLabel: 'JD79 系列', adaptationLabel: 'PolarisPro-750Q-N',
+  }),
   profile('hs_stellarpro154q', 'Hanshow StellarPro 1.54 寸四色屏', '1.54', 200, 200, 0x3f, 3, {
     recipe: 4, model: 'HS-E1.54LE-V3.0', device: 'HSEL5Q_01_54M_00', controllerLabel: 'JD79 系列', adaptationLabel: 'HSEL5Q_01_54M_00',
   }),
@@ -123,6 +125,7 @@ export const deviceScreenProfiles: ScreenProfile[] = [
   profile('hs_nowa154', 'Hanshow Nowa 1.54 寸三色屏', '1.54', 152, 152, 0x21, 2, { recipe: 1, device: 'Hanshow Nowa-154R-N', transform: 5 }),
   profile('huawei_398_a0', '华为 3.98 寸四色 A0', '3.98', 768, 552, 0x31, 3, { recipe: 1, model: 'JD79665AA A0', transform: 2, nativeUiScale: 2 }),
   profile('huawei_398_a1', '华为 3.98 寸四色 A1', '3.98', 768, 552, 0x31, 3, { recipe: 2, model: 'JD79665AA A1', transform: 2, nativeUiScale: 2 }),
+  profile('huawei_398_a11', '华为 3.98 寸四色 A1.1', '3.98', 768, 600, 0x31, 3, { recipe: 3, model: 'JD79665AA A1.1', visibleHeight: 552, transform: 2, nativeUiScale: 2 }),
   profile('lenmory_h364f067_e6', '图公主 3.64 寸六色 E6', '3.64', 760, 568, 0x32, 10, { recipe: 1, model: 'H364F067', device: 'Lenmory', nativeUiScale: 2 }),
   profile('uc8276_standard', 'UC8276 4.2 寸三色屏', '4.2', 400, 300, 0x15, 2),
   profile('pricetag_152_recovered', 'PriceETag 1.54 寸黑白屏', '1.54', 152, 152, 0x21, 1, { device: 'PriceETag 恢复路径' }),
@@ -202,6 +205,7 @@ const recipeAdaptations: Record<string, string> = {
   ZKC21B_FACTORY_B2: 'zkc21b',
   HUAWEI_398_A0: 'huawei_a0',
   HUAWEI_398_A1: 'huawei_a1',
+  HUAWEI_398_A11: 'huawei_a1.1',
   LENMORY_H364F067_E6: 'lenmory_h364f067_e6',
   HANSHOW_NEBULAR_420R_N: 'nebular420r',
   HANSHOW_NEBULAR_213R_N: 'nebular213r',
@@ -213,6 +217,7 @@ export function screenRecipeDisplayName(driver: number, recipeId: number) {
   const recipe = recipeName(driver, recipeId)
   const adaptation = recipeAdaptations[recipe]
   if (recipe === 'STANDARD') return '标准方案'
+  if (recipe === 'BWR_BLACK_DIRECT') return '黑白红 · 黑白平面正相'
   if (adaptation === '') return `标准驱动预设 · ${recipe}`
   if (adaptation) return `适配${adaptation}`
   return `方案 ${recipe}`
@@ -291,13 +296,21 @@ export const builtInScreenProfiles = sortScreenProfiles(
   ]),
 )
 
+export function displayScreenResolution(config: ScreenConfig) {
+  const { width, height, visibleWidth, visibleHeight } = config
+  return recipeName(config.driver, config.recipe) === 'HUAWEI_398_A11'
+    ? { width: visibleWidth, height: visibleHeight }
+    : { width, height }
+}
+
 function generatedProfileTitle(item: ScreenProfile) {
   const recipe = recipeName(item.config.driver, item.config.recipe)
+  const { width, height } = displayScreenResolution(item.config)
   // An exact-board orientation preset is presentation metadata, not a new wire recipe.
   const adaptation = item.adaptationLabel ?? recipeAdaptations[recipe]
   const recipeNote = adaptation === '' ? '' : adaptation ? `（适配${adaptation}）` : `（方案 ${recipe}）`
   return [
-    item.controllerLabel || controllerDisplayName(item.config.driver), `${item.size}寸`, `${item.config.width}x${item.config.height}`,
+    item.controllerLabel || controllerDisplayName(item.config.driver), `${item.size}寸`, `${width}x${height}`,
     colorDisplayNames.get(item.config.color) || colorCode(item.config.color), recipeNote,
   ].filter(Boolean).join(' ')
 }
@@ -308,8 +321,9 @@ export function screenProfileTitle(item: ScreenProfile) {
 }
 
 export function screenProfileNote(item: ScreenProfile) {
+  const { width, height } = displayScreenResolution(item.config)
   return [
-    item.controllerLabel || controllerDisplayName(item.config.driver), `${item.size}寸`, `${item.config.width}x${item.config.height}`,
+    item.controllerLabel || controllerDisplayName(item.config.driver), `${item.size}寸`, `${width}x${height}`,
     colorProtocolCodes.get(item.config.color) || String(item.config.color),
     recipeName(item.config.driver, item.config.recipe),
   ].join(' / ')

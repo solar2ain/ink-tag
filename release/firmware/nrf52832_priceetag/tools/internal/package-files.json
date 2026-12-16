@@ -1,23 +1,28 @@
 [
   {
+    "path": "LICENSE",
+    "bytes": 34523,
+    "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+  },
+  {
     "path": "LICENSING.md",
-    "bytes": 423,
-    "sha256": "09f3209441a682f712487fa21d496b1c724c7a72072886f062eaa82f286108c3"
+    "bytes": 1261,
+    "sha256": "70b6b926885201904c6ee3c48c31dfa58c83da63418756118c86feee2c7e6599"
   },
   {
     "path": "README.en.md",
     "bytes": 1850,
-    "sha256": "cd30dc2547b50deabcdc5dda93a8b1458a33020ae3a7f5f130272c604dad0c93"
+    "sha256": "bb9779f9d2b5a55d98ae8bdb7013793693d6f054f204fcbaf55e2a4de4182a06"
   },
   {
     "path": "README.md",
     "bytes": 1746,
-    "sha256": "dc5e863b6a0b524db9be3281b1ba995239124de319e2c1ac62674eb87ea9d7fc"
+    "sha256": "9c1462c90f8ccb67a3c9cb133b7e1a2a91491fa15a18ba418f90b02e37d18f4c"
   },
   {
     "path": "THIRD_PARTY_NOTICES.md",
-    "bytes": 282,
-    "sha256": "f81d00d64385720cbe7979987a7783ae7a7be0bfde77ff8aaec177ea5bcb6a5f"
+    "bytes": 279,
+    "sha256": "41e1365264198995cfe0c49241c5b9791a55d26abf2367b29dec03901f04ecdd"
   },
   {
     "path": "tools/bundle.json",
@@ -36,18 +41,18 @@
   },
   {
     "path": "tools/flash-hex.bat",
-    "bytes": 1105,
-    "sha256": "7ea60c741ebebdab23e76394e3d08bb9bded6adf4b988e08f517c0517236c4a8"
+    "bytes": 1073,
+    "sha256": "4f860234910c43c78b0466febf3eafcb7c08fbe047ab56da7534a53bf511d024"
   },
   {
     "path": "tools/flash-zh.bat",
-    "bytes": 1598,
-    "sha256": "2b9bdfb71186c75243283222024bf23f02e5ea6746fb33041276add69fe4d6da"
+    "bytes": 1566,
+    "sha256": "7c5e21f66a501f17211d2cd44e00323f3a02e404e8d3c821d4a6aff9f0035d64"
   },
   {
     "path": "tools/flash.bat",
-    "bytes": 1483,
-    "sha256": "3883557cf58383dc63c340c5d066398a5b0344aec82c4b4010e2e66cfd6ff4b0"
+    "bytes": 1451,
+    "sha256": "6724259dd95f37ea221cdc7950ef799ab53ff46ade4e6bbc21c7560798710834"
   },
   {
     "path": "tools/generate-hex.bat",
@@ -66,23 +71,23 @@
   },
   {
     "path": "tools/internal/flash-session.ps1",
-    "bytes": 1375,
-    "sha256": "8ee71e00e6e23ead5be4466bcf73c10a0ce94cc1a6bd2e9a8fe5014429f9e1d3"
+    "bytes": 1406,
+    "sha256": "f63759e590e49bc47873982ee6b1373353651c39496abd627afa17cdd837228d"
   },
   {
     "path": "tools/internal/flash.ps1",
     "bytes": 16836,
-    "sha256": "e0ea0413a3527ad34189560b24a363247db7b8ebd03b08e4e7c88f67858c1354"
+    "sha256": "8e73de187738e6724a389e9d03044fb1d0163429477dffbf67d0f5a94ce293a3"
   },
   {
     "path": "tools/internal/initialization.ps1",
-    "bytes": 18807,
-    "sha256": "3d6816cb2ac39dcc1423f099e2b6db09f879d94815e7b2a22296e68232aff35e"
+    "bytes": 18762,
+    "sha256": "009700a60346c68b1e434a144636b8f80ed435f4f7780cad637e64fab4f7dfbb"
   },
   {
     "path": "tools/internal/invoke-nrf52832-swd.ps1",
-    "bytes": 45088,
-    "sha256": "1f6922091dd150900f0c88422282dad9ae312b6c205ef6a6604310e55878340a"
+    "bytes": 45082,
+    "sha256": "91b6af1903c508edef706164e020312a001ef61f898dd3ea79cc6c20b7e733ab"
   },
   {
     "path": "tools/internal/native-image.ps1",
@@ -101,8 +106,8 @@
   },
   {
     "path": "tools/internal/nordic-screen-rules.json",
-    "bytes": 6701,
-    "sha256": "56c6735bf65706d7b7763467abd467dab0cbd14cfe6338c33e75c3c12f8dfc09"
+    "bytes": 6811,
+    "sha256": "86572796594d9d07f64b3fffdc8023e40e3bd8bda7cc9fc877b07912a0b6f1e8"
   },
   {
     "path": "tools/internal/offline/tools/jlink-tools.ps1",

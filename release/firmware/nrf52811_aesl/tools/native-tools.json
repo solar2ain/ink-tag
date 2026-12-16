@@ -47,6 +47,14 @@
       "bytes": 425,
       "sha256": "d71337c6658c60d3c983b4008cf32c53d98bf594b650649af36a582b68093117"
     },
+    "INITIALIZATION.en.md": {
+      "bytes": 7166,
+      "sha256": "e8ea5f8e01b0cffaf9223eef4d6083a59fca6dbba8788ead779d6eb9e0bea426"
+    },
+    "INITIALIZATION.md": {
+      "bytes": 6568,
+      "sha256": "401de6245026c65088e0334ace832aa477a071608657577ad71212233f145e20"
+    },
     "internal/external-full-writer.c": {
       "bytes": 6780,
       "sha256": "f98b15606cd5fd82ba48cf4d858fb21f7e3283a3df05b2a9f4b1875d0b812e95"
@@ -84,8 +92,8 @@
       "sha256": "8a90af49831b9e3aa5a787d2676057ca97d0fb54683ac75fda06bd0adfc227bb"
     },
     "internal/initialization-screen-rules.json": {
-      "bytes": 9206,
-      "sha256": "e1d4d86ebea762a5c4606f8d603bc22f27b56adec05f1471be508c59b248b95a"
+      "bytes": 7431,
+      "sha256": "892c614d2284eb797067b64975d0308e2b83f9c87279e41a2dce8d404aa5fc8f"
     },
     "internal/initialization-session.ps1": {
       "bytes": 17001,
@@ -94,6 +102,14 @@
     "internal/initialization.ps1": {
       "bytes": 13666,
       "sha256": "4876c4a9dc034b7db41402f2826cf004b352f35ece152425d351e79712d4105b"
+    },
+    "LICENSE.native": {
+      "bytes": 34523,
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+    },
+    "THIRD_PARTY_NATIVE.md": {
+      "bytes": 9310,
+      "sha256": "9f4f79d05f5242a2445069a993201ee6d3a34c846bfe4a548e82eefa92470fda"
     }
   }
 }

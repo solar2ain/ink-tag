@@ -8,12 +8,12 @@ async function openProperties(page: Page, mobile = false) {
   if (!mobile) return
   if (await page.getByRole('button',{name:'编辑所选图层',exact:true}).isVisible()) await page.getByRole('button',{name:'编辑所选图层',exact:true}).click()
   else if (await page.getByRole('button',{name:'打开编辑面板',exact:true}).isVisible()) await page.getByRole('button',{name:'打开编辑面板',exact:true}).click()
-  await page.getByRole('button',{name:'属性',exact:true}).click()
+  await page.getByRole('tab',{name:'属性',exact:true}).click()
 }
 async function addBox(page: Page, x: number, y: number, mobile = false) {
   if (mobile) {
     if (await page.getByRole('button',{name:'打开编辑面板',exact:true}).isVisible()) await page.getByRole('button',{name:'打开编辑面板',exact:true}).click()
-    await page.getByRole('button',{name:'控件与图层',exact:true}).click()
+    await page.getByRole('tab',{name:'控件与图层',exact:true}).click()
   }
   await page.locator('.control-library').getByRole('button',{name:'图片框',exact:true}).click()
   await openProperties(page,mobile)
@@ -34,6 +34,9 @@ async function saveScene(page: Page) {
 async function exportPixels(page: Page) {
   const downloading=page.waitForEvent('download');await page.getByRole('button',{name:'下载 PNG',exact:true}).click()
   const file=await downloading, encoded=(await readFile(await file.path())).toString('base64')
+  const notice = page.getByRole('status').filter({hasText:'PNG 已按原始分辨率导出'}).getByRole('button',{name:'关闭提示'})
+  if (await notice.isVisible()) await notice.click()
+  await page.mouse.move(0,0)
   return page.evaluate(async data=>{
     const bytes=Uint8Array.from(atob(data),char=>char.charCodeAt(0)),bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'}))
     const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height
@@ -75,27 +78,28 @@ test('desktop aligns, groups, copies and locks without moving or restyling a gro
   await page.screenshot({path:'../.local/test-results/editor-align-desktop-20261018.png'})
 })
 
-test('smart drag, marquee and draggable guides work at actual canvas coordinates, without entering PNG output',async({page})=>{
+test('smart drag snaps to equally spaced guides without drawing them in exports',async({page})=>{
   await page.setViewportSize({width:1440,height:1000})
   await page.goto('/#/create/canvas/blank?width=400&height=300')
   await expect(page.getByLabel('创作画板')).toBeVisible({timeout:15000})
   await addBox(page,20,40);await addBox(page,120,80)
   await page.locator('.layer-select').last().click()
   await page.getByText('吸附与参考线',{exact:true}).click()
-  await page.getByRole('button',{name:'垂直参考线',exact:true}).click()
-  await page.getByRole('spinbutton',{name:'参考线 1 位置',exact:true}).fill('87')
-  await page.getByRole('spinbutton',{name:'参考线 1 位置',exact:true}).press('Tab')
+  const add = page.getByRole('button',{name:'增加垂直参考线',exact:true})
+  await add.click(); await add.click()
+  await page.getByRole('button',{name:'增加水平参考线',exact:true}).click()
+  await expect(page.getByLabel('垂直参考线数量')).toHaveText('2')
   await page.getByRole('button',{name:'原始大小',exact:true}).click()
   const stage=(await page.locator('.stage').boundingBox())!,origin={x:stage.x+(stage.width-400)/2,y:stage.y+(stage.height-300)/2}
   const drag=async(x1:number,y1:number,x2:number,y2:number)=>{await page.mouse.move(origin.x+x1,origin.y+y1);await page.mouse.down();await page.mouse.move(origin.x+x2,origin.y+y2,{steps:8})}
   // Drag the interior, not the newly supported top-left resize handle.
-  await drag(40,50,86,50)
+  await drag(40,50,132,50)
   await page.screenshot({path:'../.local/test-results/editor-smart-guide-20261018.png'})
   await page.mouse.up()
-  let doc=await saveScene(page);expect(doc.widgets[0].x).toBe(67)
-  const handle=page.getByRole('button',{name:'垂直参考线 87 像素',exact:true}),box=(await handle.boundingBox())!
-  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width/2+10,box.y+box.height/2);await page.mouse.up()
-  doc=await saveScene(page);expect(doc.guides?.[0].position).toBe(97)
+  let doc=await saveScene(page);expect(doc.widgets[0].x).toBe(113)
+  expect(doc.guides?.map(guide=>guide.position)).toEqual([133,267,150])
+  await page.getByRole('button',{name:'减少垂直参考线',exact:true}).click()
+  doc=await saveScene(page);expect(doc.guides?.map(guide=>guide.position)).toEqual([200,150])
   await drag(5,5,200,130);await page.mouse.up()
   await expect(page.getByRole('heading',{name:'已选 2 个图层',exact:true})).toBeVisible()
   const before=await exportPixels(page)
@@ -117,7 +121,7 @@ test('smart drag, marquee and draggable guides work at actual canvas coordinates
     const preview=await new Promise<string>((resolve,reject)=>{const request=database.transaction('templates').objectStore('templates').getAll();request.onsuccess=()=>resolve(request.result[0].preview);request.onerror=()=>reject(request.error)});database.close()
     const bitmap=await createImageBitmap(await(await fetch(preview)).blob()),canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height
     const context=canvas.getContext('2d')!;context.drawImage(bitmap,0,0);bitmap.close()
-    return [Array.from(context.getImageData(97,200,1,1).data),Array.from(context.getImageData(110,40,1,1).data)]
+    return [Array.from(context.getImageData(200,200,1,1).data),Array.from(context.getImageData(100,150,1,1).data)]
   })
   expect(cleanPreview).toEqual([[255,255,255,255],[255,255,255,255]])
 })
@@ -127,12 +131,12 @@ for(const width of [320,390]) test(`phone selection, group alignment, layer lock
   await page.goto('/#/create/canvas/blank?width=400&height=300')
   await expect(page.getByLabel('创作画板')).toBeVisible({timeout:15000})
   await addBox(page,20,40,true);await addBox(page,120,80,true)
-  await page.getByRole('button',{name:'控件与图层',exact:true}).click()
+  await page.getByRole('tab',{name:'控件与图层',exact:true}).click()
   await page.getByRole('button',{name:'多选图层',exact:true}).click()
   // The newly added box is selected already; tap the other layer to add it.
   await page.locator('.layer-select').last().click()
   await expect(page.locator('.multi-select-hint')).toContainText('已选 2 个图层')
-  await page.getByRole('button',{name:'属性',exact:true}).click()
+  await page.getByRole('tab',{name:'属性',exact:true}).click()
   await page.getByRole('button',{name:'顶对齐',exact:true}).click()
   await page.getByRole('button',{name:'组合',exact:true}).click()
   await page.getByRole('button',{name:'锁定所选',exact:true}).click()
@@ -152,10 +156,10 @@ for(const width of [320,390]) test(`phone selection, group alignment, layer lock
   await page.getByRole('link',{name:'继续编辑',exact:true}).click()
   await expect(page.getByLabel('创作画板')).toBeVisible({timeout:15000})
   await page.getByRole('button',{name:'打开编辑面板',exact:true}).click()
-  await page.getByRole('button',{name:'控件与图层',exact:true}).click()
+  await page.getByRole('tab',{name:'控件与图层',exact:true}).click()
   await expect(page.locator('.layer-lock input:checked')).toHaveCount(2)
   await page.locator('.layer-select').first().click()
-  await page.getByRole('button',{name:'属性',exact:true}).click()
+  await page.getByRole('tab',{name:'属性',exact:true}).click()
   await expect(page.getByRole('button',{name:'解锁所选',exact:true})).toBeEnabled()
   await expect(page.getByRole('button',{name:'左对齐',exact:true})).toBeDisabled()
 })

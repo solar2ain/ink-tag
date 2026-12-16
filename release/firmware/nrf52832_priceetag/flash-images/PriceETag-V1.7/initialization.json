@@ -1,0 +1,31 @@
+{
+  "sourceProfile": "base",
+  "mainFlashSha256": "53a27f485b160c004df409a9d4023efe02bdbda754ab3391c0b22706b8a0cc31",
+  "buildTarget": "nrf52832_priceetag",
+  "layout": "N3V1",
+  "configurationFile": "board.toml",
+  "files": [
+    {
+      "path": "board.toml",
+      "bytes": 738,
+      "sha256": "3c0215157a3f1758fba335fd014a20b10b8cac4c14db8497130dfb28bbbce3ed"
+    },
+    {
+      "path": "InkTag-BASIC-0.2.3.4-nrf52832_priceetag-PriceETag-V1.7-flash.hex",
+      "bytes": 1474709,
+      "sha256": "ac13cc6e56a1f2788c240b9fbeaf6d427364ace44819367702442c56402147b4"
+    },
+    {
+      "path": "addresses.json",
+      "bytes": 916,
+      "sha256": "7885533cdcf3793e5c1b37d49046999f157b3459829d15e478965cef8d3c0ee6"
+    },
+    {
+      "path": "InkTag-BASIC-0.2.3.4-nrf52832_priceetag-full.zip",
+      "bytes": 429079,
+      "sha256": "dc5e713c1e2d35b216826b3354808f761afa4a3c6f892a7eec23b46dc4b70186"
+    }
+  ],
+  "initializationMode": "clean",
+  "schemaVersion": 3
+}

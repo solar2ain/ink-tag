@@ -60,6 +60,18 @@ For Nowa213R or unlisted panels, use actual device settings and release instruct
 
 ## Replacement-screen compatibility
 
+In WebUI, open Settings → Device settings → Display and select the custom resolution option to
+enter the controller width and height. Set the visible width, height, and X/Y
+offsets separately under Advanced settings. The offsets start at the
+controller's top-left corner. Rotation and mirroring change the orientation
+within that area. For a 128×250 controller with a 122×250 visible area, use
+128×250 for the controller and 122×250 for the visible area, then adjust the
+offset to match the panel edge. If a replacement screen shows stripes, check
+the controller resolution and driver profile first, then use an image with
+markers on all four edges to check the visible area.
+Select `BWR_BLACK_DIRECT` for UC8151 tri-color panels that use direct polarity
+for the black plane.
+
 ### GR5331 ZKC21V
 
 | Device | Supported screens and operations | Limits |

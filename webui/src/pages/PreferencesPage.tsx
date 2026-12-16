@@ -1,8 +1,10 @@
 import { useState, useSyncExternalStore } from 'react'
-import { Languages, MapPinned, Monitor, Settings2 } from 'lucide-react'
+import { Bluetooth, Languages, MapPinned, Monitor, Settings2 } from 'lucide-react'
 import { PageHeader } from '../components/PageHeader'
 import { getThemeMode, setThemeMode, subscribeTheme, type ThemeMode } from '../theme'
-import { setPreferences, useLanguage, usePreferences, type FindMapPreference, type LanguageMode } from '../preferences'
+import { setPreferences, useLanguage, usePreferences, type FindMapPreference, type ImageConfirmation, type LanguageMode } from '../preferences'
+import { inktagClient } from '../protocol/client'
+import { useDeviceStore } from '../store/device'
 
 export function PreferencesPage() {
   const en = useLanguage() === 'en'
@@ -14,7 +16,13 @@ export function ClientPreferences() {
   const language = useLanguage()
   const theme = useSyncExternalStore(subscribeTheme, getThemeMode, getThemeMode)
   const [unsaved, setUnsaved] = useState(false)
+  const connection = useDeviceStore(state => state.connection)
+  const defaultWindow = useDeviceStore(state =>
+    state.connection === 'connected' && !inktagClient.getImageWindowFallback() ? 2 : 1)
   const en = language === 'en'
+  const single = en ? 'One packet at a time' : '逐包确认'
+  const double = en ? 'Up to 2 packets pending' : '最多 2 包待确认'
+  const automatic = connection === 'connected' ? (defaultWindow === 2 ? double : single) : (en ? 'Follow device' : '跟随设备')
   return <>
     <section className="panel browser-preferences">
       <div className="panel-heading"><h2><Settings2 />{en ? 'Preferences' : '偏好'}</h2></div>
@@ -31,6 +39,21 @@ export function ClientPreferences() {
         <select aria-label={en ? 'Appearance' : '外观'} value={theme} onChange={(event) => setThemeMode(event.target.value as ThemeMode)}>
           <option value="system">{en ? 'Follow system' : '跟随系统'}</option><option value="light">{en ? 'Light' : '亮色模式'}</option><option value="dark">{en ? 'Dark' : '暗色模式'}</option>
         </select></div>
+      {([
+        ['imageSendConfirmation', en ? 'Bluetooth image confirmation' : '蓝牙传图确认间隔',
+          en ? 'Applies when sending an image directly to the screen.' : '用于蓝牙直传到屏幕。'],
+        ['imageSlotConfirmation', en ? 'Bluetooth slot confirmation' : '蓝牙写槽确认间隔',
+          en ? 'Applies when saving to an image slot, including replacement.' : '用于蓝牙写图槽，包括覆盖已有图片。'],
+      ] as const).map(([key, title, detail]) => <div key={key} className="preference-row">
+        <div><h3><Bluetooth />{title}</h3><p>{detail}</p></div>
+        <select aria-label={title} value={preferences[key]}
+          onChange={(event) => setUnsaved(!setPreferences({ [key]: event.target.value as ImageConfirmation }))}>
+          <option value="auto">{automatic}{en ? ' (default)' : '（默认）'}</option>
+          <option value="1">{single}</option>
+          <option value="2">{double}</option>
+        </select>
+      </div>)}
+      <p className="muted">{en ? 'Two packets require a compatible device and Bluetooth link. If the link falls back, the rest of the connection sends one packet at a time.' : '两包需要设备和蓝牙链路支持。传输回退后，本次连接继续逐包确认。'}</p>
       <p className="muted">{en ? 'Clearing this site’s browser data resets these preferences. Other hosts or ports have separate settings.' : '清除此网站的浏览器数据会重置偏好；不同主机名或端口的设置相互独立。'}</p>
       {unsaved && <p role="status">{en ? 'Browser storage is unavailable. Changes apply to this session only.' : '浏览器存储不可用，当前选择仅在本次打开期间有效。'}</p>}
     </section>

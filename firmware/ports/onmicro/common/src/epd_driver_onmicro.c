@@ -248,7 +248,7 @@ void EPD_GPIO_Uninit(void) {
     pinMode(EPD_BUSY_PIN, DEFAULT);
     pinMode(EPD_BS_PIN, DEFAULT);
     if (EPD_EN_PIN != UINT8_MAX &&
-        EPD_EN_PIN == inktag_om_panel_idle_en_pin()) {
+        EPD_EN_PIN == inktag_om_panel_idle_en_pin(inktag_om_board_identity())) {
         /* Retain the exact-board EN-off level without a GPIO-init rail pulse. */
         pin_config_t pin={EPD_EN_PIN,{PINMUX_GPIO_MODE_CFG},PMU_PIN_MODE_PP,PMU_PIN_DRIVER_CURRENT_NORMAL};
         gpio_config_t gpio={OM_GPIO0,(uint8_t)EPD_EN_PIN,GPIO_DIR_OUTPUT,

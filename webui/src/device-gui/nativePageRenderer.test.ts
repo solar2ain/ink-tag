@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { DEVICE_BATTERY_RED_MAX_MV, drawDevicePowerStatus } from './deviceGuiComponents'
+import { drawDevicePowerStatus } from './deviceGuiComponents'
+import { DEVICE_BATTERY_RED_MAX_MV } from './batteryStatus'
 import { describe, expect, it } from 'vitest'
 import golden from './nativePageGolden.generated.json'
 import v1CandidateGolden from './layoutV1CandidateGolden.generated.json'
@@ -203,7 +204,8 @@ describe('v1 browser layout candidate', () => {
       expect(geometry.qrX).toBeGreaterThanOrEqual(0)
       expect(geometry.qrX + geometry.qrSide).toBeLessThanOrEqual(divider)
       const options = { width, height, page: 'device-info' as const, layoutRevision: 'v1' as const,
-        bluetoothName: 'IKT_NRF_6775', boardName: 'nrf52832_priceetag', boardNameShort: 'priceetag' }
+        bluetoothName: 'IKT_NRF_6775', boardName: 'nrf52832_priceetag', boardNameShort: 'priceetag',
+        firmwareVersion: deviceQrGolden.firmwareVersion }
       const frame = renderFirmwareNativePage({ ...options, deviceInfoQr: qr })
       const reference = renderFirmwareNativePage(options)
       for (let y = header; y < height - footer; ++y) {
@@ -225,7 +227,7 @@ describe('v1 browser layout candidate', () => {
 
   for (const fixture of deviceQrGolden.metadataCases) {
     it(`${fixture.width}x${fixture.height}/${fixture.bluetoothName} separates Name/BLE with shipping-C pixel parity`, () => {
-      const frame = renderFirmwareNativePage({ ...fixture, page: 'device-info', layoutRevision: 'v1',
+      const frame = renderFirmwareNativePage({ ...fixture, page: 'device-info', layoutRevision: 'v1', firmwareVersion: deviceQrGolden.firmwareVersion,
         boardName: 'nrf52832_priceetag', boardNameShort: 'priceetag' })
       let hash = 2166136261
       for (const pixel of frame.pixels) hash = Math.imul(hash ^ pixel, 16777619) >>> 0
@@ -279,7 +281,7 @@ describe('v1 browser layout candidate', () => {
   for (const fixture of v1CandidateGolden.boardNames) {
     it(`${fixture.width}x${fixture.height}/${fixture.boardName}/${fixture.edition} matches the C board-name oracle`, async () => {
       const frame = renderFirmwareNativePage({ ...fixture, page: 'device-info',
-        edition: fixture.edition as 'base' | 'pro', layoutRevision: 'v1' })
+        edition: fixture.edition as 'base' | 'pro', layoutRevision: 'v1', firmwareVersion: v1CandidateGolden.firmwareVersion })
       expect(await sha256(frame.pixels)).toBe(fixture.pixelSha256)
     })
   }
@@ -334,7 +336,7 @@ describe('v1 browser layout candidate', () => {
         page: asset.page as NativePageKind,
         nativeUiScale: scaleEnumByPercent[asset.scalePercent],
         edition: asset.edition as 'base' | 'pro',
-        layoutRevision: 'v1',
+        layoutRevision: 'v1', firmwareVersion: v1CandidateGolden.firmwareVersion,
       })
       expect(await sha256(frame.pixels), `${asset.width}x${asset.height}/${asset.page}/${asset.edition}`).toBe(asset.pixelSha256)
     })

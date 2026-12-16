@@ -25,7 +25,7 @@ export function LeaferEditorPage() {
   if (!savedSource && ((!template && !(templateId === 'blank' && fixedSize)) || (template && fixedSize && (template.width !== width || template.height !== height)))) {
     return <div className="page empty-state"><h2>模板与分辨率不匹配</h2><p>请从创作页重新选择固定尺寸模板。</p></div>
   }
-  return <RichTextSelectionProvider><Lab key={`${templateId}:${width}x${height}:${requestedMode}:${params.get('page') || params.get('template') || 'new'}`}
+  return <RichTextSelectionProvider><Lab key={`${templateId}:${width}x${height}:${requestedMode}:${params.get('page') || params.get('template') || params.get('imageDraft') || 'new'}`}
     initialTemplateId={templateId} initialWidth={template?.width ?? width} initialHeight={template?.height ?? height}
-    initialColor={color} initialPageMode={requestedMode as PageMode | undefined} savedPageId={params.get('page') || undefined} sourceTemplateId={params.get('page') ? undefined : params.get('template') || undefined} embedded /></RichTextSelectionProvider>
+    imageDraft={templateId === 'blank' && !params.has('page') && !params.has('template') ? params.get('imageDraft') || undefined : undefined} initialColor={color} initialPageMode={requestedMode as PageMode | undefined} savedPageId={params.get('page') || undefined} sourceTemplateId={params.get('page') ? undefined : params.get('template') || undefined} embedded /></RichTextSelectionProvider>
 }

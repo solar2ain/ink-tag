@@ -702,7 +702,7 @@
         let failed = false;
         try {
             const service = await scope.step('发现升级服务', () => server.getPrimaryService(SERVICE_UUID), 45000, true);
-            transport = new Transport(service, scope);
+            transport = new Transport(service, scope, Math.min(DEFAULT_PACKET_SIZE, server.maxWrite ?? DEFAULT_PACKET_SIZE));
             await transport.open();
             const target = await queryTarget(transport);
             if (target[5] !== 0) throw new Error('当前设备仍是 GR 应用，不是固定 Recovery');
@@ -732,7 +732,7 @@
         let modeWriteSettled = false;
         try {
             const service = await scope.step('发现升级服务', () => server.getPrimaryService(SERVICE_UUID), 45000, true);
-            transport = new Transport(service, scope);
+            transport = new Transport(service, scope, Math.min(DEFAULT_PACKET_SIZE, server.maxWrite ?? DEFAULT_PACKET_SIZE));
             await transport.open();
             const target = await queryTarget(transport);
             if (target[5] !== 1) throw new Error('当前设备不是 GR 应用，未发送进入命令');
@@ -838,7 +838,7 @@
                     record.lostConnection = false;
                 }
             }
-            record.transport = new Transport(service, scope);
+            record.transport = new Transport(service, scope, Math.min(DEFAULT_PACKET_SIZE, server.maxWrite ?? DEFAULT_PACKET_SIZE));
             await record.transport.open();
             const target = await queryTarget(record.transport, record.pkg);
             const { saveAddress, applicationMode } = attestTarget(target, record.pkg);

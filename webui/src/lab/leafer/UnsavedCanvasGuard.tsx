@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom'
 import { useBlocker } from 'react-router-dom'
 
 /** Router-owned blocking also covers browser Back, without losing the BLE session. */
-export function UnsavedCanvasGuard({ dirty, save, draft, discard }: {
-  dirty: boolean; save: () => Promise<boolean>; draft: () => Promise<boolean>; discard: () => Promise<boolean>
+export function UnsavedCanvasGuard({ dirty, save, discard }: {
+  dirty: boolean; save: () => Promise<boolean>; discard: () => Promise<boolean>
 }) {
   const blocker = useBlocker(dirty), dialog = useRef<HTMLDivElement>(null)
   const pending = useRef(false), [busy, setBusy] = useState(false), [error, setError] = useState('')
@@ -39,11 +39,10 @@ export function UnsavedCanvasGuard({ dirty, save, draft, discard }: {
         else if (!event.shiftKey && document.activeElement === fields.at(-1)) { event.preventDefault(); fields[0]?.focus() }
       }
     }}>
-    <h2 id="unsaved-canvas-title">保存画板修改？</h2><p>当前修改尚未保存。草稿仅暂存在此浏览器，下次打开同一画板时恢复，不会加入页面库或发送到设备。</p>
+    <h2 id="unsaved-canvas-title">保存画板修改？</h2><p>当前修改尚未保存。</p>
     {error && <p role="alert">{error}</p>}
     <footer><button className="button secondary" disabled={busy} onClick={() => blocker.reset()}>继续编辑</button>
-      <button className="button secondary" disabled={busy} onClick={() => void leave(discard)}>不保存</button>
-      <button className="button secondary" disabled={busy} onClick={() => void leave(draft)}>暂存草稿</button>
-      <button className="button primary" disabled={busy} onClick={() => void leave(save)}>保存页面</button></footer>
+      <button className="button secondary" disabled={busy} onClick={() => void leave(discard)}>放弃修改</button>
+      <button className="button primary" disabled={busy} onClick={() => void leave(save)}>保存并离开</button></footer>
   </div></div>, document.body)
 }

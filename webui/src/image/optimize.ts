@@ -1,8 +1,10 @@
-import { applyImageAdjustments, ditherImage, replaceColors, type DitherImageOptions, type PaletteColorEntry, type ProcessingPresetName } from 'epdoptimize'
+import { tintPreviewWhite, inkPreviewWhiteRgb } from '../../../packages/inktag-client-core/src/paper-preview'
+import { applyImageAdjustments, ditherImage, replaceColors, type CanvasLike, type DitherImageOptions, type PaletteColorEntry, type ProcessingPresetName } from 'epdoptimize'
 import { legacyAdjustFrame, legacyDitherFrame, previewFrameToNative, supportsLegacyPalette, type LegacyImageAlgorithm } from './dither'
 import { paletteForColor } from './processing'
 import { remapCoolColors } from './warmColors'
 import type { RgbaFrame } from '../protocol/screen'
+export { imageDefaults } from './defaults'
 
 export type ImageAlgorithm =
   | 'auto' | 'none' | 'floydSteinberg' | 'atkinson' | 'jarvis' | 'stucki' | 'burkes'
@@ -133,6 +135,13 @@ function restoreUncoveredCanvas(mask: HTMLCanvasElement | undefined, output: HTM
   outputContext.putImageData(image, 0, 0)
 }
 
+function putFrame(canvas: HTMLCanvasElement, frame: RgbaFrame) {
+  const context = canvas.getContext('2d')!
+  const data = context.createImageData(frame.width, frame.height)
+  data.data.set(frame.data)
+  context.putImageData(data, 0, 0)
+}
+
 export async function optimizeCanvas(
   source: HTMLCanvasElement,
   preview: HTMLCanvasElement,
@@ -140,6 +149,8 @@ export async function optimizeCanvas(
   options: OptimizeOptions,
   adjustedOutput?: HTMLCanvasElement,
   coverageMask?: HTMLCanvasElement,
+  createCanvas = () => document.createElement('canvas'),
+  engineCanvas: (canvas: HTMLCanvasElement) => CanvasLike = canvas => canvas,
 ) {
   preview.width = source.width
   preview.height = source.height
@@ -148,13 +159,13 @@ export async function optimizeCanvas(
   const palette = calibratedPalette(options.color)
   const targetPalette = paletteForColor(options.color)
   const screenWhite = targetPalette.find((entry) => entry.name === '白') || targetPalette[targetPalette.length - 1]
-  const adjusted = document.createElement('canvas')
+  const adjusted = createCanvas()
   adjusted.width = source.width
   adjusted.height = source.height
   if (options.preset === 'balanced') {
     adjusted.getContext('2d')!.drawImage(source, 0, 0)
   } else {
-    await applyImageAdjustments(source, adjusted, {
+    await applyImageAdjustments(engineCanvas(source), engineCanvas(adjusted), {
       palette,
       processingPreset: options.preset,
       adjustmentEngine: 'auto',
@@ -164,20 +175,24 @@ export async function optimizeCanvas(
   const adjustedImage = adjustedContext.getImageData(0, 0, adjusted.width, adjusted.height)
   if (options.warmColors) remapCoolColors(adjustedImage.data, options.color)
   const contrastedFrame = legacyAdjustFrame(adjustedImage, options.contrast, options.brightness ?? 0)
-  adjustedContext.putImageData(new ImageData(new Uint8ClampedArray(contrastedFrame.data), contrastedFrame.width, contrastedFrame.height), 0, 0)
+  putFrame(adjusted, contrastedFrame)
   restoreUncoveredCanvas(coverageMask, adjusted, [255, 255, 255])
   if (adjustedOutput) {
     adjustedOutput.width = adjusted.width
     adjustedOutput.height = adjusted.height
-    adjustedOutput.getContext('2d')!.drawImage(adjusted, 0, 0)
+    const ctx=adjustedOutput.getContext('2d')!
+    const pixels=adjustedContext.getImageData(0,0,adjusted.width,adjusted.height)
+    tintPreviewWhite(pixels.data)
+    ctx.putImageData(pixels,0,0)
   }
 
   const previewFrame = directPreviewFrame(contrastedFrame, options)
   if (previewFrame) {
-    preview.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(previewFrame.data), previewFrame.width, previewFrame.height), 0, 0)
     const nativeFrame = previewFrameToNative(previewFrame, targetPalette)
-    device.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(nativeFrame.data), nativeFrame.width, nativeFrame.height), 0, 0)
-    restoreUncoveredCanvas(coverageMask, preview, screenWhite.perceived)
+    tintPreviewWhite(previewFrame.data, screenWhite.perceived)
+    putFrame(preview, previewFrame)
+    putFrame(device, nativeFrame)
+    restoreUncoveredCanvas(coverageMask, preview, inkPreviewWhiteRgb)
     restoreUncoveredCanvas(coverageMask, device, screenWhite.rgb)
     return
   }
@@ -192,19 +207,23 @@ export async function optimizeCanvas(
     dynamicRangeCompression: { mode: 'off' },
     edgePreservation: { enabled: true, strength: options.algorithm === 'bayer' ? .85 : .55, threshold: .16, radius: 1 },
   }
-  await ditherImage(adjusted, preview, { ...ditherOptions, ...algorithmOptions(options.algorithm) })
+  await ditherImage(engineCanvas(adjusted), engineCanvas(preview), { ...ditherOptions, ...algorithmOptions(options.algorithm) })
   if (options.algorithm !== 'none' && options.strength < 1) {
-    const quantized = document.createElement('canvas')
+    const quantized = createCanvas()
     quantized.width = source.width
     quantized.height = source.height
-    await ditherImage(adjusted, quantized, { ...ditherOptions, ditheringType: 'quantizationOnly' })
+    await ditherImage(engineCanvas(adjusted), engineCanvas(quantized), { ...ditherOptions, ditheringType: 'quantizationOnly' })
     const previewContext = preview.getContext('2d')!
     const previewImage = previewContext.getImageData(0, 0, preview.width, preview.height)
     const quantizedImage = quantized.getContext('2d')!.getImageData(0, 0, quantized.width, quantized.height)
     mixDitherStrength(previewImage.data, quantizedImage.data, preview.width, options.strength)
     previewContext.putImageData(previewImage, 0, 0)
   }
-  replaceColors(preview, device, palette)
-  restoreUncoveredCanvas(coverageMask, preview, screenWhite.perceived)
+  replaceColors(engineCanvas(preview), engineCanvas(device), palette)
+  const previewContext=preview.getContext('2d')!
+  const pixels=previewContext.getImageData(0,0,preview.width,preview.height)
+  tintPreviewWhite(pixels.data,screenWhite.perceived)
+  previewContext.putImageData(pixels,0,0)
+  restoreUncoveredCanvas(coverageMask, preview, inkPreviewWhiteRgb)
   restoreUncoveredCanvas(coverageMask, device, screenWhite.rgb)
 }

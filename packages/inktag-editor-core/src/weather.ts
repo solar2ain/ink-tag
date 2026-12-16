@@ -9,15 +9,17 @@ export type WeatherData = { schema: 1; label: string; timezone: string; observed
 export const weatherLabels: Record<WeatherField, string> = { location: '地点', date:'年月日', 'day-number':'大字日期', weekday:'星期', 'lunar-date':'农历', temperature: '当前温度', 'feels-like': '体感温度', humidity: '相对湿度', wind: '风速', summary: '天气状况', updated: '更新时间', icon: '天气图标', 'temperature-chart': '24小时温湿度', 'rain-chart': '降水概率柱状图', forecast: '未来天气', attribution: '数据来源' }
 
 /** Provider-local calendar date: never the browser/host clock or timezone. */
-export function weatherCalendarLabels(d:Pick<WeatherData,'observed_at'>) {
+export type WeatherLunarFormatter = (year: number, month: number, day: number) => string
+export function weatherCalendarLabels(d:Pick<WeatherData,'observed_at'>, formatLunar?: WeatherLunarFormatter) {
   const [year,month,day]=d.observed_at.slice(0,10).split('-').map(Number)
-  const date=new Date(Date.UTC(year!,month!-1,day!,12))
+  const date=new Date(Date.UTC(year,month-1,day,12))
+  const labels = { date: `${year}年${month}月${day}日`, weekday: `星期${'日一二三四五六'[date.getUTCDay()]}` }
+  if (formatLunar) return { ...labels, 'lunar-date': formatLunar(year, month, day) }
   const parts=new Intl.DateTimeFormat('zh-CN-u-ca-chinese',{month:'long',day:'numeric',timeZone:'UTC'}).formatToParts(date)
   const lunarMonth=parts.find(p=>p.type==='month')!.value
   const lunarDay=Number(parts.find(p=>p.type==='day')!.value)
   const days=['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十']
-  return {date:`${year}年${month}月${day}日`,weekday:`星期${'日一二三四五六'[date.getUTCDay()]}`,
-    'lunar-date':`${lunarMonth}${days[lunarDay-1]}`}
+  return { ...labels, 'lunar-date': `${lunarMonth}${days[lunarDay-1]}` }
 }
 const finite = (n: unknown, low: number, high: number): n is number => typeof n === 'number' && Number.isFinite(n) && n >= low && n <= high
 export function validWeatherSource(source: unknown): source is WeatherSource {
@@ -51,12 +53,11 @@ export type WeatherPrimitive = { kind: 'text'; x: number; y: number; width: numb
   | { kind: 'rect'; x: number; y: number; width: number; height: number; color: string }
 type Box = { width: number; height: number; style: {fontSize: number; color: string; bold?: boolean; align?: 'left'|'center'|'right'}; hostWeather?: WeatherBinding }
 /** Coordinates are relative to the editable widget. Browser and CLI consume the same plan. */
-export function weatherPrimitives(w: Box, d: WeatherData): WeatherPrimitive[] {
+export function weatherPrimitives(w: Box, d: WeatherData, formatLunar?: WeatherLunarFormatter): WeatherPrimitive[] {
   const field = w.hostWeather?.field, width = w.width, height = w.height, color = w.style.color, size = w.style.fontSize
   const text = (value: string, x=0, y=0, ww=width, hh=height, fontSize=size, align=w.style.align): WeatherPrimitive => ({kind:'text',x,y,width:ww,height:hh,text:value,size:fontSize,color,bold:w.style.bold,align})
   const line = (x:number,y:number,x2:number,y2:number,ink=color,thickness=1): WeatherPrimitive => ({kind:'line',x,y,x2,y2,color:ink,thickness})
   const summary=weatherSummary(d.code)
-  const calendar=weatherCalendarLabels(d)
   if(field==='day-number') {
     const day=Number(d.observed_at.slice(8,10)),count=String(day).length
     const scale=Math.max(1,Math.floor(Math.min((width/count-2)/11,(height-2)/20,size/20)))
@@ -74,7 +75,7 @@ export function weatherPrimitives(w: Box, d: WeatherData): WeatherPrimitive[] {
     return runs.map((run,i)=>{const ww=units[i]*fontSize,p={...text(run,x,0,ww,height,fontSize,'center'),color:i%2?'#000000':color};x+=ww;return p})
   }
   const values = {location:d.label,temperature:`${Math.round(d.temperature)}°`, 'feels-like':`体感 ${Math.round(d.feels_like)}°`,humidity:`湿度 ${Math.round(d.humidity)}%`,wind:`风速 ${Math.round(d.wind)} km/h`,summary:summary==='晴间多云'&&width<size*4?'多云':summary,updated:`${d.observed_at.slice(11,16)}${width>=size*6?' 更新':''}`,attribution:d.attribution}
-  if(field && field in calendar)return [text(calendar[field as keyof typeof calendar])]
+  if (field === 'weekday' || field === 'lunar-date') return [text(weatherCalendarLabels(d, formatLunar)[field])]
   if (field && field in values) {
     const value=values[field as keyof typeof values]
     return [text(value,0,0,width,height,field==='temperature'?Math.min(size,width/(value.length*.65)):size)]

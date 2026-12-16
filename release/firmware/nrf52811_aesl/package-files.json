@@ -2,24 +2,24 @@
   "schemaVersion": 1,
   "files": {
     "bundle.json": {
-      "bytes": 501,
-      "sha256": "62204179a06eef39853faa1993d9f8374bf4d7ae87bfe940efc2deb20ce3e5cb"
+      "bytes": 519,
+      "sha256": "86d4368f2ca0d8fb5a1c27c204e06ae1930298631e81b652f867b51f69957fff"
     },
-    "full/InkTag-BASIC-0.2.2.3-nrf52811_aesl-full.zip": {
-      "bytes": 281692,
-      "sha256": "3026b3439426534002d16117f5a52fe8c41734491859426600dbaec24957db35"
+    "full/InkTag-BASIC-0.2.3.4-nrf52811_aesl-full.zip": {
+      "bytes": 281672,
+      "sha256": "27dbaedfcd1678dd5770c0a5be349892e2b63f2c3bee6d5c9c5b70636e8409d9"
     },
-    "ota/InkTag-BASIC-0.2.2.3-nrf52811_aesl-ota.zip": {
-      "bytes": 54724,
-      "sha256": "1cb7787c0638a2198aba5a25db93a746c3c03d20fd316c5fdf9f9228016f7139"
+    "ota/InkTag-BASIC-0.2.3.4-nrf52811_aesl-ota.zip": {
+      "bytes": 54698,
+      "sha256": "a748345b775f3507b9e2aad46d67de238b8da687b70e7471e408c177f947545e"
     },
     "README.en.md": {
       "bytes": 1872,
-      "sha256": "3591ce5015615121db1b00b76a5abbc6b0f9bb88a61eb10b47ae7e257442313d"
+      "sha256": "7351b4dd638d1054518c5268eedb64fbe4e205ab3cde8f55fb6f9f90785ed086"
     },
     "README.md": {
       "bytes": 1722,
-      "sha256": "9a6fa64104432df20ced2841a993a0ef6fdc3ff2ca15af144abf0e24b28e2baa"
+      "sha256": "e4049e6a96f331ea4521b6ceb7ecf4604520be832debdaecda63f41e788e527f"
     },
     "THIRD_PARTY_NOTICES.md": {
       "bytes": 13008,
@@ -56,6 +56,14 @@
     "tools/generate-hex.bat": {
       "bytes": 425,
       "sha256": "d71337c6658c60d3c983b4008cf32c53d98bf594b650649af36a582b68093117"
+    },
+    "tools/INITIALIZATION.en.md": {
+      "bytes": 7166,
+      "sha256": "e8ea5f8e01b0cffaf9223eef4d6083a59fca6dbba8788ead779d6eb9e0bea426"
+    },
+    "tools/INITIALIZATION.md": {
+      "bytes": 6568,
+      "sha256": "401de6245026c65088e0334ace832aa477a071608657577ad71212233f145e20"
     },
     "tools/internal/external-full-writer.c": {
       "bytes": 6780,
@@ -94,8 +102,8 @@
       "sha256": "8a90af49831b9e3aa5a787d2676057ca97d0fb54683ac75fda06bd0adfc227bb"
     },
     "tools/internal/initialization-screen-rules.json": {
-      "bytes": 9206,
-      "sha256": "e1d4d86ebea762a5c4606f8d603bc22f27b56adec05f1471be508c59b248b95a"
+      "bytes": 7431,
+      "sha256": "892c614d2284eb797067b64975d0308e2b83f9c87279e41a2dce8d404aa5fc8f"
     },
     "tools/internal/initialization-session.ps1": {
       "bytes": 17001,
@@ -105,9 +113,17 @@
       "bytes": 13666,
       "sha256": "4876c4a9dc034b7db41402f2826cf004b352f35ece152425d351e79712d4105b"
     },
+    "tools/LICENSE.native": {
+      "bytes": 34523,
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+    },
     "tools/native-tools.json": {
-      "bytes": 3431,
-      "sha256": "09e6075fb45058d7486dce7b95cbb9bd277a4c1ea1b04ff7ae3cfdfa7ec9c051"
+      "bytes": 3988,
+      "sha256": "75b4e93ec51c6902a0d964a5c868713b5aba24a3499b043f24da992ad06f8502"
+    },
+    "tools/THIRD_PARTY_NATIVE.md": {
+      "bytes": 9310,
+      "sha256": "9f4f79d05f5242a2445069a993201ee6d3a34c846bfe4a548e82eefa92470fda"
     }
   }
 }

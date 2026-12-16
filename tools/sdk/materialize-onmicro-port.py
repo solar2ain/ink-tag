@@ -653,7 +653,6 @@ def main() -> int:
                  "inktag_om_activation.c", "inktag_om_activation.h",
                   "inktag_om_brand.c", "inktag_om_brand.h",
                   "inktag_om_features.h", "inktag_om_findmy.c", "inktag_om_findmy.h",
-                   "inktag_om_findmy_storage.h",
                   "inktag_om_p224_uecc.c", "inktag_om_p224_uecc.h",
                   "inktag_om_flash_layout.h",
                  "inktag_om_health.c", "inktag_om_health.h",

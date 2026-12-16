@@ -1,3 +1,4 @@
+#include <string.h>
 /* Generic UC controller execution/transfer implementation: InkTag, 2026-11-04.
  * Specification: docs/research/2026-11-04-tlsr-ssd-uc-rewrite-spec.md.
  * Existing copyright and license terms remain in force; no whole-file
@@ -116,20 +117,14 @@ static void UC8xxx_WriteInvertedData(const uint8_t* data, uint8_t len) {
     }
 }
 
-static void UC8xxx_WriteRows(const uint8_t* data, uint16_t stride, uint8_t row_len,
-                             uint16_t height, uint8_t fallback, bool invert) {
+static void UC8xxx_WriteRows(const uint8_t* data, uint8_t stride,
+                             uint16_t height, bool invert) {
     uint8_t fill[128];
-    if (data == NULL) {
-        for (uint8_t i = 0; i < row_len; i++) fill[i] = invert ? (uint8_t)~fallback : fallback;
-    }
-    for (uint16_t y = 0; y < height; y++) {
-        if (data == NULL) {
-            EPD_WriteData(fill, row_len);
-        } else if (invert) {
-            UC8xxx_WriteInvertedData(data + y * stride, row_len);
-        } else {
-            EPD_WriteData((uint8_t*)(data + y * stride), row_len);
-        }
+    if (!data) memset(fill, invert ? 0x00 : 0xFF, stride);
+    for (uint16_t y = 0; y < height; ++y) {
+        if (!data) EPD_WriteData(fill, stride);
+        else if (invert) UC8xxx_WriteInvertedData(data + y * stride, stride);
+        else EPD_WriteData((uint8_t*)(data + y * stride), stride);
     }
 }
 
@@ -173,9 +168,9 @@ int8_t UC8xxx_ReadTemp(epd_model_t* epd) {
 }
 
 static void UC8xxx_SetWindow(epd_model_t* epd, uint16_t x, uint16_t y, uint16_t w, uint16_t h) {
-    (void)epd;
     uint16_t left = x & 0xFFF8u;
     uint16_t right = (x + w - 1) | 7;
+    if (right >= epd->width) right = epd->width - 1u;
     uint16_t bottom = y + h - 1;
     EPD_Write(UC8xxx_PTL, left >> 8, left & 255, right >> 8, right & 255,
               y >> 8, y & 255, bottom >> 8, bottom & 255, 0x00);
@@ -289,7 +284,7 @@ void UC8xxx_Clear(epd_model_t* epd, bool refresh) {
 #if INKTAG_EPD_ENABLE_UC8159
     if (epd->ic == DRV_IC_UC8159) {
         EPD_WriteCmd(UC8xxx_DTM1);
-        for (uint32_t pairs = bytes * 4; pairs != 0; --pairs) EPD_WriteByte(0x33);
+        for (uint32_t pairs = (uint32_t)(epd->width / 2u) * epd->height; pairs != 0; --pairs) EPD_WriteByte(0x33);
     } else
 #endif
     {
@@ -304,7 +299,8 @@ void UC8176_WriteImage(epd_model_t* epd, uint8_t* black, uint8_t* color, uint16_
                        uint16_t h) {
     uint16_t stride = (w + 7) / 8;
     bool global_bwr = UC8xxx_IsUC8151Bwr(epd);
-    bool windowed = !global_bwr && !UC8xxx_IsHanshowNowa213(epd);
+    bool nowa = UC8xxx_IsHanshowNowa213(epd);
+    bool windowed = !global_bwr && !nowa;
     x &= 0xFFF8u;
     w = stride * 8;
     if (x + w > epd->width || y + h > epd->height) return;
@@ -312,20 +308,19 @@ void UC8176_WriteImage(epd_model_t* epd, uint8_t* black, uint8_t* color, uint16_
         EPD_WriteCmd(UC8xxx_PTIN);
         UC8xxx_SetWindow(epd, x, y, w, h);
     }
-    const uint8_t *source = black;
-    uint8_t first = epd->color == COLOR_BWR ? 0 : 1;
-    for (uint8_t index = first; index < 2; ++index) {
-        EPD_WriteCmd(index == 0 ? UC8xxx_DTM1 : UC8xxx_DTM2);
-        UC8xxx_WriteRows(source, stride, (uint8_t)stride, h, 0xFF,
-                         global_bwr || (index != 0 && UC8xxx_IsHanshowNowa213(epd)));
-        source = color;
+    if (epd->color == COLOR_BWR) {
+        EPD_WriteCmd(UC8xxx_DTM1);
+        UC8xxx_WriteRows(black, stride, h, global_bwr);
+        black = color;
     }
+    EPD_WriteCmd(UC8xxx_DTM2);
+    UC8xxx_WriteRows(black, stride, h, global_bwr || nowa);
     if (windowed) EPD_WriteCmd(UC8xxx_PTOUT);
 }
 
 #if INKTAG_EPD_ENABLE_UC8159
-static void UC8159_SendPixel(uint8_t black_data, uint8_t color_data) {
-    for (uint8_t bit = 0x80; bit != 0; bit >>= 2) {
+static void UC8159_SendPixels(uint8_t black_data, uint8_t color_data, uint8_t pairs) {
+    for (uint8_t bit = 0x80; pairs != 0; --pairs, bit >>= 2) {
         uint8_t next = bit >> 1;
         uint8_t left = !(color_data & bit) ? 4 : (!(black_data & bit) ? 0 : 3);
         uint8_t right = !(color_data & next) ? 4 : (!(black_data & next) ? 0 : 3);
@@ -335,17 +330,25 @@ static void UC8159_SendPixel(uint8_t black_data, uint8_t color_data) {
 
 void UC8159_WriteImage(epd_model_t* epd, uint8_t* black, uint8_t* color, uint16_t x, uint16_t y, uint16_t w,
                        uint16_t h) {
-    uint16_t stride = (w + 7) / 8;
+    uint16_t stride = (w + 7u) / 8u;
     x &= 0xFFF8u;
-    w = stride * 8;
-    if (x + w > epd->width || y + h > epd->height) return;
+    if (x + w > epd->width || y + h > epd->height || (w & 1u)) return;
+    w = stride * 8u;
+    if (x + w > epd->width) w = epd->width - x;
     EPD_WriteCmd(UC8xxx_PTIN);
     UC8xxx_SetWindow(epd, x, y, w, h);
     EPD_WriteCmd(UC8xxx_DTM1);
-    uint32_t count = (uint32_t)(w / 8) * h;
-    for (uint32_t offset = 0; offset < count; ++offset)
-        UC8159_SendPixel(black == NULL ? 0xFF : black[offset],
-                         color == NULL ? 0xFF : color[offset]);
+    /* Packed bitplanes pad the last input byte; DTM1 does not pad pixel pairs. */
+    for (uint16_t row = 0; row < h; ++row) {
+        for (uint16_t column = 0; column < stride; ++column) {
+            uint16_t pixels = w - column * 8u;
+            UC8159_SendPixels(black ? black[column] : 0xFFu,
+                              color ? color[column] : 0xFFu,
+                              pixels < 8u ? pixels / 2u : 4u);
+        }
+        if (black) black += stride;
+        if (color) color += stride;
+    }
     EPD_WriteCmd(UC8xxx_PTOUT);
 }
 #endif

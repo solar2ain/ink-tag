@@ -7,8 +7,7 @@
 
 /* Exact-board electrical fact only; an absent pin must never be driven.
  * Keep boot handoff and completed/cancelled refresh teardown consistent. */
-static inline uint8_t inktag_om_panel_idle_en_pin(void) {
-    inktag_om_board_t board = inktag_om_board_identity();
+static inline uint8_t inktag_om_panel_idle_en_pin(inktag_om_board_t board) {
     return board == INKTAG_OM_BOARD_ZKC21B ||
            board == INKTAG_OM_BOARD_ZKC42B ||
            board == INKTAG_OM_BOARD_ZKC21V ?

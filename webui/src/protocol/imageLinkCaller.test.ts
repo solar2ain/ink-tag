@@ -3,6 +3,7 @@ import { acquireImageLink } from './imageLink'
 import { InkTagClient, ProtocolV2Error } from './client'
 import { CommandV2, StatusV2, CapabilityV2, CapabilityExtensionV2, TransferDescriptorFlagV2 } from './generatedCommandsV2'
 import * as packbits from './packbits'
+import * as preferences from '../preferences'
 import { makeScreenConfig } from './screen'
 import { useDeviceStore } from '../store/device'
 import { db } from '../data/db'
@@ -330,7 +331,7 @@ function qualifyRawWindow(compressed = false) {
   vi.stubGlobal('window', globalThis)
   vi.stubGlobal('isSecureContext', true)
   vi.stubGlobal('navigator', { userAgent: 'Windows NT 10.0 Chrome/158.0.0.0' })
-  useDeviceStore.setState({ boardId: 'om6626_zkc42b', firmwareVersion: '0.2.2.3' })
+  useDeviceStore.setState({ boardId: 'om6626_zkc42b', firmwareVersion: '0.2.3.4' })
   client.imageMtu = 244
   client.v2WritePayload = 237
   client.requestV2.mockImplementation(async (op: number) => {
@@ -351,11 +352,11 @@ function qualifyRawWindow(compressed = false) {
       new DataView(sent.buffer).getUint32(3, true) + (compressed ? new DataView(sent.buffer).getUint16(7, true) : sent.byteLength - 7), true)
     client.handleV2Notification(reply)
   }
-  const start = (stored: boolean, layers = 1) => client.sendCanvasV2({ toDataURL: () => 'data:image/png;base64,x' },
+  const start = (stored: boolean, layers = 1, contentType: 'image' | 'page' = 'image', slotId?: number) => client.sendCanvasV2({ toDataURL: () => 'data:image/png;base64,x' },
     Array.from({ length: layers }, () => ({ step: 'bw', data: compressed
       ? Uint8Array.from({ length: 15000 }, (_, i) => Math.floor(i / 12) % 251)
       : new Uint8Array(237 * 6) })),
-    1, qualifiedPanel, 'test', stored, 'image', undefined, false)
+    1, qualifiedPanel, 'test', stored, contentType, slotId, false)
   return { frames, ack, start }
 }
 
@@ -459,6 +460,70 @@ it.each([false, true])('uses serial on Android in the release build (stored=%s)'
   expect(frames).toHaveLength(0)
   expect(client.writeV2TransferChunk).toHaveBeenCalledTimes(6)
   expect(useDeviceStore.getState().logs.some(log => log.message.includes('正式版手机逐包'))).toBe(true)
+})
+
+it('applies independent direct and slot overrides without bypassing link eligibility', async () => {
+  const { frames, ack, start } = qualifyRawWindow()
+  const originalPreferences = preferences.getPreferences()
+  vi.spyOn(preferences, 'getPreferences').mockReturnValue({
+    ...originalPreferences, imageSendConfirmation: '1', imageSlotConfirmation: '2',
+  })
+  await start(false)
+  expect(frames).toHaveLength(0)
+  expect(client.writeV2TransferChunk).toHaveBeenCalledTimes(6)
+  const task = start(true)
+  for (let i = 0; i < 6; i++) {
+    await vi.waitFor(() => expect(frames.length).toBeGreaterThan(i))
+    ack(i)
+  }
+  await task
+  useDeviceStore.setState({ firmwareVersion: '0.2.2.1' })
+  await start(true)
+  expect(frames).toHaveLength(6)
+  expect(client.writeV2TransferChunk).toHaveBeenCalledTimes(12)
+})
+
+it.each([false, true])('uses the creation-page slot preference for an explicit target (occupied=%s)', async occupied => {
+  const { frames, ack, start } = qualifyRawWindow()
+  useDeviceStore.setState({
+    resourceReadState: 'idle',
+    imageStoreInfo: { fixedSlotCount: 15, occupiedIds: occupied ? [7] : [] } as any,
+  })
+  vi.spyOn(preferences, 'getPreferences').mockReturnValue({
+    ...preferences.getPreferences(), imageSendConfirmation: '1', imageSlotConfirmation: '2',
+  })
+  const task = start(true, 1, 'page', 7)
+  for (let i = 0; i < 6; i++) {
+    await vi.waitFor(() => expect(frames.length).toBeGreaterThan(i))
+    expect(client.commitV2Transfer).not.toHaveBeenCalled()
+    ack(i)
+  }
+  await task
+  expect(frames).toHaveLength(6)
+  expect(client.writeV2TransferChunk).not.toHaveBeenCalled()
+  expect(client.commitV2Transfer).toHaveBeenCalledOnce()
+})
+
+it('publishes confirmed progress within 100 ms while a two-packet transfer is still running', async () => {
+  vi.useFakeTimers()
+  try {
+    const { frames, ack, start } = qualifyRawWindow()
+    const task = start(false)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(frames).toHaveLength(1)
+    ack(0)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(frames).toHaveLength(3)
+    expect(useDeviceStore.getState().actionProgress).toBeCloseTo(1 / 6)
+    expect(client.commitV2Transfer).not.toHaveBeenCalled()
+    for (let i = 1; i < 6; i++) {
+      ack(i)
+      await vi.advanceTimersByTimeAsync(0)
+    }
+    await task
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 it('uses serial when the device negotiates a smaller DATA frame', async () => {

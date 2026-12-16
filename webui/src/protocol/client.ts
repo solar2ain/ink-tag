@@ -1,6 +1,7 @@
-import { canonicalBoardId, firmwareFamilyProfile, resolveBoardLedCapability, resolveBoardProfile } from './boards'
+import { canonicalBoardId, dialogOtaTarget, firmwareFamilyProfile, omZkcOtaTarget, resolveBoardLedCapability, resolveBoardProfile } from './boards'
 import { decodeAdvertisingConfig, encodeAdvertisingConfig, type AdvertisingConfig } from './advertising'
 import { decodeCapabilitiesV2 } from '../../../packages/inktag-client-core/src/decoders'
+import { decodeResourceListItemV2, readResourceBytesV2 } from '../../../packages/inktag-client-core/src/v2-operations'
 import { encodeReleaseRequestFlags } from './generatedReleaseV1'
 import { decodePinReport, encodePinBlock, pinSetRequest, pinRoles, validatePinUpdate, PinWriteUnconfirmedError, type PinConfig } from './pinConfig'
 import { auxPins, decodeAuxIoConfiguration, encodeAuxIoConfiguration, firstAuxIoSettings, type AuxIoConfiguration } from './auxIo'
@@ -30,6 +31,7 @@ import {
 import { useDeviceStore } from '../store/device'
 import { db, type DevicePreference } from '../data/db'
 import { getDevicePreference, rememberDeviceEdition, updateDevicePreference } from '../data/devicePreferences'
+import { getPreferences } from '../preferences'
 import { buildInkTagDeviceUrl, packQrValue, createQrMatrix, packQrMatrix } from '../qr/qr'
 import { buildPasswordQrLink, createPasswordProof, decodeDevicePasswordStatus, derivePasswordChangeKey, derivePasswordCredential, encodePasswordBundle, RESET_SETTINGS_PROOF_DATA, type DevicePasswordStatus } from './devicePassword'
 import { getPasswordCredential, savePasswordCredential, takePasswordQrCredential } from '../data/passwordCredentials'
@@ -1308,7 +1310,7 @@ export class InkTagClient {
       ? Array.from(deviceInfo.subarray(5, 11), (byte) => byte.toString(16).padStart(2, '0')).join(':').toUpperCase()
       : ''
     const firmwareBuildEdition = (capabilityMask & CapabilityV2.ACTIVATION) !== 0 ? 'pro'
-      : boardId === 'aesl22_nrf' || boardId === 'da14585_aesl' ? 'basic' : null
+      : boardId === 'aesl22_nrf' || dialogOtaTarget(boardId) ? 'basic' : null
     store.setIdentity({ boardId, deviceName, localAlias, firmwareBuildEdition, ...(bleAddress ? { bleAddress } : {}) })
 
     const board = resolveBoardProfile(boardId)
@@ -1326,7 +1328,7 @@ export class InkTagClient {
         (capabilityMask & CapabilityV2.INDICATOR) !== 0,
       ),
       ota: (capabilityMask & CapabilityV2.OTA_RECOVERY) !== 0
-        ? (firmwareFamilyProfile(boardId)?.ota || board?.capabilities.ota || 'goodix') : 'none',
+        ? (firmwareFamilyProfile(boardId)?.ota ?? board?.capabilities.ota ?? 'none') : 'none',
       health: (capabilityMask & CapabilityV2.HEALTH) !== 0,
       clockPartialRefresh: (capabilityMask & CapabilityV2.CLOCK_PARTIAL_REFRESH) !== 0,
     })
@@ -1487,7 +1489,8 @@ export class InkTagClient {
       catch (error) { warn('激活状态读取失败', error) }
     } else {
       store.setActivation(emptyFirmwareActivation)
-      if (!store.firmwareBuildEdition && firmwareFamilyProfile(store.boardId)) {
+      if (!store.firmwareBuildEdition &&
+          (firmwareFamilyProfile(store.boardId) || omZkcOtaTarget(store.boardId) || store.boardId === 'nrf52832_priceetag')) {
         // Some Pro builds suppress the capability when activation is unavailable.
         // The read-only status distinguishes the BASIC encoder from the Pro scheme.
         try {
@@ -3081,6 +3084,18 @@ export class InkTagClient {
     }
   }
 
+  getImageWindowFallback(): string {
+    const { boardId, connection, firmwareVersion } = useDeviceStore.getState()
+    if (this.imageWindowDisabled) return '本次连接已回退'
+    if (!browserAllowsImageWindow()) return '正式版手机逐包'
+    if (connection !== 'connected' || !globalThis.isSecureContext) return '连接不支持多包'
+    if (imageWindowSize(boardId, firmwareVersion) === 1) return '主控或固件版本未开放多包'
+    if (this.characteristic?.properties?.writeWithoutResponse !== true ||
+        typeof this.characteristic.writeValueWithoutResponse !== 'function') return '蓝牙特征不支持无响应写入'
+    if (this.imageMtu !== 244 || this.v2WritePayload < 237) return '链路分包额度不支持多包'
+    return ''
+  }
+
   async sendCanvas(canvas: HTMLCanvasElement, name: string, saveToSlot = false, contentType: ImageSlotContentType = 'image', replaceSlotId?: number, displayAfterStore = true, readingRotation = 0) {
     const store = useDeviceStore.getState()
     const screen = store.screen
@@ -3357,17 +3372,15 @@ export class InkTagClient {
         }
       }
       let offset = 0
-      const canWriteWithoutResponse = characteristic?.properties?.writeWithoutResponse === true &&
-        typeof characteristic.writeValueWithoutResponse === 'function'
-      const fallback = this.imageWindowDisabled ? '本次连接已回退'
-        : replaceSlotId !== undefined ? '指定图槽'
-        : !browserAllowsImageWindow() ? '正式版手机逐包'
-        : !globalThis.isSecureContext || !currentApp() ? '连接不支持多包'
-        : imageWindowSize(store.boardId, store.firmwareVersion) === 1 ? '主控或固件版本未开放多包'
-        : !canWriteWithoutResponse ? '蓝牙特征不支持无响应写入'
-        : beginReply.length < 4 || deviceChunk !== 237 || chunkSize !== 237 || this.imageMtu !== 244
+      const preferences = getPreferences()
+      const confirmation = saveToSlot ? preferences.imageSlotConfirmation : preferences.imageSendConfirmation
+      const fallback = this.getImageWindowFallback() || (
+        confirmation === '1' ? '浏览器偏好设为逐包'
+        : !currentApp() ? '连接不支持多包'
+        : beginReply.length < 4 || deviceChunk !== 237 || chunkSize !== 237
           ? `分包额度不匹配（帧 ${this.imageMtu}，设备块 ${deviceChunk}，实际块 ${chunkSize} B）`
           : ''
+      )
       const dataWindow = fallback ? 1 : 2
       const wireBytes = usePackBits
         ? compressedBlocks.reduce((size, { block }) => size + block.encoded.byteLength, 0)
@@ -3383,12 +3396,12 @@ export class InkTagClient {
         lastProgressAt = performance.now()
         const elapsed = Math.max(0.001, (lastProgressAt - startedAt) / 1000)
         store.setAction('picture', measuredEncoded / wireBytes,
-          `正在传输${progressLabel} · ${formatImageSize(measuredEncoded)} / ${formatImageSize(wireBytes)} · ${formatImageRate(measuredEncoded / elapsed)}`)
+          `正在传输${progressLabel}\n${formatImageSize(measuredEncoded)} / ${formatImageSize(wireBytes)} · ${formatImageRate(measuredEncoded / elapsed)}`)
       }
       const updateDataProgress = (label: string) => {
         progressLabel = label
         const now = performance.now()
-        const wait = (dataWindow === 1 ? 100 : 400) - (now - lastProgressAt)
+        const wait = 100 - (now - lastProgressAt)
         if (offset === totalSize || wait <= 0) publishProgress()
         else progressTimer ??= setTimeout(publishProgress, wait)
         // Fast consecutive ACKs can otherwise keep the browser in microtasks.
@@ -3407,7 +3420,7 @@ export class InkTagClient {
           // Acquisition observes once before BEGIN; lease renewal is local.
         }
       }
-      store.setAction('picture', 0, `正在通过蓝牙传输图片 · ${formatImageSize(wireBytes)}`)
+      store.setAction('picture', 0, `正在通过蓝牙传输图片\n${formatImageSize(wireBytes)}`)
       if (usePackBits) store.addLog(`图片数据适合无损压缩，已按设备能力启用 ${codec === 'lzo1x' ? 'LZO1X' : 'RLE'} 传输`)
       if (fallback) store.addLog(`蓝牙传图 · ${saveToSlot ? '写图槽' : '直传'} · 逐包确认（${fallback}）`)
       if (dataWindow !== 1) {
@@ -3614,25 +3627,12 @@ export class InkTagClient {
           }
           complete = true; break
         }
-        if (payload.length < 19 || payload[0] !== 0) throw new Error('设备图槽列表响应无效')
-        const nameLength = payload[6]
         const oriented = Boolean(this.v2CapabilityExtensions & CapabilityExtensionV2.IMAGE_READING_ORIENTATION)
-        if (payload.length !== 19 + nameLength + Number(oriented)) throw new Error('设备图槽名称长度无效')
-        const readingRotation = oriented ? payload[payload.length - 1] : 0
-        if (readingRotation > 3) throw new Error('设备图槽阅读方向无效')
-        const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength)
+        const decoded = decodeResourceListItemV2(payload, oriented)
+        if (decoded.done) throw new Error('设备图槽列表响应无效')
         const item: ImageStoreItem = {
-          id: payload[1],
-          contentType: contentTypes[payload[2]] || 'image',
-          format: payload[3],
-          segments: payload[4],
-          compatible: payload[5] !== 0,
-          width: view.getUint16(7, true),
-          height: view.getUint16(9, true),
-          bytes: view.getUint32(11, true),
-          createdAt: view.getUint32(15, true),
-          name: this.textDecoder.decode(payload.subarray(19, 19 + nameLength)),
-          readingRotation,
+          ...decoded.item,
+          contentType: contentTypes[decoded.item.contentType] || 'image',
         }
         if (info.fixedSlotCount && item.id >= info.fixedSlotCount) throw new Error('设备返回的图槽编号超出固定容量')
         items.push(item)
@@ -3688,31 +3688,9 @@ export class InkTagClient {
     if (!item.compatible || item.width !== screen.width || item.height !== screen.height) {
       throw new Error('图片槽与当前屏幕配置不兼容，不能生成可靠预览')
     }
-    if (!item.bytes) throw new Error('图片槽没有可回读的数据')
-
-    const bytes = new Uint8Array(item.bytes)
-    let offset = 0
-    while (offset < bytes.length) {
-      const requested = Math.min(232, bytes.length - offset)
-      const request = new Uint8Array(6)
-      request[0] = id
-      new DataView(request.buffer).setUint32(1, offset, true)
-      request[5] = requested
-      const response = (await this.requestV2(CommandV2.READ_RESOURCE, request, RequestFlagV2.NONE, 12000, undefined, true)).payload
-      if (response.length < 10 || response[0] !== id) throw new Error('设备返回了无效的图片槽数据')
-      const view = new DataView(response.buffer, response.byteOffset, response.byteLength)
-      const responseOffset = view.getUint32(1, true)
-      const totalSize = view.getUint32(5, true)
-      const chunk = response.subarray(9)
-      if (responseOffset !== offset || totalSize !== bytes.length || !chunk.length || offset + chunk.length > bytes.length) {
-        throw new Error('图片槽回读偏移或长度不一致')
-      }
-      bytes.set(chunk, offset)
-      offset += chunk.length
-      onProgress?.(offset / bytes.length)
-      if ((offset & 0x0fff) < chunk.length) await new Promise(requestAnimationFrame)
-    }
-
+    const bytes = await readResourceBytesV2(async request =>
+      (await this.requestV2(CommandV2.READ_RESOURCE, request, RequestFlagV2.NONE, 12000, undefined, true)).payload,
+    item, onProgress, () => new Promise(requestAnimationFrame))
     const frame = decodeStoredImage(bytes, screen, item.format, item.segments, item.readingRotation)
     const canvas = document.createElement('canvas')
     canvas.width = frame.width

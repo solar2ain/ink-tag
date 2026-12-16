@@ -21,7 +21,7 @@ CAPTURE_FILES = {
     "current-factory.bin", "current-stock-data.bin", "private-current-settings.bin",
     "prepared-full.bin", "readback-spans.bin", "flash-uid.json", "write.log",
 }
-OPTIONAL_ASSET = re.compile(r"optional-(?:calligraphy|colorPhoto|pixelCompact|pixelMini|pixelSong)-[0-9a-f]{16}\.js")
+OPTIONAL_ASSET = re.compile(r"optional-(?:kuaile|xiaowei|longcang|zhimang|calligraphy|colorPhoto|pixelCompact|pixelMini|pixelSong)-[0-9a-f]{16}\.js")
 
 
 def digest(data: bytes) -> str:

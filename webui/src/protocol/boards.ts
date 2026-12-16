@@ -4,6 +4,16 @@ import boardNames from './boardNames.json'
 // Signed executable identity, not a product model or a numeric board selector.
 export const TLSR_FIRMWARE_FAMILY = 'tlsr8359_hanshow'
 
+const omZkcBoards = new Set(['om6626_zkc21b', 'om6626_zkc42b', 'om6626_zkc21v'])
+export function omZkcOtaTarget(identity: string) {
+  return omZkcBoards.has(canonicalBoardId(identity)) ? 'om6626_zkcxxb' : undefined
+}
+
+const dialogBoards = new Set(['da14585_aesl', 'aesl29_da', 'aesl42_da'])
+export function dialogOtaTarget(identity: string) {
+  return dialogBoards.has(canonicalBoardId(identity)) ? 'da14585_aesl' : undefined
+}
+
 // These exact identities select only a transport and signed package target.
 // Never resolve them to per-board pins, LED/NFC fittings or qualification.
 const firmwareFamilies: Record<string, { ota: DeviceCapabilities['ota']; packageTarget: string }> = {
@@ -12,11 +22,13 @@ const firmwareFamilies: Record<string, { ota: DeviceCapabilities['ota']; package
   "gr551x_zkel": { ota: "goodix", packageTarget: "gr551x_zkc42v" },
   "gr5513_zkel_internal": { ota: "goodix", packageTarget: "gr5513_zkel_internal" },
   "om6626_zkcxxb": { ota: "onmicro", packageTarget: "om6626_zkcxxb" },
+  "om6626_zkc21v": { ota: "onmicro", packageTarget: "om6626_zkcxxb" },
   "om6626_hsela": { ota: "onmicro", packageTarget: "om6626_hsela" },
 }
 
 export function firmwareFamilyProfile(identity: string): { ota: DeviceCapabilities['ota']; packageTarget: string } | undefined {
-  return Object.hasOwn(firmwareFamilies, canonicalBoardId(identity)) ? firmwareFamilies[canonicalBoardId(identity)] : undefined
+  const id = canonicalBoardId(identity)
+  return Object.prototype.hasOwnProperty.call(firmwareFamilies, id) ? firmwareFamilies[id] : undefined
 }
 
 export const screenPinNames = ['MOSI', 'SCLK', 'CS', 'DC', 'RESET', 'BUSY', 'BS', 'WAKE', 'LED', 'EN'] as const
@@ -97,7 +109,7 @@ export function canonicalBoardId(boardId: string) {
 /** Presentation only: keep firmware/tool selectors and security checks unchanged. */
 export function boardDisplayName(boardId: string) {
   const id = canonicalBoardId(boardId)
-  return Object.hasOwn(boardNames, id) ? (boardNames as Record<string, string>)[id] : id
+  return Object.prototype.hasOwnProperty.call(boardNames, id) ? (boardNames as Record<string, string>)[id] : id
 }
 
 /** MCU presentation only. Never use this lossy label for OTA or GPIO selection. */
@@ -109,7 +121,7 @@ export function mcuDisplayName(firmwareIdentity: string) {
 
 export function resolveBoardProfile(boardId: string) {
   const id = canonicalBoardId(boardId)
-  if (Object.hasOwn(boardProfiles, id)) return boardProfiles[id]
+  if (Object.prototype.hasOwnProperty.call(boardProfiles, id)) return boardProfiles[id]
   const legacy = Object.entries(boardNames).find(([legacy, name]) => name === id && boardProfiles[legacy])?.[0]
   if (legacy) return boardProfiles[legacy]
   // These exact GR parts share the qualified runtime board profile, not identity.

@@ -67,7 +67,7 @@ uint8_t inktag_tlsr_board_selector_flags(void) {
         return 0xFFu;
     checksum = inktag_fnv1a((const uint8_t *)&selector, 8u);
     if (checksum != selector.checksum ||
-        selector.board_id > INKTAG_BOARD_HSEL5_154M02 ||
+        selector.board_id > INKTAG_BOARD_HSEL3_750Q ||
         (selector.board_id == INKTAG_BOARD_UNKNOWN &&
          selector.reserved != INKTAG_TLSR_SELECTOR_TYPED_ADDRESS_REQUIRED) ||
         (selector.reserved & ~(INKTAG_TLSR_SELECTOR_BASE_IMAGE_STORE_ONLY |
@@ -133,6 +133,7 @@ const inktag_tlsr_board_profile_t *inktag_tlsr_board_profile(
     if (board == INKTAG_BOARD_NEBULAR_420R_N) return &s_nebular;
     if (board == INKTAG_BOARD_NEBULAR_PRO_154Q_N) return &s_nebularpro154q;
     if (board == INKTAG_BOARD_HSEL3_266Q) return &s_hsel3266q;
+    if (board == INKTAG_BOARD_HSEL3_750Q) return &s_hsel3750q;
     if (board == INKTAG_BOARD_HSEL5101_200BWR) return &s_hsel5101200;
     if (board == INKTAG_BOARD_HSEL5_154M02) return &s_hsel5154m02;
     if (board == INKTAG_BOARD_STELLAR_154R_N) return &s_stellar154;
@@ -157,6 +158,7 @@ const inktag_tlsr_recovery_profile_t *inktag_tlsr_board_recovery_profile(
         board == INKTAG_BOARD_HSEL5101_200BWR ||
         board == INKTAG_BOARD_HSEL5_154M02 ||
         board == INKTAG_BOARD_HSEL3_266Q ||
+        board == INKTAG_BOARD_HSEL3_750Q ||
         board == INKTAG_BOARD_STELLAR_154R_N) return &r_pb0;
     return NULL;
 }

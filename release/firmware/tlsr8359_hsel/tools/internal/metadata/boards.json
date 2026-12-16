@@ -633,6 +633,7 @@
     },
     "hs_hsel3_266q": {
       "label": "Hanshow PolarisPro-260Q-N / HSEL3_02_66M_36",
+      "pcbMarkingAliases": ["HSEL3_02_60M_33"],
       "mcuFamily": "Telink TLSR82xx",
       "mcu": "HS9118-marked package; TLSR8359-compatible, exact die unconfirmed",
       "port": "telink/tlsr8359",
@@ -689,6 +690,59 @@
       "hardwareQualified": false,
       "experimental": true,
       "notes": "Selector6 current-v1 software candidate: exact PB0 VDD/RGB and lower512KiB mapped, existing distinct recipe3 retained. Positive native55 contact presence and exact A4/03 EEPROM-ready initialization are adapted; new-byte contact/phone/RF qualification remains open. Same shared App/Recovery and uniform Suspend/Deep policy; pixels/orientation/temperature/current and release qualification remain separate. See docs/research/tlsr-pending-boards-20261023.md; release-excluded."
+    },
+    "hs_hsel3_750q": {
+      "label": "Hanshow PolarisPro-750Q-N / HSEL3_07_50M_10",
+      "mcuFamily": "Telink TLSR82xx",
+      "mcu": "TLSR8258F1KET48A (contributor-reported chip marking)",
+      "port": "telink/tlsr8359",
+      "artifact": "InkTag-hs_hsel3_750q",
+      "applicationArtifact": "InkTag-tlsr8359_hanshow",
+      "lfclkSource": "unknown",
+      "lfclkQualification": "No exact-board clock or standby-current qualification.",
+      "defaultScreenProfile": "POLARIS_PRO_750Q_N_BWRY",
+      "panel": "DEPG0750RYF665F66HP-H0; 800x480 BWRY, JD79XXX standard profile; exact controller die unconfirmed",
+      "panelReplaceable": false,
+      "physicalFlashSizeBytes": null,
+      "verifiedFlashWindowSizeBytes": 524288,
+      "flashRequirement": "Contributor reports a working lower 512-KiB image; the board JEDEC ID is unconfirmed. Keep the upper Flash outside the write plan.",
+      "firstFlash": {
+        "format": "bounded-flash-window-bin",
+        "startAddress": 0,
+        "imageSizeBytes": 524288,
+        "selectorAddress": 520448,
+        "selectorId": 11,
+        "flashJedecId": null,
+        "uartSws": {
+          "writeBaud": 460800,
+          "readBaud": 460800,
+          "activationMs": 30000,
+          "clockMHz": 0
+        }
+      },
+      "panelWiring": {
+        "mosi": "PB6",
+        "sclk": "PD7",
+        "cs": "PD2",
+        "dc": "PB7",
+        "reset": "PD4",
+        "busy": "PA1 active low",
+        "powerEnable": "PB5 active low",
+        "evidence": "Reported working on one exact board with the BASIC 0.2.2.3 community build."
+      },
+      "nfc": false,
+      "supplyMeasurement": {
+        "source": "PB0; contributor reports a plausible voltage display",
+        "thresholdsQualified": false
+      },
+      "button": {
+        "present": false,
+        "qualification": "No fitted input reported."
+      },
+      "buildQualified": true,
+      "hardwareQualified": false,
+      "experimental": true,
+      "notes": "PCB marking HSEL3_07_50M_10; existing programmer configuration POLARIS_PRO_750Q_N. Community validation: first-boot device page and full-frame BLE four-colour display. OTA/Recovery, LED, NFC, partial refresh and standby current are unqualified."
     },
     "hs_hsel5101_200bwr": {
       "label": "Hanshow HS_EL5101_5M_60_04 (200x200 BWR, product unconfirmed)",

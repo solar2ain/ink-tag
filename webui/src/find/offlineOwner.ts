@@ -4,34 +4,43 @@ import type { FindOwnerRotationProof, FindPublicOnlyOwnerStatus } from '../proto
 
 const STORAGE_KEY = 'inktag.find.encrypted-backups.v1'
 export const BROWSER_FIND_BACKUPS_CHANGED = 'inktag-find-browser-backups-changed'
-function changed() { if (typeof window !== 'undefined') window.dispatchEvent(new Event(BROWSER_FIND_BACKUPS_CHANGED)) }
-export interface SavedFindBackup { fingerprint: string; encryptedBackup: string; deviceId?: string; deviceName?: string; historyOnly?: boolean }
+function changed() { if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') window.dispatchEvent(new Event(BROWSER_FIND_BACKUPS_CHANGED)) }
+export interface SavedFindBackup { fingerprint: string; encryptedBackup: string; deviceId?: string; deviceName?: string; historyOnly?: boolean; singleIdentity?: true }
 export function savedFindBackups(storage: Pick<Storage, 'getItem'> = localStorage): SavedFindBackup[] {
   const raw = storage.getItem(STORAGE_KEY)
   if (!raw) return []
   let items: unknown
-  try { items = JSON.parse(raw) } catch { throw new Error('本浏览器保存的迁移资料无法读取，请先保留原资料。') }
+  try { items = JSON.parse(raw) } catch { throw new Error('本机保存的迁移资料无法读取，请先保留原资料。') }
   if (!Array.isArray(items) || items.length > 256 || items.some(x => !x || typeof x !== 'object' ||
       !/^[0-9a-f]{32}$/.test(x.fingerprint) || typeof x.encryptedBackup !== 'string' || !x.encryptedBackup.startsWith('IKTFIND1.') ||
       (x.deviceName !== undefined && (typeof x.deviceName !== 'string' || x.deviceName.length > 160)) ||
-      (x.historyOnly !== undefined && typeof x.historyOnly !== 'boolean'))) {
-    throw new Error('本浏览器保存的迁移资料格式无效。')
+      (x.historyOnly !== undefined && typeof x.historyOnly !== 'boolean') ||
+      (x.singleIdentity !== undefined && x.singleIdentity !== true))) {
+    throw new Error('本机保存的迁移资料格式无效。')
   }
   return items
 }
 export function saveFindBackup(record: SavedFindBackup, storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage) {
-  if (!/^[0-9a-f]{32}$/.test(record.fingerprint) || !record.encryptedBackup.startsWith('IKTFIND1.'))
-    throw new Error('浏览器只保存加密的迁移资料。')
-  const items = savedFindBackups(storage), index = items.findIndex(x => x.fingerprint === record.fingerprint)
-  const named: SavedFindBackup = { fingerprint: record.fingerprint, encryptedBackup: record.encryptedBackup,
-    ...(record.historyOnly ? { historyOnly: true } : {}),
-    ...(record.deviceId ? { deviceId: record.deviceId } : {}),
-    ...((record.deviceName || items[index]?.deviceName)?.trim() ? { deviceName: (record.deviceName || items[index]?.deviceName)!.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 160) } : {}) }
-  if (index >= 0) items[index] = named
-  else items.push(named)
-  if (items.length > 256) throw new Error('本浏览器保存的标签已达256条。')
+  saveFindBackups([record], storage)
+}
+
+export function saveFindBackups(records: readonly SavedFindBackup[], storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage) {
+  const items = savedFindBackups(storage)
+  for (const record of records) {
+    if (!/^[0-9a-f]{32}$/.test(record.fingerprint) || !record.encryptedBackup.startsWith('IKTFIND1.'))
+      throw new Error('本机只保存加密的迁移资料。')
+    const index = items.findIndex(x => x.fingerprint === record.fingerprint)
+    const named: SavedFindBackup = { fingerprint: record.fingerprint, encryptedBackup: record.encryptedBackup,
+      ...(record.historyOnly ? { historyOnly: true } : {}),
+      ...(record.singleIdentity ? { singleIdentity: true } : {}),
+      ...(record.deviceId ? { deviceId: record.deviceId } : {}),
+      ...((record.deviceName || items[index]?.deviceName)?.trim() ? { deviceName: (record.deviceName || items[index]?.deviceName)!.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 160) } : {}) }
+    if (index >= 0) items[index] = named
+    else items.push(named)
+  }
+  if (items.length > 256) throw new Error('本机保存的标签已达256条。')
   try { storage.setItem(STORAGE_KEY, JSON.stringify(items)) }
-  catch { throw new Error('无法保存加密迁移资料，本次未开始设备登记。请允许浏览器存储后重试。') }
+  catch { throw new Error('无法保存加密迁移资料，未开始设备操作。请检查本机存储后重试。') }
   changed()
 }
 
@@ -39,7 +48,7 @@ export function removeFindBackup(fingerprint: string, storage: Pick<Storage, 'ge
   const items = savedFindBackups(storage)
   if (!/^[0-9a-f]{32}$/.test(fingerprint)) throw new Error('设备信息标识无效。')
   try { storage.setItem(STORAGE_KEY, JSON.stringify(items.filter(x => x.fingerprint !== fingerprint))) }
-  catch { throw new Error('未能清除浏览器中的设备信息，请重试。') }
+  catch { throw new Error('未能清除本机的设备信息，请重试。') }
   changed()
 }
 

@@ -57,14 +57,7 @@ export function decodeActivationCode(value: string) {
   return output
 }
 
-export function encodeActivationInstall(value: string, restore = false) {
-  const token = decodeActivationCode(value)
-  if (!restore) return token
-  const payload = new Uint8Array(ACTIVATION_CODE_BYTES + 1)
-  payload[0] = 1
-  payload.set(token, 1)
-  return payload
-}
+export { encodeActivationInstall } from '../../../packages/inktag-client-core/src/activation'
 
 export function parseActivationStatus(payload: Uint8Array): FirmwareActivation {
   if (payload.length !== ACTIVATION_STATUS_BYTES || payload[0] !== 2) {

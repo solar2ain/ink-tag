@@ -30,7 +30,7 @@ describe('base v1 editor / actual canvas composition', () => {
   for (const screen of layoutScreensV1) for (const preset of nativeReferencePresets) {
     it(`${screen.width}x${screen.height} ${preset.page}: canvas matches the C golden`, () => {
       const document = createNativeReference(preset, screen.width, screen.height, 3)
-      document.nativeReference!.timestamp = previewReferenceTimestamp.v1
+      Object.assign(document.nativeReference!, { timestamp: previewReferenceTimestamp.v1, firmwareVersion: golden.firmwareVersion })
       const scalePercent = layoutDefaultScaleQ8(screen, 'v1') * 100 / 256
       const oracle = golden.renders.find((item) => item.width === screen.width && item.height === screen.height
         && item.page === preset.page && item.edition === 'base' && item.scalePercent === scalePercent)!

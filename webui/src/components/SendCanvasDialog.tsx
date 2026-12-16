@@ -21,6 +21,7 @@ type Props = {
   initialDestination?: 'display' | 'store'
   prepareCanvas: () => HTMLCanvasElement | null | Promise<HTMLCanvasElement | null>
   canSend?: () => boolean
+  notice?: string
   readingCanvasSize?: { width: number; height: number }
   message: (text: string) => void
   close: () => void
@@ -73,6 +74,7 @@ export function SendCanvasDialog(props: Props) {
   const send = async () => {
     if (pending.current || !ready || !storageReady || nameError || liveProps.current.canSend?.() === false) return
     pending.current = true; setBusy(true); setError('')
+    const previousFailure = useDeviceStore.getState().operationFailure
     try {
       let canvas = await prepareCanvas()
       if (!canvas) throw new Error('画面尚未准备完成，请稍后重试。')
@@ -109,7 +111,12 @@ export function SendCanvasDialog(props: Props) {
       message(text); close()
     } catch (cause) {
       const text = cause instanceof Error ? cause.message : String(cause)
-      setError(text); message(text)
+      const { operationFailure, clearOperationFailure } = useDeviceStore.getState()
+      // This dialog already shows the failure and lets the user retry.
+      if (operationFailure !== previousFailure && operationFailure?.action === 'picture' && operationFailure.detail === text) {
+        clearOperationFailure()
+      }
+      setError(text)
     } finally { pending.current = false; setBusy(false) }
   }
   return createPortal(<div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !pending.current) close() }}>
@@ -150,7 +157,8 @@ export function SendCanvasDialog(props: Props) {
           <label className="send-display-toggle"><input type="checkbox" checked={refreshScreen} onChange={event => setRefreshScreen(event.target.checked)} /><span><strong>保存后刷新屏幕</strong><small>关闭后只写入图槽，当前画面保持不变。</small></span></label>
         </>}
       </fieldset>
-      {screenRelativeBadge && <p className="image-slot-target-note">当前固件的 InkTag 标识仍按设备屏幕方向显示，与画布中的位置可能不同。</p>}
+      {props.notice && <p className="image-slot-target-note" role="note">{props.notice}</p>}
+      {screenRelativeBadge && <p className="image-slot-target-note">当前固件的 InkTag 标识仍按设备屏幕方向显示。</p>}
       {!busy && !ready && <p className="send-canvas-error" role="alert">{!sameDevice ? '设备或屏幕配置已变化，请关闭窗口后重新发送。' : state.connection !== 'connected' ? '请先连接设备，然后重新打开发送窗口；当前画面无需保存。' : !size ? '尚未读取设备屏幕配置，请重新连接后再试。' : '设备正在执行其他操作。'}</p>}
       {error && <p className="send-canvas-error" role="alert">{error}</p>}
       <footer><button className="button secondary" type="button" disabled={busy} onClick={close}>取消</button><button className="button primary" type="submit" disabled={busy || !ready || !storageReady || Boolean(nameError)}><Send />{busy ? '发送中' : '开始发送'}</button></footer>

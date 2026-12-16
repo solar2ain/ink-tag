@@ -42,7 +42,8 @@ static bool s_huawei_a1_wait_failed;
 
 static bool JD79xxx_Is398A1(epd_model_t* epd) {
     return epd->driver_id == EPD_SCREEN_DRIVER_JD79665AA &&
-           epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A1;
+           (epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A1 ||
+            epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A11);
 }
 
 static bool JD79xxx_IsFactoryPacked(epd_model_t* epd) {
@@ -152,9 +153,10 @@ static void JD79xxx_PowerOff(epd_model_t* epd) {
 }
 
 static void JD79xxx_SetWindow(epd_model_t* epd, uint16_t x, uint16_t y, uint16_t w, uint16_t h) {
-    (void)epd;
+    bool a11 = epd->driver_id == EPD_SCREEN_DRIVER_JD79665AA &&
+               epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A11;
     EPD_Write(JD79xxx_PTL, x / 256, x % 256, (x + w - 1) / 256, (x + w - 1) % 256, y / 256, y % 256,
-              (y + h - 1) / 256, (y + h - 1) % 256, 0x01);
+              (y + h - 1) / 256, (y + h - 1) % 256, a11 ? 0x00 : 0x01);
 }
 
 static void JD79xxx_WriteDataChunks(uint8_t* data, uint32_t len) {
@@ -368,25 +370,46 @@ static void JD79668_Init(epd_model_t* epd) {
         return;
     }
     if (JD79xxx_Is398A1(epd)) {
-        {
-            static const uint8_t commands[] = {
-                0xAA, 6u, 0x49, 0x55, 0x20, 0x08, 0x09, 0x18,
-                0x01, 1u, 0x3F,
-                JD79xxx_PSR, 2u, 0x4B, 0x69,
-                0x05, 4u, 0x40, 0x1F, 0x1F, 0x2C,
-                0x08, 4u, 0x6F, 0x1F, 0x1F, 0x22,
-                JD79xxx_BTST, 4u, 0x6F, 0x1F, 0x14, 0x14,
-                0x03, 4u, 0x00, 0x54, 0x00, 0x44,
-                JD79xxx_TCON, 2u, 0x02, 0x00,
-                JD79xxx_PLL, 1u, 0x08,
-                JD79xxx_CDI, 1u, 0x3F,
-                JD79xxx_TRES, 4u, 0x03, 0x00, 0x02, 0x28,
-                JD79xxx_GSST, 4u, 0x10, 0x00, 0x20, 0x00,
-                JD79xxx_PWS, 1u, 0x2F,
-                0x84, 1u, 0x01,
-            };
-            EPD_WriteInitCommands(commands, sizeof(commands));
-        }
+#define HUAWEI_A1_UNLOCK 0xAA, 6u, 0x49, 0x55, 0x20, 0x08, 0x09, 0x18,
+#define HUAWEI_A1_SETUP \
+            JD79xxx_PSR, 2u, 0x4B, 0x69, \
+            0x05, 4u, 0x40, 0x1F, 0x1F, 0x2C, \
+            0x08, 4u, 0x6F, 0x1F, 0x1F, 0x22,
+#define HUAWEI_A1_TIMING \
+            0x03, 4u, 0x00, 0x54, 0x00, 0x44, \
+            JD79xxx_TCON, 2u, 0x02, 0x00, \
+            JD79xxx_PLL, 1u, 0x08, \
+            JD79xxx_CDI, 1u, 0x3F,
+#define HUAWEI_A1_SCAN \
+            JD79xxx_GSST, 4u, 0x10, 0x00, 0x20, 0x00, \
+            JD79xxx_PWS, 1u, 0x2F, \
+            0x84, 1u, 0x01,
+        static const uint8_t a1_commands[] = {
+            HUAWEI_A1_UNLOCK
+            0x01, 1u, 0x3F,
+            HUAWEI_A1_SETUP
+            JD79xxx_BTST, 4u, 0x6F, 0x1F, 0x14, 0x14,
+            HUAWEI_A1_TIMING
+            JD79xxx_TRES, 4u, 0x03, 0x00, 0x02, 0x28,
+            HUAWEI_A1_SCAN
+        };
+        /* A1.1 keeps MTP power and uses the four-byte BTST sequence verified on hardware. */
+        static const uint8_t a11_commands[] = {
+            HUAWEI_A1_UNLOCK
+            HUAWEI_A1_SETUP
+            JD79xxx_BTST, 4u, 0x6F, 0x1F, 0x14, 0x14,
+            HUAWEI_A1_TIMING
+            JD79xxx_TRES, 4u, 0x03, 0x00, 0x02, 0x58,
+            HUAWEI_A1_SCAN
+        };
+#undef HUAWEI_A1_UNLOCK
+#undef HUAWEI_A1_SETUP
+#undef HUAWEI_A1_TIMING
+#undef HUAWEI_A1_SCAN
+        if (epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A11)
+            EPD_WriteInitCommands(a11_commands, sizeof(a11_commands));
+        else
+            EPD_WriteInitCommands(a1_commands, sizeof(a1_commands));
         /* The CJ1TM/NK865 A1 sample requires PTL at three distinct state
          * boundaries. This is the pre-PON latch; init below reasserts it
          * after PON, and refresh reasserts it before DRF. */

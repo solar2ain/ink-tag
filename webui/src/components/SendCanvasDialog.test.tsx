@@ -209,6 +209,24 @@ describe('shared canvas send dialog (no real device)', () => {
     await act(async () => fail(new Error('设备拒绝写入')))
     expect(close).not.toHaveBeenCalled(); expect(document.body.textContent).toContain('设备拒绝写入')
   })
+  it('keeps a send failure inside the dialog and removes it on successful retry', async () => {
+    const error = new Error('设备内部错误')
+    client.sendCanvas.mockImplementationOnce(async () => {
+      useDeviceStore.getState().failAction('picture', error.message, client.sendCanvas)
+      throw error
+    })
+    await render(); await click('开始发送')
+    expect(document.querySelector('[role=dialog] [role=alert]')?.textContent).toBe(error.message)
+    expect(message).not.toHaveBeenCalled()
+    expect(useDeviceStore.getState().operationFailure).toBeNull()
+
+    await click('开始发送')
+    expect(client.sendCanvas).toHaveBeenCalledTimes(2)
+    expect(document.querySelector('[role=dialog] [role=alert]')).toBeNull()
+    expect(useDeviceStore.getState().operationFailure).toBeNull()
+    expect(message).toHaveBeenCalledExactlyOnceWith('画面已发送，屏幕刷新完成。')
+    expect(close).toHaveBeenCalledOnce()
+  })
   it('closes on Escape and restores the initiating control focus', async () => {
     const trigger = document.createElement('button'); document.body.append(trigger); trigger.focus()
     await render()

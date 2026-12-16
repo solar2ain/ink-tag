@@ -1085,7 +1085,8 @@ static gr_temperature_sample_t read_panel_temperature(void) {
                                                                &sixteenths);
     } else if (((s_epd->driver_id == EPD_SCREEN_DRIVER_JD79665AA &&
                (s_epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A0 ||
-                s_epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A1)) ||
+                s_epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A1 ||
+                s_epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A11)) ||
                (s_epd->driver_id == EPD_SCREEN_DRIVER_JD79665CA &&
                 s_epd->panel_recipe == INKTAG_RECIPE_JD79665CA_LENMORY_H364F067_E6)) &&
                command == 0x40u && length == 2u) { /* JD R40 */
@@ -2096,7 +2097,8 @@ static bool panel_temperature_sensor_supported(const epd_model_t *epd) {
         return epd->panel_recipe == INKTAG_RECIPE_JD79665CA_LENMORY_H364F067_E6;
     return epd->driver_id == EPD_SCREEN_DRIVER_JD79665AA &&
            (epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A0 ||
-            epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A1);
+            epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A1 ||
+            epd->panel_recipe == INKTAG_RECIPE_JD79665AA_HUAWEI_398_A11);
 }
 
 static bool panel_temperature_sample_abort_requested(void) {

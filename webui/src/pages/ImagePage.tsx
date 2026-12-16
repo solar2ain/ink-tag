@@ -1,10 +1,20 @@
+import { previewInkRgb } from '../../../packages/inktag-client-core/src/paper-preview'
 import { FeedbackNotice, useFeedbackMessage } from '../components/FeedbackNotice'
+import { canvasClipboard, clipboardImage } from '../clipboard'
 import {
-  AlertTriangle, Crop, Download, Expand, Eye, ImagePlus, Minus, Nfc, Plus, RectangleHorizontal, RectangleVertical, RefreshCcw, RotateCcw, RotateCw, Send, Trash2, Upload, ZoomIn, ZoomOut,
+  Type, PanelsTopLeft, AlertTriangle, Crop, Download, Expand, Eye, ImagePlus, Nfc, RectangleHorizontal, RectangleVertical, RefreshCcw, RotateCcw, RotateCw, Send, Trash2, Upload, ZoomIn, ZoomOut,
 } from 'lucide-react'
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { db } from '../data/db'
+import { captionWidget, paintCaption, imageDocument, resizeCaption, type Caption } from '../image/caption'
+import { CaptionMenu } from '../image/CaptionMenu'
+import { colorModes } from '../lab/leafer/palette'
+import { creationPixelFont, loadCreationFont, newControlTypography } from '../data/creationFonts'
+import { ensureBundledFont } from '../data/bundledFonts'
+import { clearTextRasterCache } from '../lab/leafer/richTextRenderer'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { DeviceImageSlots } from '../components/DeviceImageSlots'
+import { ImageSlider } from '../components/ImageSlider'
 import { SendCanvasDialog } from '../components/SendCanvasDialog'
 import { NfcOperationDialog } from '../components/NfcOperationDialog'
 import { NfcScreenControl } from '../components/NfcScreenControl'
@@ -52,26 +62,6 @@ function copyCanvas(source: HTMLCanvasElement, destination: HTMLCanvasElement) {
   destination.getContext('2d')!.drawImage(source, 0, 0)
 }
 
-function ImageSlider({ label, name = label, value, display, min, max, step, buttonStep = step, disabled, onChange }: {
-  label: string; name?: string; value: number; display: string; min: number; max: number; step: number
-  buttonStep?: number; disabled?: boolean; onChange: (value: number) => void
-}) {
-  const t = useTranslation()
-  const id = useId()
-  const adjust = (change: number) => onChange(Number(Math.min(max, Math.max(min, value + change)).toFixed(2)))
-
-  return (
-    <div className="image-slider">
-      <label htmlFor={id}>{t(label)}<output htmlFor={id}>{display}</output></label>
-      <div className="image-slider-track">
-        <button type="button" className="icon-button" aria-label={t(`减小${name}`)} disabled={disabled || value <= min} onClick={() => adjust(-buttonStep)}><Minus /></button>
-        <input id={id} type="range" aria-label={t(name)} min={min} max={max} step={step} value={value} disabled={disabled} onChange={event => onChange(Number(event.target.value))} />
-        <button type="button" className="icon-button" aria-label={t(`增大${name}`)} disabled={disabled || value >= max} onClick={() => adjust(buttonStep)}><Plus /></button>
-      </div>
-    </div>
-  )
-}
-
 export function ImagePage() {
   const t = useTranslation()
   const state = useDeviceStore(useShallow(device => ({
@@ -79,6 +69,18 @@ export function ImagePage() {
     brandVisible: device.brandVisible, action: device.action,
   })))
   const location = useLocation()
+  const navigate = useNavigate()
+  const [caption, setCaption] = useState<Caption | undefined>(imageEditorDraft.caption)
+  const [captionMenu, setCaptionMenu] = useState(false)
+  const [editingCaption, setEditingCaption] = useState(false)
+  const captionHandle = useRef<HTMLButtonElement>(null)
+  const captionTools = useRef<HTMLDivElement>(null)
+  const moveText = useRef<{x:number;y:number} | null>(null)
+  const [imageSelected,setImageSelected] = useState(false)
+  const resize = useRef<((dx:number,dy:number)=>void) | null>(null)
+  const [pendingFont,setPendingFont] = useState<string>()
+  const fontRequest = useRef(0)
+  const [base, setBase] = useState<RenderResult>()
   const connected = state.connection === 'connected'
   const showEmptySlideshowNotice = new URLSearchParams(location.search).get('notice') === 'slideshow-empty'
   const fileInput = useRef<HTMLInputElement>(null)
@@ -119,7 +121,8 @@ export function ImagePage() {
   const [cropPreview, setCropPreview] = useState(false)
   const imageNfc = useNfcOperation()
   const [sendDialog, setSendDialog] = useState(false)
-  const [processing, setProcessing] = useState(false)
+  const [rendering, setProcessing] = useState(false)
+  const processing = rendering || !!pendingFont
   const [message, setMessage, messageRevision] = useFeedbackMessage('')
   const processor = useRef<LatestProcessor<OptimizeOptions, RenderResult> | null>(null)
 
@@ -139,9 +142,7 @@ export function ImagePage() {
     }, {
       onBusy: () => setProcessing(true),
       onResult: (result) => {
-        if (adjustedCanvas.current) copyCanvas(result.adjusted, adjustedCanvas.current)
-        if (processedCanvas.current) copyCanvas(result.preview, processedCanvas.current)
-        if (deviceCanvas.current) copyCanvas(result.device, deviceCanvas.current)
+        setBase(result)
         setProcessing(false)
         if (!drag.current) setCropPreview(false)
       },
@@ -170,6 +171,52 @@ export function ImagePage() {
     return {...(canvasTurned ? {width:size.height,height:size.width} : size),color:screenTarget.color}
   }, [source,screenTarget,canvasTurned,nfcScreen])
   const palette = paletteForColor(target.color)
+  const mode = colorModes.find(item => item.value === target.color)?.value
+  const label = useMemo(() => caption?.text ? captionWidget(caption, target.width, target.height, mode) : undefined,
+    [caption, target.width, target.height, mode])
+  useLayoutEffect(() => {
+    if (!base || !adjustedCanvas.current || !processedCanvas.current || !deviceCanvas.current) return
+    copyCanvas(base.adjusted, adjustedCanvas.current)
+    copyCanvas(base.preview, processedCanvas.current)
+    copyCanvas(base.device, deviceCanvas.current)
+    if (label) paintCaption(label, [adjustedCanvas.current, processedCanvas.current], deviceCanvas.current)
+  }, [base, label])
+  const chooseFont = async (font:string, initialSize?:number) => {
+    const generation = pendingSource.current.generation
+    const request = ++fontRequest.current
+    const pixel = creationPixelFont(font)
+    setPendingFont(font)
+    try {
+      if (pixel) await loadCreationFont(pixel.asset)
+      else await ensureBundledFont(font)
+      if (request !== fontRequest.current || generation !== pendingSource.current.generation) return
+      clearTextRasterCache()
+      if (initialSize !== undefined) {
+        setCaption({text:t('输入文字'),font,size:initialSize,color:'#000000',x:.5,y:.5})
+        setCaptionMenu(true)
+      } else {
+        setCaption(c => c && {...c, font})
+      }
+    } catch (error) {
+      if (request === fontRequest.current) setMessage(String(error))
+    } finally {
+      if (request === fontRequest.current) setPendingFont(undefined)
+    }
+  }
+  useEffect(()=>{
+    if (!caption) { fontRequest.current++; setPendingFont(undefined) }
+  },[!!caption])
+  useEffect(()=>{setImageSelected(false)},[source])
+  const openBoard = async () => {
+    if (!base || processing || loading) return
+    try {
+      const doc = imageDocument(base.device, mode, label)
+      const id = crypto.randomUUID()
+      await db.canvasDrafts.add({ id:'image-'+id, templateId:'blank', kind:'custom', name:fileName,
+        width:doc.width, height:doc.height, document:JSON.stringify(doc), updatedAt:Date.now() })
+      navigate(`/create/canvas/blank?width=${doc.width}&height=${doc.height}&color=${target.color}&pageMode=static&imageDraft=${id}`)
+    } catch { setMessage(t('无法创建画板草稿，请检查浏览器存储空间。')) }
+  }
   const edition = connected && isProActivation(state.activation) ? 'pro' : 'base'
   const showBadge = edition === 'base' || state.brandVisible !== false
   // Editing is always in the upright reading frame, even offline. Negotiation
@@ -190,6 +237,39 @@ export function ImagePage() {
   const displayZoom = previewZoom * (mobileFit?.zoom ?? 1)
   const mobilePreviewPercent = Math.round(displayZoom * (mobileFit?.pixelRatio ?? 1) * 1000) / 10
   const sceneMargin = mobileFit ? mobilePreviewMargin : Math.max(160, Math.min(target.width, target.height) * displayZoom * .7)
+  useLayoutEffect(() => {
+    const viewport = viewportElement.current, anchor = captionHandle.current, tools = captionTools.current
+    if (!viewport || !anchor || !tools) return
+    const position = () => {
+      if (!editingCaption) tools.style.maxHeight = Math.max(0,Math.min(116,viewport.clientHeight-12))+'px'
+      const rect = anchor.getBoundingClientRect(), view = viewport.getBoundingClientRect()
+      const x = rect.left - view.left + rect.width / 2
+      const y = rect.top - view.top
+      const above = y - tools.offsetHeight - 8
+      const below = y + rect.height + 8
+      const top = editingCaption ? y + (rect.height - tools.offsetHeight) / 2
+        : above >= 6 || y > viewport.clientHeight - below ? above : below
+      tools.style.left = viewport.scrollLeft + Math.max(6, Math.min(viewport.clientWidth - tools.offsetWidth - 6, x - tools.offsetWidth / 2)) + 'px'
+      tools.style.top = viewport.scrollTop + Math.max(6, Math.min(viewport.clientHeight - tools.offsetHeight - 6, top)) + 'px'
+    }
+    position()
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(position) : null
+    observer?.observe(viewport)
+    observer?.observe(tools)
+    viewport.addEventListener('scroll', position)
+    return () => { observer?.disconnect(); viewport.removeEventListener('scroll', position) }
+  }, [captionMenu, editingCaption, label, displayZoom, workspacePan, compareHeld])
+  useEffect(() => {
+    if (!captionMenu && !imageSelected) return
+    const dismiss = (event: PointerEvent) => {
+      const target = event.target as Element
+      if (target.closest('.image-resize-grip')) return
+      if (!target.closest('.image-caption-handle,.image-caption-popup,.image-add-caption')) setCaptionMenu(false)
+      if (!target.closest('.image-device-frame') || target.closest('.image-caption-handle')) setImageSelected(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [captionMenu,imageSelected])
   useLayoutEffect(() => {
     const viewport = viewportElement.current
     if (!viewport || typeof ResizeObserver === 'undefined') return
@@ -215,6 +295,15 @@ export function ImagePage() {
   const directStrength = usesDirectStrength(algorithm)
   const drawSize = source ? imageDrawSize(source.naturalWidth, source.naturalHeight, target.width, target.height, rotation, fitMode, imageScale) : null
   const previewLayer = resolveImagePreviewLayer(previewMode, compareHeld, cropPreview)
+  const quarterTurn = rotation % 180 !== 0
+  const halfWidth = drawSize ? (quarterTurn ? drawSize.height : drawSize.width)/2 : 0
+  const halfHeight = drawSize ? (quarterTurn ? drawSize.width : drawSize.height)/2 : 0
+  const left = Math.max(0,target.width/2+pan.x-halfWidth)
+  const top = Math.max(0,target.height/2+pan.y-halfHeight)
+  const selectedBox = captionMenu && label ? label : imageSelected && !editingCaption ? {
+    x:left,y:top,width:Math.min(target.width,target.width/2+pan.x+halfWidth)-left,
+    height:Math.min(target.height,target.height/2+pan.y+halfHeight)-top,
+  } : null
   const compareLabel = imageCompareLabel()
 
   const drawSource = useCallback(() => {
@@ -261,11 +350,11 @@ export function ImagePage() {
 
   useEffect(() => {
     Object.assign(imageEditorDraft, {
-      source, sourceUrl: sourceUrl.current, fileName, targetResolution, simulatedColor, nfcScreen,
+      caption, source, sourceUrl: sourceUrl.current, fileName, targetResolution, simulatedColor, nfcScreen,
       algorithm, preset, brightness, contrast, strength, heavyInk, warmColors, rotationOffset, canvasTurned, fitMode, imageScale,
       pan: { ...pan }, workspacePan: { ...workspacePan }, previewZoom, previewMode,
     })
-  }, [algorithm, brightness, canvasTurned, contrast, fileName, fitMode, heavyInk, imageScale, nfcScreen, pan, preset, previewMode, previewZoom, rotationOffset, simulatedColor, source, strength, targetResolution, warmColors, workspacePan])
+  }, [caption, algorithm, brightness, canvasTurned, contrast, fileName, fitMode, heavyInk, imageScale, nfcScreen, pan, preset, previewMode, previewZoom, rotationOffset, simulatedColor, source, strength, targetResolution, warmColors, workspacePan])
 
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
@@ -315,6 +404,7 @@ export function ImagePage() {
       // The first processing request starts on the next frame; do not enable
       // Send between decoding this source and producing its device pixels.
       setProcessing(true)
+      setBase(undefined);setCaption(undefined);setEditingCaption(false);setCaptionMenu(false)
       setSource(image)
       setFileName(file.name || '图片')
       setRotationOffset(0)
@@ -335,9 +425,8 @@ export function ImagePage() {
 
   useEffect(() => {
     const pasteImage = (event: ClipboardEvent) => {
-      if (event.defaultPrevented || (event.target instanceof Element &&
-        event.target.closest('input, textarea, [contenteditable]:not([contenteditable="false"]), [role="dialog"], dialog'))) return
-      const file = Array.from(event.clipboardData?.files ?? []).find(item => item.type.startsWith('image/'))
+      const data = canvasClipboard(event)
+      const file = data && clipboardImage(data)
       if (!file) return
       event.preventDefault()
       loadFile(file)
@@ -354,6 +443,7 @@ export function ImagePage() {
     sourceUrl.current=''
     processor.current?.cancel()
     coverageCanvas.current=null;drag.current=null
+    setBase(undefined);setCaption(undefined);setEditingCaption(false);setCaptionMenu(false)
     setLoading(false);setSource(null);setFileName('图片');setProcessing(false)
     setCanvasTurned(false);setRotationOffset(0);setFitMode('crop');setImageScale(1)
     setPan({x:0,y:0});setWorkspacePan({x:0,y:0})
@@ -432,6 +522,7 @@ export function ImagePage() {
 
   const finishDrag = (event: React.PointerEvent) => {
     const moved = drag.current?.moved
+    if (drag.current?.mode === 'image' && !moved && event.type === 'pointerup') setImageSelected(true)
     drag.current = null
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
     if (!moved || !processor.current?.busy) setCropPreview(false)
@@ -499,11 +590,15 @@ export function ImagePage() {
               {extraScreen && !simulatedColors.some(([id]) => id === extraScreen.color) &&
                 <option value={extraScreen.color}>{colorCode(extraScreen.color)}</option>}
             </select></label>
-            <div className="palette-row" title="实屏近似预览色板">{palette.map((item) => <i key={item.name} style={{ background: `rgb(${item.perceived.join(',')})` }} title={item.name} />)}</div>
+            <div className="palette-row" title="实屏近似预览色板">{palette.map((item) => <i key={item.name} style={{ background: `rgb(${previewInkRgb(item).join(',')})` }} title={item.name} />)}</div>
             {target.color === 10 && <p className="crop-note">E6 六色图片会按当前屏幕的传输格式自动编码并发送。</p>}
           </section>
           <section className="image-crop-settings">
-            <h2>裁剪与构图</h2>
+            <div className="image-crop-heading">
+              <h2><span>裁剪与</span>构图</h2>
+              <button className="icon-button" disabled={!source} title="还原图片与画布位置" onClick={() => { setImageScale(1); setPan({ x: 0, y: 0 }); setWorkspacePan({ x: 0, y: 0 }); setRotationOffset(0); setCropPreview(true) }}><RefreshCcw /></button>
+              <button className="icon-button" title={t('转到画板编辑')} aria-label={t('转到画板编辑')} disabled={!source || !base || processing || loading} onClick={openBoard}><PanelsTopLeft/></button>
+            </div>
             <div className="image-crop-controls">
               <div className="image-fit-control" role="group" aria-label="图片适配方式">
                 <button className={fitMode === 'crop' ? 'active' : ''} disabled={!source} onClick={() => { setFitMode('crop'); setImageScale(1); setPan({ x: 0, y: 0 }); setCropPreview(true) }}><Crop />裁剪</button>
@@ -514,7 +609,14 @@ export function ImagePage() {
                 <button className="icon-button" disabled={!source} title={t('向右旋转')} aria-label={t('向右旋转图片')} onClick={() => rotate(1)}><RotateCw /></button>
                 <button className="icon-button crop-zoom-button" disabled={!source} title="缩小图片" onClick={() => zoomImage(imageScale / 1.15)}><ZoomOut /></button>
                 <button className="icon-button crop-zoom-button" disabled={!source} title="放大图片" onClick={() => zoomImage(imageScale * 1.15)}><ZoomIn /></button>
-                <button className="icon-button" disabled={!source} title="还原图片与画布位置" onClick={() => { setImageScale(1); setPan({ x: 0, y: 0 }); setWorkspacePan({ x: 0, y: 0 }); setRotationOffset(0); setCropPreview(true) }}><RefreshCcw /></button>
+                <button className="icon-button image-add-caption" disabled={!source || loading} title={t('添加文字')} aria-label={t('添加文字')} aria-pressed={captionMenu} onClick={() => {
+                  setImageSelected(false)
+                  if (caption) setCaptionMenu(true)
+                  else {
+                    const { typography } = newControlTypography(target.width, target.height)
+                    void chooseFont(typography.fontFamily, typography.fontSize)
+                  }
+                }}><Type/></button>
               </div>
             </div>
             <ImageSlider label="图片缩放" value={imageScale} display={`${Math.round(imageScale * 100)}%`} min={.25} max={6} step={.01} buttonStep={.05} disabled={!source} onChange={zoomImage} />
@@ -573,6 +675,50 @@ export function ImagePage() {
                 <canvas ref={adjustedCanvas} className="adjusted-layer" aria-label="预处理后的图片" />
                 <canvas ref={originalCanvas} className="original-layer" aria-label="裁切后的原始图片" />
                 <canvas ref={deviceCanvas} className="device-data-layer" aria-hidden="true" />
+                {caption && label && !compareHeld && <button ref={captionHandle} type="button" aria-label={t('移动文字')} className="image-caption-handle" aria-pressed={captionMenu || editingCaption}
+                  style={{left:label.x*displayZoom,top:label.y*displayZoom,width:label.width*displayZoom,height:label.height*displayZoom}}
+                  onPointerDown={e=>{
+                    e.stopPropagation()
+                    const rect=e.currentTarget.getBoundingClientRect()
+                    moveText.current={x:e.clientX-rect.left-rect.width/2,y:e.clientY-rect.top-rect.height/2}
+                    e.currentTarget.setPointerCapture(e.pointerId)
+                  }}
+                  onPointerMove={e=>{
+                    if(!moveText.current || !frameElement.current)return
+                    const rect=frameElement.current.getBoundingClientRect()
+                    setCaption({...caption,x:Math.max(0,Math.min(1,(e.clientX-rect.left-moveText.current.x)/rect.width)),
+                      y:Math.max(0,Math.min(1,(e.clientY-rect.top-moveText.current.y)/rect.height))})
+                  }}
+                  onPointerUp={e=>{if(e.button===0)setCaptionMenu(true)}}
+                  onLostPointerCapture={()=>{moveText.current=null}}
+                  onClick={()=>setCaptionMenu(true)} onDoubleClick={()=>{setCaptionMenu(false);setEditingCaption(true)}}/>}
+                {selectedBox && !compareHeld && <div className={captionMenu ? 'image-resize-box caption-box' : 'image-resize-box'} style={{
+                  left:selectedBox.x*displayZoom, top:selectedBox.y*displayZoom,
+                  width:selectedBox.width*displayZoom, height:selectedBox.height*displayZoom,
+                }}>
+                  {['nw','ne','sw','se'].map(corner=><span key={corner} className={`image-resize-grip ${corner}`}
+                    onPointerDown={e=>{
+                      e.stopPropagation()
+                      const {clientX,clientY}=e
+                      e.currentTarget.setPointerCapture(e.pointerId)
+                      if (captionMenu && label && caption) {
+                        resize.current=(x,y)=>setCaption(c=>c && resizeCaption(c,label,target,corner,(x-clientX)/displayZoom,(y-clientY)/displayZoom))
+                      } else {
+                        const w=selectedBox.width, h=selectedBox.height
+                        const sx=corner.includes('w')?-1:1, sy=corner.includes('n')?-1:1
+                        const anchor={x:left+(sx<0?w:0)-target.width/2,y:top+(sy<0?h:0)-target.height/2}
+                        resize.current=(x,y)=>{
+                          const change=((x-clientX)*sx*w+(y-clientY)*sy*h)/displayZoom/Math.max(1,w*w+h*h)
+                          const scale=clampImageScale(imageScale*(1+change))
+                          setPan(limitPan(zoomPanAtPoint(pan,imageScale,scale,anchor),scale))
+                          setImageScale(scale)
+                          setCropPreview(true)
+                        }
+                      }
+                    }}
+                    onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))resize.current?.(e.clientX,e.clientY)}}
+                    onLostPointerCapture={()=>{resize.current=null}}/>)}
+                </div>}
                 {showBadge && <canvas
                   ref={editionPreviewCanvas}
                   className="edition-preview-layer"
@@ -586,6 +732,27 @@ export function ImagePage() {
                 />}
                 {processing && <span className="processing-label">处理中</span>}
               </div>
+              {caption && label && !compareHeld && (captionMenu || editingCaption) && <div ref={captionTools}
+                className={editingCaption ? 'image-caption-popup inline' : 'image-caption-popup'}
+                onPointerDown={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()}>
+                {editingCaption ? <input autoFocus aria-label={t('文字内容')} maxLength={150} defaultValue={caption.text}
+                  style={{width:Math.max(90,label.width*displayZoom+8),fontSize:Math.max(16,label.style.fontSize*displayZoom),
+                    fontFamily:label.style.fontFamily,fontWeight:caption.bold?700:400,textAlign:label.style.align}}
+                  onFocus={e=>e.target.select()}
+                  onKeyDown={e=>{
+                    if (e.nativeEvent.isComposing) return
+                    if (e.key === 'Escape') e.currentTarget.value = caption.text
+                    if (e.key === 'Escape' || e.key === 'Enter') e.currentTarget.blur()
+                  }}
+                  onBlur={e=>{
+                    const text=e.currentTarget.value
+                    setCaption(text ? {...caption,text} : undefined)
+                    setEditingCaption(false)
+                  }}/> : <CaptionMenu caption={caption} style={label.style} mode={mode} pending={pendingFont}
+                    update={patch=>setCaption(c=>c && {...c,...patch})} chooseFont={chooseFont}
+                    edit={()=>{setCaptionMenu(false);setEditingCaption(true)}}
+                    remove={()=>{setCaption(undefined);setCaptionMenu(false)}}/>}
+              </div>}
             </div>
           </div> : <button className="image-drop-zone" onClick={() => fileInput.current?.click()} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); loadFile(event.dataTransfer.files[0]) }}><Upload /><strong>选择、拖入或粘贴图片</strong><span>PNG、JPEG、WebP 等浏览器支持的格式</span></button>}
           {source && <footer><span>{`拖动图片调整构图，滚轮围绕指针缩放；按住空格${compareLabel.slice(2)}。`}</span><div>{exportButton}</div></footer>}

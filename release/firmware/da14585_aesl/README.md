@@ -12,7 +12,7 @@
 
 ## 板型配置
 
-按主板丝印和实际屏幕选择配置。
+按主板丝印和实际屏幕选择配置。需要调整时，复制对应 TOML，填写实际屏幕的扫描宽高、颜色、可视区和方向，再用 `-DryRun` 检查。控制器和配方应与所选板型一致，扫描宽度须为 8 的倍数。
 
 - [asel29](tools/configs/asel29.toml)
 - [asel42-ssd1683](tools/configs/asel42-ssd1683.toml)
@@ -21,7 +21,7 @@
 在本目录运行下面的示例，并替换为对应板型的配置。命令末尾加 `-DryRun` 可离线检查固件和配置。
 
 ```powershell
-.\tools\flash-zh.bat -Firmware ".\full\InkTag-BASIC-0.2.2.3-da14585_aesl-full.bin" -Config ".\tools\configs\asel29.toml"
+.\tools\flash-zh.bat -Firmware ".\full\InkTag-BASIC-0.2.3.4-da14585_aesl-full.bin" -Config ".\tools\configs\asel29.toml"
 ```
 
 ## 数据与验证

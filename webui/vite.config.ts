@@ -1,8 +1,9 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { viteSingleFile } from 'vite-plugin-singlefile'
+import { layoutPreviewPlugin } from './tools/layout-preview-plugin.ts'
 import { optionalAssetsPlugin } from './tools/optional-assets-plugin.ts'
 import { otaAdaptersPlugin } from './tools/ota-adapters-plugin.ts'
 import { clientBuildId } from './tools/client-build.mjs'
@@ -17,7 +18,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     define: { __INKTAG_CLIENT_BUILD__: JSON.stringify(clientBuild) },
-    plugins: [react(), optionalAssetsPlugin(import.meta.dirname), otaAdaptersPlugin(import.meta.dirname), {
+    plugins: [react(), layoutPreviewPlugin(), optionalAssetsPlugin(import.meta.dirname), otaAdaptersPlugin(import.meta.dirname), {
       name: 'development-refresh-policy',
       transformIndexHtml(html, context) {
         // Vite injects its own inline React/HMR preamble in development only.
@@ -36,7 +37,33 @@ export default defineConfig(({ mode }) => {
         // their module cache as well as the WebUI re-export wrappers.
         server.watcher.add(fileURLToPath(new URL('../packages/inktag-client-core/src', import.meta.url)))
       },
-    }, ...(standalone ? [viteSingleFile()] : [])],
+    }, ...(standalone ? [viteSingleFile()] : [{
+      name: 'creation-preload-assets',
+      transformIndexHtml: {
+        order: 'post',
+        handler(_html, { bundle }) {
+          if (!bundle) return
+          const assets = (name: string, files: Set<string>) => {
+            if (files.has(name)) return
+            files.add(name)
+            const chunk = bundle[name]
+            if (chunk?.type !== 'chunk') return
+            for (const css of chunk.viteMetadata?.importedCss ?? []) files.add(css)
+            for (const dependency of chunk.imports) assets(dependency, files)
+          }
+          const immediate = new Set<string>(), preload = new Set<string>()
+          const chunks = Object.values(bundle).filter(chunk => chunk.type === 'chunk')
+          for (const chunk of chunks) if (chunk.isEntry) assets(chunk.fileName, immediate)
+          for (const id of ['src/pages/LeaferEditorPage.tsx', 'virtual:inktag-default-creation-font/pixelBody', 'virtual:inktag-default-creation-font/pixelFusion']) {
+            const chunk = chunks.find(entry => entry.facadeModuleId?.replaceAll('\\', '/').endsWith(id))
+            if (!chunk) throw new Error(`Missing creation preload resource: ${id}`)
+            assets(chunk.fileName, preload)
+          }
+          const files = [...preload].filter(file => !immediate.has(file))
+          return [{ tag: 'meta', attrs: { name: 'inktag-creation-preload', content: files.join(' ') }, injectTo: 'head' }]
+        },
+      },
+    } satisfies Plugin])],
     test: {
       exclude: ['**/e2e/**', '**/node_modules/**', '**/dist/**'],
     },

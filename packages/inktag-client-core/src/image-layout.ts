@@ -50,6 +50,17 @@ export function zoomPanAtPoint(pan: Point, previousScale: number, nextScale: num
   return { x: point.x - (point.x - pan.x) * ratio, y: point.y - (point.y - pan.y) * ratio }
 }
 
+/** Keep part of the rotated image visible when the composition is dragged. */
+export function clampImagePan(pan: Point, image: { width: number; height: number },
+  board: { width: number; height: number }, rotation: number): Point {
+  const quarterTurn = rotation % 180 !== 0
+  const width = quarterTurn ? image.height : image.width
+  const height = quarterTurn ? image.width : image.height
+  const limitX = (board.width + width) / 2 - Math.min(12, width, board.width)
+  const limitY = (board.height + height) / 2 - Math.min(12, height, board.height)
+  return { x: Math.max(-limitX, Math.min(limitX, pan.x)), y: Math.max(-limitY, Math.min(limitY, pan.y)) }
+}
+
 export function automaticImageRotation(sourceWidth: number, sourceHeight: number, targetWidth: number, targetHeight: number): number {
   if (sourceWidth === sourceHeight || targetWidth === targetHeight) return 0
   return (sourceHeight > sourceWidth) === (targetHeight > targetWidth) ? 0 : 90

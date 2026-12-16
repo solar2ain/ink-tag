@@ -84,10 +84,25 @@ def render_scene(doc: dict, weather: dict, *, locale='zh-CN', font_file=None) ->
         elif widget['kind'] == 'stroke':
             for run in widget['runs']: draw.line((run['x'], run['y'], run['x'] + run['width'] - 1, run['y']), fill=widget['style']['color'])
         else:
+            decorated_style = widget['cells'][0] if widget.get('decorationRuns') and widget['cells'] else {}
+            for run in widget.get('decorationRuns', []):
+                paint = decorated_style.get('borderColor', '#000000') if run['border'] else decorated_style.get('background', 'transparent')
+                if paint != 'transparent':
+                    draw.line((run['x'], run['y'], run['x'] + run['width'] - 1, run['y']), fill=paint)
             for cell in widget['cells']:
+                if cell['kind'] == 'shape':
+                    continue
                 x, y = round(cell['x'] - widget['x']), round(cell['y'] - widget['y'])
                 cw, ch = max(1, round(cell['width'])), max(1, round(cell['height']))
-                tile = Image.new('RGBA', (cw, ch), (0,0,0,0) if cell['background']=='transparent' else cell['background'])
+                frame = widget.get('textDecorationFrame')
+                background = cell['background']
+                if frame:
+                    x, y = x + frame['x'], y + frame['y']
+                    cw, ch = frame['width'], frame['height']
+                    if not cw or not ch:
+                        continue
+                    background = 'transparent'
+                tile = Image.new('RGBA', (cw, ch), (0,0,0,0) if background=='transparent' else background)
                 edge = ImageDraw.Draw(tile)
                 if cell['kind'] == 'line': edge.rectangle((0, 0, cw, ch), fill=cell['color'])
                 elif cell['kind'] == 'image' and cell.get('image'):
@@ -135,8 +150,14 @@ def render_scene(doc: dict, weather: dict, *, locale='zh-CN', font_file=None) ->
                     else:
                         text(tile, cell['text'], (inset, 0, max(1, cw-inset), ch), cell['fontSize'], cell['color'], cell.get('align'), cell.get('bold', False))
                     if cell['kind'] == 'todo':
-                        size = round(cell['fontSize']); cy = (ch-size)//2
-                        edge.rectangle((4, cy, 4+size, cy+size), outline=cell['color'], fill=cell['color'] if cell.get('checked') else None)
+                        size = min(round(cell['fontSize']), max(4, ch - 4))
+                        cy = (ch-size)//2
+                        checked = cell.get('checked')
+                        mark = '#dc3026' if plan['color'] in (2, 3, 10, 11) else 'black'
+                        edge.rectangle((4, cy, 4+size-1, cy+size-1), outline=mark, fill=mark if checked else 'white')
+                        if checked:
+                            tick = [(4+round(size*x), cy+round(size*y)) for x, y in [(.19,.51), (.42,.74), (.81,.27)]]
+                            edge.line(tick, fill='white', width=max(1, round(size*.12)))
                     elif cell['kind'] == 'list': edge.ellipse((5, ch//2-2, 9, ch//2+2), fill=cell['color'])
                 if cell['border']:
                     edge = ImageDraw.Draw(tile); color = cell.get('borderColor', '#000000') or '#000000'

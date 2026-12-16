@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { decodeStoredImage, encodeImage, imageCrc32 } from './image'
-import { makeScreenConfig, TransferFormat } from './screen'
+import { canvasSizeForScreen, makeScreenConfig, TransferFormat } from './screen'
+import { builtInScreenProfiles } from '../data/screenProfiles'
 
 function frame(colors: Array<[number, number, number]>) {
   return {
@@ -11,6 +12,19 @@ function frame(colors: Array<[number, number, number]>) {
 }
 
 describe('image wire encoders', () => {
+  it('keeps the Huawei A1.1 viewport at 552 rows and appends 48 white controller rows', () => {
+    const screen = builtInScreenProfiles.find(({ id }) => id === 'huawei_398_a11')!.config
+    const { width, height } = canvasSizeForScreen(screen)
+    expect([width, height]).toEqual([768, 552])
+    const data = new Uint8ClampedArray(width * height * 4)
+    for (let alpha = 3; alpha < data.length; alpha += 4) data[alpha] = 255
+    const encoded = encodeImage({ width, height, data }, screen)
+    const [frame] = encoded.transfers
+    expect(frame.data).toHaveLength(115200)
+    expect(frame.data.subarray(0, 105984).every((byte) => byte === 0x00)).toBe(true)
+    expect(frame.data.subarray(105984).every((byte) => byte === 0x55)).toBe(true)
+  })
+
   it.each([[1,400,400], [2,720,480]])('shares Osprey 0x41 recipe %i native palette', (recipe,width,height) => {
     const screen = makeScreenConfig({driver:0x41, recipe, color:10, transform:0, width, height,
       visibleX:0,visibleY:0,visibleWidth:width,visibleHeight:height})
@@ -61,6 +75,25 @@ describe('image wire encoders', () => {
     expect(encoded.format).toBe(TransferFormat.DUAL_1BPP)
     expect([...encoded.transfers[0].data]).toEqual([0x6f])
     expect([...encoded.transfers[1].data]).toEqual([0xda])
+  })
+
+  it('places an offset viewport at the right RAM rows and keeps the padding white', () => {
+    const screen = makeScreenConfig({ driver: 0x11, color: 2, width: 122, height: 4,
+      visibleX: 7, visibleY: 1, visibleWidth: 114, visibleHeight: 2, transform: 0 })
+    const data = new Uint8ClampedArray(114 * 2 * 4).fill(255)
+    data.set([0, 0, 0, 255])
+    data.set([220, 48, 38, 255], (114 * 2 - 1) * 4)
+    const encoded = encodeImage({ width: 114, height: 2, data }, screen)
+    const [black, accent] = encoded.transfers.map(plane => plane.data)
+    const expectedBlack = new Uint8Array(64).fill(0xff)
+    const expectedAccent = expectedBlack.slice()
+    expectedBlack[16] = 0xfe // first visible pixel at x=7, y=1
+    expectedAccent[47] = 0x7f // last visible pixel at x=120, y=2
+    expect(black).toEqual(expectedBlack)
+    expect(accent).toEqual(expectedAccent)
+    const payload = new Uint8Array(128)
+    payload.set(black); payload.set(accent, 64)
+    expect(decodeStoredImage(payload, screen, encoded.format, 2).data).toEqual(data)
   })
 
   it('packs JD79xxx black, white, yellow and red into two-bit indices', () => {

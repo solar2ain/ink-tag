@@ -48,10 +48,11 @@ function framedImage(image: RgbaFrame, screen: ImageGeometry): RgbaFrame {
 function mono(frame: RgbaFrame): Uint8Array {
   const byteWidth = Math.ceil(frame.width / 8)
   const output = new Uint8Array(byteWidth * frame.height)
+  output.fill(0xff)
   for (let y = 0; y < frame.height; y++) for (let x = 0; x < frame.width; x++) {
     const pixel = (y * frame.width + x) * 4
-    if (luminance(frame.data[pixel], frame.data[pixel + 1], frame.data[pixel + 2]) >= 140) {
-      output[y * byteWidth + (x >> 3)] |= 1 << (7 - (x & 7))
+    if (luminance(frame.data[pixel], frame.data[pixel + 1], frame.data[pixel + 2]) < 140) {
+      output[y * byteWidth + (x >> 3)] &= ~(1 << (7 - (x & 7)))
     }
   }
   return output
@@ -65,6 +66,7 @@ function dual(frame: RgbaFrame, color: number): { black: Uint8Array; accent: Uin
   const byteWidth = Math.ceil(frame.width / 8)
   const black = new Uint8Array(byteWidth * frame.height)
   const accent = new Uint8Array(byteWidth * frame.height)
+  black.fill(0xff)
   accent.fill(0xff)
   const target = accents[color] || accents[2]
   for (let y = 0; y < frame.height; y++) for (let x = 0; x < frame.width; x++) {
@@ -77,11 +79,10 @@ function dual(frame: RgbaFrame, color: number): { black: Uint8Array; accent: Uin
     const isAccent = colorDistance(r, g, b, target) < colorDistance(r, g, b, [0, 0, 0]) &&
       colorDistance(r, g, b, target) < colorDistance(r, g, b, [255, 255, 255])
     if (isAccent) {
+      // Leave the black plane white under accent.
       accent[index] &= ~(1 << bit)
-      // Match native GFX: leave the black plane white under accent.
-      black[index] |= 1 << bit
     }
-    else if (luminance(r, g, b) >= 140) black[index] |= 1 << bit
+    else if (luminance(r, g, b) < 140) black[index] &= ~(1 << bit)
   }
   return { black, accent }
 }

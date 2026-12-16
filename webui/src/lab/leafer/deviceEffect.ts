@@ -3,15 +3,7 @@ import { canvasSizeForScreen, type RgbaFrame } from '../../../../packages/inktag
 import { ditherFrame } from '../../image/processing'
 import type { ScreenConfig } from '../../types'
 
-export const previewPaper = '#e6e2d9'
-/** Presentation only. The encoded/downloaded image keeps actual white. */
-export function paperPreview(frame: RgbaFrame): RgbaFrame {
-  const data = new Uint8ClampedArray(frame.data)
-  for (let i = 0; i < data.length; i += 4) if (data[i] === 255 && data[i + 1] === 255 && data[i + 2] === 255) {
-    data[i] = 230; data[i + 1] = 226; data[i + 2] = 217
-  }
-  return { width: frame.width, height: frame.height, data }
-}
+export { inkPreviewWhite as previewPaper, paperPreview } from '../../../../packages/inktag-client-core/src/paper-preview'
 
 /** No transport or device identity: reuse the send codec for a matching profile. */
 export function deviceEffect(source: RgbaFrame, color: number, screen?: ScreenConfig | null) {

@@ -20,7 +20,6 @@ typedef enum {
 
 void inktag_om_findmy_init(bool *enabled);
 bool inktag_om_findmy_write(bool enabled);
-/* Clearing the runtime policy deliberately keeps the protected P/K record. */
 bool inktag_om_findmy_clear(bool *enabled);
 
 inktag_om_find_public_state_t inktag_om_findmy_public_state(void);
@@ -32,9 +31,6 @@ bool inktag_om_findmy_owner_stage_replace(
     inktag_findmy_public_owner_stage_t *stage,
     const uint8_t payload[INKTAG_FINDMY_PUBLIC_REPLACE_STAGE_BYTES],
     const uint8_t activation_id[8]);
-/* First registration requires an empty logical tag. Replacement checks the
- * expected old fingerprint immediately before the atomic NVDS put. Neither
- * operation claims forensic erasure of obsolete physical generations. */
 bool inktag_om_findmy_public_provision(
     const uint8_t master_xy[INKTAG_FINDMY_PUBLIC_POINT_BYTES],
     const uint8_t key[INKTAG_FINDMY_PUBLIC_K_BYTES],

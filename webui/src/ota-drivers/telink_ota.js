@@ -515,6 +515,7 @@
         try {
             await checkRecoveryCompatibility(discovery.service, record.firmware, discovery.step);
             verifiedRecoveryStatus(await discovery.step('读取升级状态', () => readStatus(discovery.characteristic)));
+            if (device.gatt.maxWrite < 36) throw new Error('蓝牙报文长度不足，未开始写入 TLSR 固件');
             const native = discovery.characteristic;
             discovery.characteristic = {
                 service: native.service, properties: native.properties,
@@ -779,7 +780,7 @@
             acknowledgedIndex(status) > blocks)) {
             status = await beginTransfer();
         }
-        const fastBlocks = fastBlockLimit(status);
+        const fastBlocks = Math.min(fastBlockLimit(status), Math.floor(((device.gatt.maxWrite ?? 228) - 4) / 16));
         const started = performance.now();
         const quarterSeconds = [];
         let packets = 0, notificationFallbacks = 0, notificationRecoveries = 0, notificationMisses = 0;
@@ -930,6 +931,7 @@
     }
 
     global.TelinkOta = {
+        SERVICE_UUID,
         acquireRecoverySession, transferRecoverySession, releaseRecoverySession, assertDeviceAvailable,
         validateRecoveryContext, checkRecoveryCompatibility,
         queryRecovery, queryRecoveryDevice, resumeApplication,

@@ -1,4 +1,5 @@
-import { type Document, type Widget, type Kind } from '../../../../packages/inktag-editor-core/src/index'
+import type { Document, Widget, Kind } from '../../../../packages/inktag-editor-core/src/index'
+import { defaultLineSpacing } from '../../../../packages/inktag-editor-core/src/richText'
 import { pageTemplates, templateKindLabels, templateKindOrder, templatesForResolution } from '../../data/templates'
 import recipes from '../../data/template-library/layouts.json'
 import leaferOverrides from './template-overrides.json'
@@ -20,10 +21,12 @@ export function templateDocument(id: string, requestedWidth?: number, requestedH
   const { width, height } = template
   if (template.layoutData?.startsWith('weather-')) return weatherDocument(width,height,template.layoutData.slice(8))
   if (template.nativeAction && ['calendar','clock'].includes(template.nativeAction)) return nativeDocument(template.nativeAction as 'calendar' | 'clock', width, height)
+  const variant = template.layoutData!
+  const recipe = variant === 'grid-rounded' ? 'grid' : variant.startsWith('diptych-') ? 'diptych' : variant
   const orientation = height > width ? 'portrait' : 'landscape'
-  const layout = layouts[template.layoutData!]?.[orientation]
+  const layout = layouts[recipe]?.[orientation]
   if (!layout) throw new Error('模板布局不可用')
-  const theme = overrides[template.layoutData!]
+  const theme = overrides[recipe]
   const nearSquare = Math.max(width,height) / Math.min(width,height) <= 1.25
   const changes = nearSquare ? theme?.square || theme?.[orientation] : theme?.[orientation]
   const elements = [...layout.elements.map((node, index) => ({ ...node,
@@ -45,19 +48,40 @@ export function templateDocument(id: string, requestedWidth?: number, requestedH
     const h = Math.max(1, Math.min(height - 18 - y, kind === 'line' ? 1 : Math.round(node.h ? node.h * height : fontSize * 1.5)))
     const rows = node.rows || node.items?.map(text => [text]) || [[node.text || node.value || '']]
     const columns = Math.max(...rows.map(row => row.length))
-    return { id: `recipe-${i}`, kind, name: node.name || (kind === 'text' && node.text ? node.text.slice(0,18) : { text: '文字', table: '课表', todo: '待办事项', list: '列表', qr: '二维码', image: '图片框', line: '分割线', stroke: '自由画笔', native: '控件' }[kind]),
+    return { id: `recipe-${i}`, kind, name: node.name || (kind === 'text' && node.text ? node.text.slice(0,18) : { text: '文字', table: '课表', todo: '待办事项', list: '列表', qr: '二维码', image: '图片框', line: '分割线', stroke: '自由画笔', native: '控件', shape: '形状', sticker: '贴纸' }[kind]),
       x, y, width: Math.max(1,w), height: h, cells: rows.map((row,r) => Array.from({length:columns}, (_,c) => ({ text: row[c] || '', checked: kind === 'todo' && node.checkedItems?.includes(r),
         style: { ...(kind === 'table' && !r ? { color: node.headerColor || '#ffffff', background: node.headerBackground || node.accent || '#b32025', bold: true }
           : node.itemColors?.[r] || node.columnColors?.[c] ? { color: node.itemColors?.[r] || node.columnColors?.[c] } : {}), ...node.cellStyles?.[`${r}:${c}`] } }))),
       style: { fontSize, color: node.color || '#191919', bold: Boolean(node.bold), align: kind === 'table' ? 'center' : 'left', borderColor: node.borderColor } }
   })
-  fitRecipeControls(widgets,width,height,template.layoutData!,Boolean(compact))
+  fitRecipeControls(widgets,width,height,recipe,Boolean(compact))
+  if (variant !== recipe) shapePhotoLayout(widgets, variant, template.name)
   const { fontFamily, fontSize } = defaultCreationTypography(width, height)
   for (const widget of widgets) if (['text','list','todo','table'].includes(widget.kind ?? '')) {
     widget.style.fontFamily = fontFamily
     widget.style.fontSize = Math.max(1, Math.floor(widget.style.fontSize / fontSize)) * fontSize
   }
   return { version: 1, width, height, pageMode: 'static', colorMode: 2, footerInset: 0, widgets }
+}
+
+function shapePhotoLayout(widgets: Widget[], variant: string, title: string) {
+  const images = widgets.filter(widget => widget.kind === 'image')
+  widgets[0].cells[0][0].text = title
+  if (variant === 'grid-rounded') {
+    for (const image of images) { image.imageShape = 'rounded'; image.imageFit = 'cover' }
+  } else if (variant === 'diptych-circles') {
+    for (const image of images) {
+      const side = Math.min(image.width, image.height)
+      image.x += Math.round((image.width - side) / 2); image.y += Math.round((image.height - side) / 2)
+      Object.assign(image, { width: side, height: side, imageShape: 'ellipse', imageFit: 'cover' })
+    }
+  } else if (variant === 'diptych-diagonal') {
+    const x = Math.min(...images.map(image => image.x)), y = Math.min(...images.map(image => image.y))
+    const width = Math.max(...images.map(image => image.x + image.width)) - x
+    const height = Math.max(...images.map(image => image.y + image.height)) - y
+    widgets.splice(0, widgets.length, ...widgets.filter(widget => widget.kind === 'image' || widget.y < y))
+    images.forEach((image, index) => Object.assign(image, { x, y, width, height, imageShape: index === 0 ? 'diagonal-left' : 'diagonal-right', imageFit: 'cover' }))
+  }
 }
 
 /** Recipes express proportions; minimum readable type needs pixel-sized gaps.
@@ -120,6 +144,7 @@ function fitRecipeControls(widgets: Widget[],width:number,height:number,recipe:s
   }
   if(recipe==='focus'){
     const list=widgets.find(w=>w.kind==='todo')!,note=widgets.find(w=>w.kind==='text'&&w.cells[0][0].text==='随手记')!
+    const rules=widgets.filter(w=>w.kind==='line'&&w.y>note.y)
     if(width===height&&width<=240){
       // A narrow two-column checklist clips even 12px Chinese. Stack the
       // editable list and notes instead, retaining all three complete items.
@@ -130,15 +155,25 @@ function fitRecipeControls(widgets: Widget[],width:number,height:number,recipe:s
       list.style.fontSize=12
       Object.assign(note,{x:6,y:list.y+list.height+gap,width:width-12,height:18})
       note.style.fontSize=12
-      const lines=widgets.filter(w=>w.kind==='line'&&w!==rule)
-      lines.forEach((w,i)=>Object.assign(w,{x:6,y:note.y+note.height+gap+i*16,width:width-12,height:1}))
-      for(const w of lines.filter(w=>w.y>=bottom))widgets.splice(widgets.indexOf(w),1)
-      return
     }
     if(width>height&&width<=300)list.cells.forEach((row,i)=>{row[0].text=['完成要事','阅读片刻','散步放松'][i]})
-    if(note){const lines=widgets.filter(w=>w.kind==='line'&&w.y>=note.y&&w.x>=note.x)
-      lines.forEach((w,i)=>{w.y=Math.max(w.y,note.y+note.height+gap+i*Math.max(16,Math.round(height*.15)));w.height=1})
-      for(const w of lines.filter(w=>w.y>=bottom))widgets.splice(widgets.indexOf(w),1)
+    const small = Math.max(width,height) <= 300
+    if (small) {
+      const { fontSize } = defaultCreationTypography(width,height)
+      note.style.fontSize = fontSize
+      note.height = Math.ceil(fontSize * 1.3)
+      note.y = Math.min(note.y, bottom - note.height - gap - 2 * fontSize * defaultLineSpacing)
+      if (note.x < list.x + list.width && list.x < note.x + note.width)
+        list.height = Math.min(list.height, note.y - list.y - gap)
     }
+    const y=note.y+note.height+gap
+    const widthAvailable=width===height&&width<=240 ? note.width : (rules[0]?.width ?? note.width)
+    const first=rules[0]
+    rules.forEach(rule=>widgets.splice(widgets.indexOf(rule),1))
+    if (first && y<bottom) widgets.push({
+      ...note, id:first.id, name:'随手记内容', width:widthAvailable, y, height:bottom-y,
+      noteRows:small ? 2 : rules.length,
+      cells:[[{text:''}]], style:{...note.style,bold:false,color:'#191919'},
+    })
   }
 }

@@ -71,6 +71,11 @@ export function decodeActivationCode(value: string) {
   return output
 }
 
+export function encodeActivationInstall(value: string, restore = false) {
+  const token = decodeActivationCode(value)
+  return restore ? Uint8Array.of(1, ...token) : token
+}
+
 export function parseActivationStatus(payload: Uint8Array): FirmwareActivation {
   if (payload.length !== ACTIVATION_STATUS_BYTES || payload[0] !== 2) {
     throw new Error('设备激活状态响应无效。')

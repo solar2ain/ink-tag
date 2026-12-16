@@ -150,8 +150,10 @@ typedef struct {
     uint8_t data[INKTAG_OM_MAX_DATA_LEN];
 } rx_packet_t;
 
+_Static_assert(INKTAG_OM_MAX_DATA_LEN <= UINT8_MAX, "TX retry packet length overflow");
 typedef struct {
-    uint16_t length;
+    uint8_t length;
+    bool recovery_ack;
     uint8_t data[INKTAG_OM_MAX_DATA_LEN];
 } tx_retry_packet_t;
 
@@ -258,6 +260,7 @@ static bool s_status_timer_armed;
 static bool s_led_test_active;
 static uint32_t s_led_test_deadline_ms;
 static volatile bool s_ota_fixed_boot_pending;
+static volatile bool s_ota_recovery_ack_sent;
 static volatile uint32_t s_ota_fixed_boot_not_before_ms;
 static rx_packet_t s_rx_packets[RX_PACKET_QUEUE_DEPTH];
 static volatile uint8_t s_rx_packet_head;
@@ -378,14 +381,14 @@ void inktag_om_app_epd_maintenance(void) {
     }
 }
 
-static void send_bytes(const uint8_t *p_data, uint16_t len) {
+static void send_notification(const uint8_t *p_data, uint16_t len, bool recovery_ack) {
     uint32_t notify_result;
     if (s_conn_idx == 0xFF || !s_notify_enabled) return;
     if (p_data == NULL || len == 0u || len > INKTAG_OM_MAX_DATA_LEN) return;
     if (s_tx_retry_count == 0u) {
         inktag_om_health_stage(0x4F4D5453u,
                                INKTAG_OM_HEALTH_OPERATION_BLE); /* OMTS */
-        notify_result = inktag_om_notify(s_conn_idx, p_data, len);
+        notify_result = inktag_om_notify(s_conn_idx, p_data, len, recovery_ack);
         inktag_om_health_stage(0x4F4D4944u,
                                INKTAG_OM_HEALTH_OPERATION_BLE); /* OMID */
     } else {
@@ -397,7 +400,8 @@ static void send_bytes(const uint8_t *p_data, uint16_t len) {
     }
     if (s_tx_retry_count >= TX_RETRY_QUEUE_DEPTH) return;
     tx_retry_packet_t *packet = &s_tx_retry_packets[s_tx_retry_tail];
-    packet->length = len;
+    packet->length = (uint8_t)len;
+    packet->recovery_ack = recovery_ack;
     memcpy(packet->data, p_data, len);
     s_tx_retry_tail = (uint8_t)((s_tx_retry_tail + 1u) % TX_RETRY_QUEUE_DEPTH);
     s_tx_retry_count++;
@@ -405,6 +409,10 @@ static void send_bytes(const uint8_t *p_data, uint16_t len) {
      * controller buffer.  Retry only after its TX_COMPLETE event; repeatedly
      * calling the vendor API while it is busy can wedge it until the WDT. */
     s_tx_retry_ready = false;
+}
+
+static void send_bytes(const uint8_t *p_data, uint16_t len) {
+    send_notification(p_data, len, false);
 }
 
 static void tx_retry_reset(void) {
@@ -422,7 +430,8 @@ static void tx_retry_process(void) {
     s_tx_retry_ready = false;
     inktag_om_health_stage(0x4F4D5458u,
                            INKTAG_OM_HEALTH_OPERATION_BLE); /* OMTX */
-    if (inktag_om_notify(s_conn_idx, packet->data, packet->length) != 0u)
+    if (inktag_om_notify(s_conn_idx, packet->data, packet->length,
+                         packet->recovery_ack) != 0u)
         return;
     inktag_om_health_stage(0x4F4D4944u,
                            INKTAG_OM_HEALTH_OPERATION_BLE); /* OMID */
@@ -2127,11 +2136,17 @@ void inktag_om_app_process(void) {
                       INKTAG_CMD_TRANSFER_WRITE, expired_transaction, NULL, 0u);
         return;
     }
-    if (s_ota_fixed_boot_pending && s_conn_idx == 0xFFu &&
-        status_deadline_reached(s_ota_fixed_boot_not_before_ms)) {
-        s_ota_fixed_boot_pending = false;
-        s_ota_fixed_boot_not_before_ms = 0u;
-        inktag_om_swap_enter_fixed_boot();
+    if (s_ota_fixed_boot_pending) {
+        if (s_conn_idx == 0xFFu && status_deadline_reached(s_ota_fixed_boot_not_before_ms)) {
+            s_ota_fixed_boot_pending = false;
+            s_ota_fixed_boot_not_before_ms = 0u;
+            inktag_om_swap_enter_fixed_boot();
+        } else if (s_conn_idx != 0xFFu && s_ota_recovery_ack_sent) {
+            /* Another host session can keep the physical link up after
+             * the OTA client releases it. Wait for the GAP event as usual. */
+            s_ota_recovery_ack_sent = false;
+            (void)ob_gap_disconnect(s_conn_idx, 0x13u); /* Remote User Terminated Connection */
+        }
     }
     if (s_advertising_restart_pending) {
         s_advertising_restart_pending = false;
@@ -2553,6 +2568,9 @@ static void inktag_service_event(inktag_om_evt_t *p_evt) {
             s_notify_enabled = true;
             s_tx_retry_ready = true;
             break;
+        case INKTAG_OM_EVT_RECOVERY_ACK_COMPLETE:
+            if (p_evt->conn_idx == s_conn_idx) s_ota_recovery_ack_sent = true;
+            /* fall through */
         case INKTAG_OM_EVT_NOTIFY_COMPLETE:
             s_tx_retry_ready = true;
             break;
@@ -2777,6 +2795,7 @@ static void app_gap_event_cb(uint16_t evt_id, const omble_evt_t *evt) {
         v2_find_owner_clear();
         rx_packet_queue_reset();
         tx_retry_reset();
+        s_ota_recovery_ack_sent = false;
         s_image_store_abort_pending = inktag_image_store_capture_active();
         s_v2_transfer_abort_pending = s_v2_transfer.active;
         if (s_epd_work_pending && s_epd_work_client_owned) {
@@ -2884,25 +2903,25 @@ void inktag_om_app_start(void) {
                           0x4F4D4230u); /* OMB0 */
     inktag_om_board_identity_init();
     inktag_om_pins_reload();
-    if (inktag_om_board_identity() == INKTAG_OM_BOARD_ZKC21B) {
-        /* Apply the exact stock board's GPIO8-11 low-output state after
-         * shared startup pull-up defaults, without an EVB LED/mux table. */
-        drv_pmu_pin_mode_set(INKTAG_BOARD_ZKC21B_STOCK_LOW_PAD_MASK,
-                             PMU_PIN_MODE_PP);
-        drv_gpio_write(OM_GPIO0, INKTAG_BOARD_ZKC21B_STOCK_LOW_PAD_MASK,
-                       GPIO_LEVEL_LOW);
-        drv_gpio_set_dir(OM_GPIO0, INKTAG_BOARD_ZKC21B_STOCK_LOW_PAD_MASK,
-                         GPIO_DIR_OUTPUT);
-    }
-    const uint8_t panel_idle_en_pin = inktag_om_panel_idle_en_pin();
+    const inktag_om_board_t board = inktag_om_board_identity();
+    const uint8_t panel_idle_en_pin = inktag_om_panel_idle_en_pin(board);
     if (panel_idle_en_pin != UINT8_MAX) {
-        /* Recovery may hand off with a retained rail. Use the current EN
-         * electrical polarity; qualified existing boards remain inactive low. */
-        const uint32_t panel_en_mask = 1u << panel_idle_en_pin;
-        drv_pmu_pin_mode_set(panel_en_mask, PMU_PIN_MODE_PP);
-        drv_gpio_write(OM_GPIO0,panel_en_mask,
-            inktag_om_pins_active_low(INKTAG_PIN_ENABLE)?GPIO_LEVEL_HIGH:GPIO_LEVEL_LOW);
-        drv_gpio_set_dir(OM_GPIO0, panel_en_mask, GPIO_DIR_OUTPUT);
+        /* Preserve the stock low-output state for GPIO8-11 on ZKC21B. */
+        uint32_t low_outputs = BITMASK(INKTAG_BOARD_NFC_ENABLE_PIN);
+        if (board == INKTAG_OM_BOARD_ZKC21B) {
+            low_outputs |= INKTAG_BOARD_ZKC21B_STOCK_LOW_PAD_MASK;
+        }
+        const uint32_t panel_en_mask = BITMASK(panel_idle_en_pin);
+        const uint32_t idle_outputs = low_outputs | panel_en_mask;
+
+        /* Set the output latches first and keep the panel's configured
+         * inactive polarity. */
+        drv_pmu_pin_mode_set(idle_outputs, PMU_PIN_MODE_PP);
+        drv_gpio_write(OM_GPIO0, low_outputs, GPIO_LEVEL_LOW);
+        drv_gpio_write(OM_GPIO0, panel_en_mask,
+            inktag_om_pins_active_low(INKTAG_PIN_ENABLE) ? GPIO_LEVEL_HIGH : GPIO_LEVEL_LOW);
+        DRV_PIN_MUX_SET(INKTAG_BOARD_NFC_ENABLE_PIN, PINMUX_GPIO_MODE_CFG);
+        drv_gpio_set_dir(OM_GPIO0, idle_outputs, GPIO_DIR_OUTPUT);
     }
     inktag_om_external_flash_init();
     uint32_t ble_status = omble_init(&param);

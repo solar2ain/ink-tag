@@ -36,7 +36,7 @@ export const CLIENT_TEMPLATE_SOURCES = catalog.templates as readonly ClientTempl
 export const COMMON_TEMPLATE_SCREENS = screenSizes.screens as readonly ClientTemplateScreen[]
 
 export const CLIENT_TEMPLATE_KIND_ORDER: readonly ClientTemplateKind[] = [
-  'calendar', 'clock', 'weather', 'date-card', 'schedule', 'todo', 'business', 'wifi', 'photo',
+  'schedule', 'todo', 'business', 'wifi', 'photo', 'calendar', 'clock', 'weather', 'date-card',
 ]
 
 export const CLIENT_TEMPLATE_KIND_LABELS: Record<ClientTemplateKind | 'all', string> = {
@@ -46,6 +46,24 @@ export const CLIENT_TEMPLATE_KIND_LABELS: Record<ClientTemplateKind | 'all', str
 
 export const CLIENT_TEMPLATES_PER_PAGE = 6
 
+export function clientTemplatePageMode(template: { nativeAction?: string; layoutData?: string; kind?: string }) {
+  if (template.kind === 'weather' || template.kind === 'date-card' || template.layoutData?.startsWith('weather-')) return 'host-dynamic'
+  return template.nativeAction === 'calendar' || template.nativeAction === 'clock' ? 'dynamic' : 'static'
+}
+
+export function selectDashboardTemplates<T extends Parameters<typeof clientTemplatePageMode>[0]>(
+  templates: readonly T[], knownScreen: boolean,
+): T[] {
+  const selected: T[] = []
+  for (const template of templates) {
+    if (clientTemplatePageMode(template) !== 'static') continue
+    if (!knownScreen && selected.some(item => item.kind === template.kind)) continue
+    selected.push(template)
+    if (selected.length === 3) break
+  }
+  return selected
+}
+
 export interface ClientTemplateFilter {
   kind?: ClientTemplateKind | 'all'
   layout?: ClientTemplateLayout | 'all'
@@ -53,7 +71,9 @@ export interface ClientTemplateFilter {
 }
 
 /** Keep catalog filtering identical across the React and native renderers. */
-export function filterClientPageTemplates<T extends ClientPageTemplate>(templates: readonly T[], filter: ClientTemplateFilter): T[] {
+export function filterClientPageTemplates<T extends Pick<ClientPageTemplate, 'name' | 'summary' | 'width' | 'height' | 'layout'> & { kind?: ClientTemplateKind }>(
+  templates: readonly T[], filter: ClientTemplateFilter,
+): T[] {
   const query = (filter.query || '').trim().toLocaleLowerCase()
   return templates.filter((template) =>
     (!filter.kind || filter.kind === 'all' || template.kind === filter.kind) &&
@@ -62,7 +82,7 @@ export function filterClientPageTemplates<T extends ClientPageTemplate>(template
   )
 }
 
-export function paginateClientPageTemplates<T extends ClientPageTemplate>(templates: readonly T[], page: number, perPage = CLIENT_TEMPLATES_PER_PAGE) {
+export function paginateClientPageTemplates<T>(templates: readonly T[], page: number, perPage = CLIENT_TEMPLATES_PER_PAGE) {
   const pageCount = Math.max(1, Math.ceil(templates.length / perPage))
   const currentPage = Math.min(pageCount, Math.max(1, page))
   return {
