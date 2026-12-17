@@ -1,14 +1,14 @@
 # InkTag 0.2.3.4
 
-## 微信小程序 · WeChat Mini Program
-
-InkTag 微信小程序已上线。打开微信「扫一扫」，扫描下方小程序码。
-
-The InkTag WeChat Mini Program is now available. Scan the code below with WeChat to open it.
-
-<img src="https://raw.githubusercontent.com/solar2ain/ink-tag/f8958fc8e45e4c911f40bf5b1be11d50eaea6155/docs/assets/inktag-wechat-mini-program.png" width="180" alt="InkTag 微信小程序码 / WeChat Mini Program code" />
-
 ## 中文
+
+### 微信小程序
+
+InkTag 微信小程序已上线。用微信「扫一扫」扫描下方小程序码。
+
+<img src="https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/inktag-wechat-mini-program.png" width="180" alt="InkTag 微信小程序码" />
+
+[查看小程序码原图](https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/inktag-wechat-mini-program.png)
 
 ### 屏幕适配
 
@@ -31,7 +31,13 @@ The InkTag WeChat Mini Program is now available. Scan the code below with WeChat
 - 感谢 **@kocoary** 分享 ZKC21V 2.13 寸屏幕的适配资料。
 - 感谢 **@半导体** 分享两款汉朔板型的适配资料，并反馈冷启动问题。
 
+---
+
 ## English
+
+### WeChat Mini Program
+
+The InkTag WeChat Mini Program is now available. [Open the code](https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/inktag-wechat-mini-program.png) and scan it in WeChat.
 
 ### Screen support
 
