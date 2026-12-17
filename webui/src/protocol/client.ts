@@ -49,7 +49,7 @@ import { ImageTransferTiming, decodeTlsrNotifyCounters, imageDocumentVisibility,
 import { buildBluetoothRequestOptions, type BluetoothDiscoveryOptions } from './bluetoothDiscovery'
 import { parseRuntimeBuildInfo } from './runtimeBuild'
 import { sendImageWindow, type ImageDataListener } from './imageWindow'
-import { browserAllowsImageWindow, imageWindowSize } from './imageWindowPolicy'
+import { imageWindowSize } from './imageWindowPolicy'
 import { BluetoothConnectionTimeoutError, withConnectionTimeout } from './connectionTimeout'
 import { isBluetoothDeviceOutOfRange, waitForBluetoothRetry, waitForDeviceAdvertisement } from './bluetoothReconnect'
 import { encodeTimeSetTest, encodeTimeShiftTest, type TimeTestDisplayMode } from './timeTest'
@@ -3098,7 +3098,6 @@ export class InkTagClient {
   getImageWindowFallback(): string {
     const { boardId, connection, firmwareVersion } = useDeviceStore.getState()
     if (this.imageWindowDisabled) return '本次连接已回退'
-    if (!browserAllowsImageWindow()) return '正式版手机逐包'
     if (connection !== 'connected' || !globalThis.isSecureContext) return '连接不支持多包'
     if (imageWindowSize(boardId, firmwareVersion) === 1) return '主控或固件版本未开放多包'
     if (this.characteristic?.properties?.writeWithoutResponse !== true ||

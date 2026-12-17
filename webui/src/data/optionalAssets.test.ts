@@ -33,12 +33,27 @@ it('missing resources reject locally and a later request can retry', async () =>
   await rejectedRetry
 })
 
+it('lets a slow first load finish after the old eight-second deadline', async () => {
+  vi.useFakeTimers()
+  const { loadOptionalAsset } = await import('./optionalAssets')
+  const first = loadOptionalAsset('calligraphy')
+  const script = document.head.querySelector('script')!
+  await vi.advanceTimersByTimeAsync(9000)
+  expect(script.isConnected).toBe(true)
+  Object.assign(globalThis, { __inktagOptionalAssets: { [assets.calligraphy.id]: 'data:font/woff2;base64,AAAA' } })
+  script.dispatchEvent(new Event('load'))
+  await expect(first).resolves.toBe('data:font/woff2;base64,AAAA')
+})
+
 it('a resource that never answers times out without leaving a script or rejected cache', async () => {
   vi.useFakeTimers()
   const { loadOptionalAsset } = await import('./optionalAssets')
   const first = loadOptionalAsset('calligraphy')
   const rejected = expect(first).rejects.toThrow('timed out')
-  await vi.advanceTimersByTimeAsync(8000)
+  await vi.advanceTimersByTimeAsync(45000)
   await rejected
   expect(document.head.querySelector('script')).toBeNull()
+  const retry = expect(loadOptionalAsset('calligraphy')).rejects.toThrow('unavailable')
+  document.head.querySelector('script')!.dispatchEvent(new Event('error'))
+  await retry
 })

@@ -41,7 +41,7 @@ export function useViewport(width: number, height: number, blank: { hit: (point:
     const blur = () => { setSpace(false); setDragging(false); pan.current = undefined }
     window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKey); window.addEventListener('blur', blur)
     const wheel = (e: WheelEvent) => {
-      if((e.target as HTMLElement).closest('[data-text-popover],[data-inline-note]'))return
+      if ((e.target as HTMLElement).closest('[data-stage-control],[data-inline-note]')) return
       e.preventDefault()
       const bounds = stage.current!.getBoundingClientRect()
       if (e.shiftKey) setView(v => ({ ...v, x: v.x - e.deltaY, y: v.y - e.deltaX }))
@@ -52,7 +52,7 @@ export function useViewport(width: number, height: number, blank: { hit: (point:
   }, [])
   const isBlankAt = (e: ReactPointerEvent) => {
     const bounds = e.currentTarget.getBoundingClientRect(), v = current.current
-    const overInput = (e.target as HTMLElement).closest('input,textarea,[contenteditable],[data-text-popover],[data-stage-control]')
+    const overInput = (e.target as HTMLElement).closest('input,textarea,[contenteditable],[data-stage-control]')
     const point = { x: (e.clientX - bounds.left - v.x) / v.zoom,
       y: (e.clientY - bounds.top - v.y) / v.zoom }
     // Selection mode pans only the surrounding workspace, never blank page pixels.
@@ -60,7 +60,7 @@ export function useViewport(width: number, height: number, blank: { hit: (point:
     return !overInput && outside && blank.hit(point, 6 / v.zoom)
   }
   const down = (e: ReactPointerEvent) => {
-    if((e.target as HTMLElement).closest('[data-text-popover],[data-stage-control]'))return
+    if ((e.target as HTMLElement).closest('[data-stage-control]')) return
     if (e.button !== 0 && e.button !== 1) return
     const v = current.current
     const explicitPan = hand || space || e.button === 1
@@ -71,9 +71,11 @@ export function useViewport(width: number, height: number, blank: { hit: (point:
     pan.current = { id: e.pointerId, x: e.clientX, y: e.clientY, vx: v.x, vy: v.y, blankClick: !explicitPan, moved: false }
   }
   const move = (e: ReactPointerEvent) => {
-    if((e.target as HTMLElement).closest('[data-text-popover]'))return
     const p = pan.current
-    if (!p) { if (!e.buttons) setOverBlank(isBlankAt(e)); return }
+    if (!p) {
+      if (!e.buttons) setOverBlank(isBlankAt(e))
+      return
+    }
     if (p.id !== e.pointerId) return
     e.preventDefault(); e.stopPropagation()
     if (!p.moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) <= 3) return

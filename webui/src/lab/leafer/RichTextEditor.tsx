@@ -195,7 +195,7 @@ export function RichTextEditor({core,act,canvas=false,part='all',close,actions,z
     }}><option value="" disabled>自定义</option>{presets.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></div>}
     <div className="rich-format-row" role="toolbar" aria-label="文字格式">
       <select aria-label="选中文字字体" aria-busy={Boolean(pendingFont)} value={pendingFont ?? (fontMixed ? '' : creationFontValue(font, mode))}
-        onChange={e=>void chooseFont(e.target.value)}><CreationFontOptions mode={mode} placeholder={fontMixed ? '混合' : undefined}/></select>
+        onChange={e=>void chooseFont(e.target.value)}><CreationFontOptions mode={mode} pending={pendingFont ?? undefined} placeholder={fontMixed ? '混合' : undefined}/></select>
       <CreationFontSize label="选中文字字号" family={fontMixed ? undefined : font} mode={mode} value={style.fontSize} mixed={mixed('fontSize')} onChange={size=>change(run=>{const id=run.fontId||(run.style?.fontFamily?undefined:base.fontId);return {...run,scale:id?Math.round(size/nativeFontSize(id)*256):undefined,style:{...run.style,fontSize:size}}},false)}/>
       <button aria-label="加粗文字" title="加粗（Ctrl / ⌘ B）" aria-pressed={mixed('bold') ? 'mixed' : Boolean(style.bold)} onMouseDown={e=>e.preventDefault()} onClick={()=>change(run=>({...run,style:{...run.style,bold:mixed('bold') || !style.bold}}))}><Bold size={15}/></button>
     </div>

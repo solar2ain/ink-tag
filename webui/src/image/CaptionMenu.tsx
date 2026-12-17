@@ -14,8 +14,8 @@ export function CaptionMenu({caption, style, mode, pending, update, chooseFont, 
   const colors = inksFor(mode).map(ink=><option key={ink.color} value={ink.color}>{t(ink.name)}</option>)
   return <>
     <div className="caption-fonts">
-      <select aria-label={t('文字字体')} value={pending ?? caption.font ?? 'sans-serif'} onChange={e=>chooseFont(e.target.value)}>
-        <CreationFontOptions mode="static"/>
+      <select aria-label={t('文字字体')} aria-busy={Boolean(pending)} value={pending ?? caption.font ?? 'sans-serif'} onChange={e=>chooseFont(e.target.value)}>
+        <CreationFontOptions mode="static" pending={pending}/>
       </select>
       <CreationFontSize label={t('字号')} mode="static" family={caption.font} value={caption.size} onChange={size=>update({size})}/>
       <button aria-label={t('加粗文字')} title={t('加粗文字')} aria-pressed={!!caption.bold} onClick={()=>update({bold:!caption.bold})}><Bold size={16}/></button>

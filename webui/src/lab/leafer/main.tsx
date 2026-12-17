@@ -106,7 +106,8 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
   const [pageId] = useState(() => savedPageId || `canvas-${crypto.randomUUID()}`)
   const [mobilePanel, setMobilePanel] = useState<'controls' | 'properties' | null>(null)
   const lastMobilePanel = useRef<'controls' | 'properties'>('controls')
-  const openMobilePanel = (panel = lastMobilePanel.current) => { lastMobilePanel.current = panel; setMobilePanel(panel) }
+  const initialMobilePanel = core.selectedWidgets.length ? 'properties' : lastMobilePanel.current
+  const openMobilePanel = (panel = initialMobilePanel) => { lastMobilePanel.current = panel; setMobilePanel(panel) }
   const [sendDialog, setSendDialog] = useState(false)
   const [effectDialog, setEffectDialog] = useState(false)
   const [editingCell, setEditingCell] = useState<Selection | null>(null)
@@ -313,6 +314,10 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
     }
   }
   const duplicateSelection = () => { core.copy(); core.paste() }
+  const onStageControlPointerDown = (event: React.PointerEvent) => {
+    event.stopPropagation()
+    scene.current?.interruptPointer()
+  }
   const deleteSelection = () => {
     const w = core.selected, s = core.selection
     if (s?.cells) return
@@ -751,7 +756,7 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
           aria-label={wholeTable ? '整张表格快捷操作' : core.multiple ? '所选控件快捷操作' : `${w.name}快捷操作`}
           style={{ left: Math.max(8, Math.min(viewport.size.width - actionsWidth - 8, viewport.view.x + (core.selectionBounds?.x ?? w.x) * viewport.view.zoom)),
             top: Math.max(8, Math.min(viewport.size.height - actionsHeight - 8, above >= 8 ? above : below)) }}
-          onPointerDown={event => event.stopPropagation()} onPointerMove={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()}>
+          onPointerDown={onStageControlPointerDown}>
           {qrActions && <textarea maxLength={10000} aria-label="画布二维码内容" rows={2} placeholder="输入二维码内容" value={w.cells[0][0].text}
             onFocus={e => { if (e.target.value === 'https://inktag.dev') e.target.select() }}
             onChange={e => act(() => core.updateCellAt({id:w.id,row:0,col:0},e.target.value))}/>}
@@ -814,10 +819,10 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
           onPointerLeave={() => { if (drawTool === 'eraser' && !drawing.current) clearDrawOverlay() }}
           onPointerUp={event => finishDrawing(event, true)} onPointerCancel={event => finishDrawing(event, false)}
           onLostPointerCapture={event => finishDrawing(event, false)} />}
-        {(frame || batchCount > 0) && showSelectionTools && !inlineEditing && <div className="canvas-text-popover" data-text-popover role="region"
+        {(frame || batchCount > 0) && showSelectionTools && !inlineEditing && <div className="canvas-text-popover" data-stage-control role="region"
           aria-label={pickingCells ? `批量编辑${gridUnit}` : gridSelection ? '单元格样式' : '文字样式'}
           style={textMenuPosition}
-          onPointerDown={e => e.stopPropagation()} onPointerMove={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()}>
+          onPointerDown={onStageControlPointerDown}>
           {pickingCells && <div className="grid-format-heading">
             <span role="status">已选 {batchCount} {gridUnit==='单元格' ? '格' : '项'}</span>
             <button type="button" onClick={()=>act(()=>core.endGridSelection())}>完成</button>
@@ -839,7 +844,7 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
           </>}
         </div>}
         {frame && inlineEditing && !viewport.panning && <div
-          className="cell-editor" data-stage-control
+          className="cell-editor" data-stage-control onPointerDown={onStageControlPointerDown}
           style={{ left: frameLeft, top: frameTop, width: frame.width * viewport.view.zoom, height: frame.height * viewport.view.zoom,
             fontSize: (cell?.style?.fontSize ?? w!.style.fontSize) * view.zoom,
             textAlign: cell?.style?.align ?? w!.style.align ?? 'center' }}>
@@ -863,7 +868,7 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
             onClick={() => openMobilePanel(panel)}>{panel==='controls' ? '控件与图层' : '属性'}</button>)}
         </div>}
         <button key="toggle" className="mobile-panel-toggle" aria-label={mobilePanel ? '关闭编辑面板' : '打开编辑面板'} aria-expanded={Boolean(mobilePanel)}
-          aria-controls={mobilePanel === 'properties' ? 'canvas-mobile-properties' : 'canvas-mobile-controls'} onClick={() => mobilePanel ? setMobilePanel(null) : openMobilePanel()}>
+          aria-controls={`canvas-mobile-${mobilePanel ?? initialMobilePanel}`} onClick={() => mobilePanel ? setMobilePanel(null) : openMobilePanel()}>
           {mobilePanel ? <ChevronDown /> : <><ChevronUp /><span>控件与属性</span></>}
         </button>
       </nav>

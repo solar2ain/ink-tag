@@ -6,25 +6,25 @@
   "components": {
     "webui": {
       "version": "0.2.3.4",
-      "buildId": "web-2d277b899c4751904144",
-      "buildNumber": 1,
+      "buildId": "web-7345ba0957abf1d78fff",
+      "buildNumber": 2,
       "artifacts": [
         {
           "type": "web",
-          "name": "InkTag-WebUI-static-v0.2.3.4-20261217.1.zip",
-          "bytes": 28373637,
-          "sha256": "0a32e6bd13ef4ad8edd7facc1665bf5023d0ff153ce3e396af3c097464e4f014",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.1/InkTag-WebUI-static-v0.2.3.4-20261217.1.zip"
+          "name": "InkTag-WebUI-static-v0.2.3.4-20261217.2.zip",
+          "bytes": 28373804,
+          "sha256": "e201d87d4a964d51da1133c689aa130dcf17886d41636bbaf6df6cd2d5e27890",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.2/InkTag-WebUI-static-v0.2.3.4-20261217.2.zip"
         },
         {
           "type": "web-standalone",
-          "name": "InkTag-WebUI-standalone-v0.2.3.4-20261217.1.zip",
-          "bytes": 28412436,
-          "sha256": "ba473d972012f20956eafd42bedd7ef5cd99fd29dd517884132a965cba0e6cb0",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.1/InkTag-WebUI-standalone-v0.2.3.4-20261217.1.zip"
+          "name": "InkTag-WebUI-standalone-v0.2.3.4-20261217.2.zip",
+          "bytes": 28412632,
+          "sha256": "39d3359010e6010f53daf8be2af97c0dd67a284e2f8cad84a8bac6714731fd1d",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.2/InkTag-WebUI-standalone-v0.2.3.4-20261217.2.zip"
         }
       ],
-      "releaseTag": "v0.2.3.4-20261217.1",
+      "releaseTag": "v0.2.3.4-20261217.2",
       "channel": "stable",
       "candidateOnly": false,
       "releaseReady": true,
@@ -32,15 +32,15 @@
     },
     "cli": {
       "version": "0.2.3",
-      "buildId": "sha256:818c1834cc236f130c194072dbaf05a9242695999d94304f13cc8664658be154",
-      "buildNumber": 1,
+      "buildId": "sha256:3ddf42c2f9c689e1e956d932176675c8fc307a0323dcc6905ffbeee7e43af475",
+      "buildNumber": 2,
       "artifacts": [
         {
           "type": "cli",
-          "name": "InkTag-cli-v0.2.3.4-20261217.1.zip",
-          "bytes": 29032332,
-          "sha256": "818c1834cc236f130c194072dbaf05a9242695999d94304f13cc8664658be154",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.1/InkTag-cli-v0.2.3.4-20261217.1.zip",
+          "name": "InkTag-cli-v0.2.3.4-20261217.2.zip",
+          "bytes": 29032499,
+          "sha256": "3ddf42c2f9c689e1e956d932176675c8fc307a0323dcc6905ffbeee7e43af475",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.2/InkTag-cli-v0.2.3.4-20261217.2.zip",
           "requiresPython": ">=3.11",
           "includesLocalServer": true
         },
@@ -49,17 +49,17 @@
           "name": "inktag_cli-0.2.3-py3-none-any.whl",
           "bytes": 473991,
           "sha256": "0aa9811d1555248405d5e4537341e54a10f74a57537bbe14da57727845151911",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.1/inktag_cli-0.2.3-py3-none-any.whl"
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.2/inktag_cli-0.2.3-py3-none-any.whl"
         },
         {
           "type": "cli",
           "name": "inktag_cli-0.2.3.tar.gz",
-          "bytes": 444957,
-          "sha256": "4d001b765d41fbce1046008f89a85c6ebb81b7a17c42133faf31356baa21278a",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.1/inktag_cli-0.2.3.tar.gz"
+          "bytes": 444931,
+          "sha256": "a25ed2b8c720efc8d20a6d7cf83225a2246662e1ac815f7cf445b4454087eadb",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.2/inktag_cli-0.2.3.tar.gz"
         }
       ],
-      "releaseTag": "v0.2.3.4-20261217.1",
+      "releaseTag": "v0.2.3.4-20261217.2",
       "channel": "stable",
       "candidateOnly": false,
       "releaseReady": true,

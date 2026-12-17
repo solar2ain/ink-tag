@@ -388,7 +388,6 @@ it.each([
   userAgent, boardId, stored, codec, windowSize,
 ) => {
   const { frames, ack, start } = qualifyRawWindow(true)
-  vi.stubEnv('VITE_INKTAG_MOBILE_IMAGE_WINDOW', '1')
   vi.stubGlobal('navigator', { userAgent })
   useDeviceStore.setState({ boardId, firmwareVersion: '0.2.3.3' })
   client.v2Capabilities = codec === 'rle' ? CapabilityV2.TRANSFER_PACKBITS_RLE : 0
@@ -454,14 +453,19 @@ it('aborts a negative DATA response and uses the serial path on a new attempt', 
   expect(frames).toHaveLength(3)
 })
 
-it.each([false, true])('uses serial on Android in the release build (stored=%s)', async stored => {
-  const { frames, start } = qualifyRawWindow()
-  vi.stubEnv('VITE_INKTAG_MOBILE_IMAGE_WINDOW', '0')
+it.each([false, true])('defaults to two pending packets on Android (stored=%s)', async stored => {
+  const { frames, ack, start } = qualifyRawWindow()
   vi.stubGlobal('navigator', { userAgent: 'Android Chrome' })
-  await start(stored)
-  expect(frames).toHaveLength(0)
-  expect(client.writeV2TransferChunk).toHaveBeenCalledTimes(6)
-  expect(useDeviceStore.getState().logs.some(log => log.message.includes('正式版手机逐包'))).toBe(true)
+  const task = start(stored)
+  await vi.waitFor(() => expect(frames).toHaveLength(1))
+  ack(0)
+  await vi.waitFor(() => expect(frames).toHaveLength(3))
+  for (let i = 1; i < 6; i++) {
+    await vi.waitFor(() => expect(frames.length).toBeGreaterThan(i))
+    ack(i)
+  }
+  await task
+  expect(client.writeV2TransferChunk).not.toHaveBeenCalled()
 })
 
 it('applies independent direct and slot overrides without bypassing link eligibility', async () => {
@@ -487,7 +491,6 @@ it('applies independent direct and slot overrides without bypassing link eligibi
 
 it.each([false, true])('uses the creation-page slot preference for an explicit target (occupied=%s)', async occupied => {
   const { frames, ack, start } = qualifyRawWindow()
-  vi.stubEnv('VITE_INKTAG_MOBILE_IMAGE_WINDOW', '1')
   vi.stubGlobal('navigator', { userAgent: 'Android Chrome' })
   useDeviceStore.setState({
     firmwareVersion: '0.2.3.3',

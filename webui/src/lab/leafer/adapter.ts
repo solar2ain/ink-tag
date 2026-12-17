@@ -315,7 +315,10 @@ export function mountScene(engine: Pick<typeof Leafer, 'Group' | 'Box' | 'Path' 
     if (editSelection) canvas.on(PointerEvent.LONG_PRESS, longPress)
   }
   render()
-  return { render, exportPng: async (includeDeviceMark = false) => {
+  return { render, interruptPointer: () => {
+    lastTap = undefined
+    canvas.interaction?.pointerCancel()
+  }, exportPng: async (includeDeviceMark = false) => {
     const documentBefore = JSON.stringify(core.doc)
     const fonts = documentPageMode(core.doc) === 'static' ? creationFontAssets(core.doc).map(loadCreationFont) : []
     await Promise.all([...fonts, ensureBundledFont(documentBefore), images?.ready(core.doc)])

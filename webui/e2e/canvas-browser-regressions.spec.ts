@@ -76,8 +76,9 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [320
       else await page.mouse.click(point.x, point.y)
     }
     async function add(page: Page, kind: '表格' | '文字') {
-      if (touch) await page.getByRole('group', { name: '快捷添加控件' }).getByRole('button', { name: '添加' + kind, exact: true }).tap()
-      else await page.locator('.control-library').getByRole('button', { name: kind, exact: true }).click()
+      const name = kind === '文字' ? '文本框' : kind
+      if (touch) await page.getByRole('group', { name: '快捷添加控件' }).getByRole('button', { name: '添加' + name, exact: true }).tap()
+      else await page.locator('.control-library').getByRole('button', { name, exact: true }).click()
     }
     function layout(kind: 'table' | 'text') {
       const core = new EditorCore({ version: 1, width: 400, height: 300, pageMode: 'static', colorMode: 2, footerInset: 0, widgets: [] })
@@ -160,6 +161,29 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [320
       expect(small.height).toBeLessThan(original.height)
       await page.getByRole('button', { name: '撤销', exact: true }).click()
       await expect(size).toHaveValue('48')
+    })
+
+    test('using the overlapping style menu breaks a canvas double-tap gesture', async ({ page }) => {
+      await open(page, 'blank')
+      await add(page, '文字')
+      await tap(page, 26, 25)
+      const menu = page.getByRole('region', { name: '文字样式' })
+      await expect(menu).toBeHidden()
+      const hit = await canvasPoint(page, 195, 141)
+      const covered = await canvasPoint(page, 195, 169)
+      const press = (x: number, y: number) => touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)
+      const start = Date.now()
+      await press(hit.x, hit.y)
+      const bold = menu.getByRole('button', { name: '加粗文字' })
+      const box = (await bold.boundingBox())!
+      // Reproduce an overlap without depending on the menu's automatic placement.
+      await menu.evaluate((element, { x, y }) => { element.style.transform = `translate(${x}px,${y}px)` },
+        { x: covered.x - box.x - box.width / 2, y: covered.y - box.y - box.height / 2 })
+      await press(covered.x, covered.y)
+      await press(hit.x, hit.y)
+      expect(Date.now() - start).toBeLessThan(400)
+      await expect(page.getByRole('textbox', { name: '画布文字编辑' })).toHaveCount(0)
+      await expect(bold).toHaveAttribute('aria-pressed', 'true')
     })
 
     test('text uses a style menu on one tap and an inline editor on two taps, with undoable deletion', async ({ page }) => {

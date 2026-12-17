@@ -1656,6 +1656,11 @@ test('mobile editor keeps the canvas foremost and opens controls or properties o
   await controls.getByRole('button', { name: '文字', exact: true }).click()
   await expect(controls).toBeHidden()
   await expect(dock.getByRole('button', { name: '打开编辑面板' })).toBeVisible()
+  await dock.getByRole('button', { name: '打开编辑面板' }).click()
+  await expect(propertiesTab).toHaveAttribute('aria-selected', 'true')
+  await expect(properties).toBeVisible()
+  await controlsTab.click()
+  await expect(controls).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
