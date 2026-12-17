@@ -1,5 +1,5 @@
 import type { PageTemplate } from '../data/templates'
-import { pageTemplates, templatesForResolution } from '../data/templates'
+import { templatesForResolution } from '../data/templates'
 import { canvasSizeForScreen } from '../protocol/screen'
 import { selectDashboardTemplates } from '../../../packages/inktag-client-core/src/templates'
 import { imageSlotContentTypeLabels, type DeviceCapabilities, type FirmwareActivation, type ImageStoreInfo, type ImageStoreItem, type ScreenConfig } from '../types'
@@ -32,10 +32,9 @@ export function calendarCountdownSupported(screen: ScreenConfig | null) {
   return Math.max(size.width, size.height) >= 400
 }
 
-/** Keep the disconnected dashboard useful, but never suggest the wrong size
- * once a device has reported its exact logical viewport. */
+/** Default to a common 4.2-inch layout until a device reports its visible area. */
 export function dashboardTemplates(screen: ScreenConfig | null): PageTemplate[] {
-  const size = screen ? canvasSizeForScreen(screen) : null
-  const templates = size ? templatesForResolution(size.width, size.height) : pageTemplates
-  return selectDashboardTemplates(templates, Boolean(size))
+  const { width, height } = screen ? canvasSizeForScreen(screen) : { width: 400, height: 300 }
+  const templates = templatesForResolution(width, height).filter(template => template.width === width && template.height === height)
+  return selectDashboardTemplates(templates, Boolean(screen))
 }

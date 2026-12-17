@@ -1,7 +1,7 @@
 import type { Widget } from '../../../../packages/inktag-editor-core/src/index'
 import { defaultLineSpacing, singleLineHeight } from '../../../../packages/inktag-editor-core/src/richText'
 import { measureTextRun, resolveLabText } from './richTextRenderer'
-import { textLines } from './textLines'
+import { emojiFallbackRuns, textLines } from './textLines'
 
 export function wrapNoteText(text: string, width: number, measure: (line: string) => number) {
   return textLines([{ text }], width, run => measure(run.text), true).map(line => line.map(run => run.text).join(''))
@@ -13,7 +13,8 @@ export function layoutRuledNote(widget: Widget) {
   const content = cell.richText
   const inset = Math.max(0, Math.min(content?.padding ?? 4, Math.floor((widget.width - 1) / 2)))
   const width = widget.width - inset * 2
-  const runs = (content?.runs ?? [{ text: cell.text }]).map(run => ({ ...run, text: resolveLabText(widget, run.text) }))
+  const runs = (content?.runs ?? [{ text: cell.text }])
+    .flatMap(run => emojiFallbackRuns({ ...run, text: resolveLabText(widget, run.text) }))
   const singleHeight = singleLineHeight(style, runs)
   let ascent = 0, descent = 0, legacyHeight = singleHeight
   for (const run of runs) {

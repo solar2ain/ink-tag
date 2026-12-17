@@ -23,7 +23,7 @@ html.mobile-layout:has(.leafer-embedded) #inktag-feedback-layer { --feedback-top
 .leafer-lab .lab-toolbar > .lab-toolbar-row { flex: none; display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: center; min-height: 45px; gap: 8px; padding: 5px 10px; }
 .leafer-lab .lab-toolbar > .lab-toolbar-options { flex-wrap: wrap; border-top: 1px solid var(--line); }
 .leafer-lab .lab-toolbar .tools { flex: none; margin: 0; }
-.leafer-lab .zoom-tools { margin-left: auto !important; }
+.leafer-lab .lab-toolbar .zoom-tools { margin-inline-start: auto; }
 .leafer-lab .zoom-compact-icon { display: none; }
 .leafer-lab .lab-toolbar .zoom-reset { min-width: 46px; font-variant-numeric: tabular-nums; }
 .leafer-lab .lab-tools { padding: 16px; }
@@ -138,8 +138,8 @@ html.mobile-layout .leafer-embedded .canvas-connect { display: inline-flex; }
 .leafer-lab .stage.blank-pan, .leafer-lab .stage.blank-pan .canvas-host * { cursor: grab !important; }
 .leafer-lab .stage.panning, .leafer-lab .stage.panning * { cursor: grab !important; }
 .leafer-lab .stage.panning:active, .leafer-lab .stage.panning:active * { cursor: grabbing !important; }
-.leafer-lab .cell-editor { position: absolute; z-index: 2; display: flex; }
-.leafer-lab .cell-editor input { width: 100%; min-width: 0; border: 2px solid var(--accent); text-align: center; padding: 0 2px; font-size: inherit; }
+.leafer-lab .cell-editor { position: absolute; z-index: 2; display: flex; -webkit-text-size-adjust: none; text-size-adjust: none; }
+.leafer-lab .cell-editor input { width: 100%; min-width: 0; border: 2px solid var(--accent); text-align: inherit; padding: 0 2px; font-size: inherit; }
 .leafer-lab .properties { padding: 14px; container-type:inline-size; }
 .leafer-lab .properties button { white-space: nowrap; }
 .leafer-lab .properties select { width: 100%; min-width: 0; min-height: 34px; justify-content: flex-start; }
@@ -312,7 +312,8 @@ html.mobile-layout .leafer-lab .native-template-header > .native-template-title 
 html.mobile-layout .leafer-lab .native-template-header > .button { width: 34px; min-width: 34px; }
 html.mobile-layout .leafer-lab .native-template-header > .native-template-title strong { font-size: 16px; }
 html.mobile-layout .leafer-lab .lab-toolbar > .lab-toolbar-row { padding: 5px 4px; gap: 6px; }
-html.mobile-layout .leafer-lab .lab-toolbar > .lab-toolbar-primary { gap: 4px; overflow-x: auto; }
+html.mobile-layout .leafer-lab .lab-toolbar > .lab-toolbar-primary { gap: 2px; overflow-x: auto; }
+html.mobile-layout .leafer-lab .lab-toolbar-primary .zoom-tools { margin-inline-start: 0; }
 html.mobile-layout .leafer-lab .lab-toolbar .tools button { white-space: nowrap; }
 html.mobile-layout .leafer-lab .editor-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0; flex: 1; min-height: 0; overflow: hidden; }
 html.mobile-layout .leafer-lab:is(.mobile-panel-controls, .mobile-panel-properties) .editor-layout { grid-template-rows: minmax(0, 1fr) min(50%, 360px); }
@@ -374,6 +375,13 @@ html.mobile-layout .leafer-lab > footer { display: none; }
   .leafer-lab .lab-toolbar-primary .zoom-compact-icon { display: block; }
   .leafer-lab .lab-toolbar-primary .tools button { width: 30px; min-width: 30px; padding: 0; }
   .leafer-lab .lab-toolbar-primary .tools .zoom-reset { width: 38px; min-width: 38px; }
+  html.mobile-layout .leafer-lab .lab-toolbar-primary .tools {
+    /* Share the width evenly after 8px padding, ten 2px gaps and 8px for the zoom label. */
+    --tool-width: calc((100cqi - 36px) / 11);
+    gap: 2px;
+  }
+  html.mobile-layout .leafer-lab .lab-toolbar-primary .tools button { width: var(--tool-width); min-width: 0; }
+  html.mobile-layout .leafer-lab .lab-toolbar-primary .tools .zoom-reset { width: calc(var(--tool-width) + 8px); min-width: 0; }
 }
 @container (max-width: 430px) {
   .leafer-lab .lab-toolbar-primary { column-gap: 4px; }

@@ -3,9 +3,11 @@ vi.mock('../data/db', () => ({ db: { devicePreferences: { get: vi.fn() } } }))
 vi.mock('./ota', () => ({}))
 import { InkTagClient, ProtocolV2Error } from './client'
 import { CommandV2, StatusV2 } from './generatedCommandsV2'
+import { useDeviceStore } from '../store/device'
 
 beforeEach(() => {
   Object.defineProperty(globalThis, 'window', { configurable: true, value: globalThis })
+  useDeviceStore.getState().resetDevice()
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-11-07T00:00:00.900Z'))
 })
@@ -15,7 +17,8 @@ function fixture() {
   const client = new InkTagClient()
   const internal = client as unknown as {
     device: BluetoothDevice; server: { connected: boolean }; connectionGeneration: number
-    requestV2: (opcode: number, payload?: Uint8Array) => Promise<{ payload: Uint8Array }>
+    requestV2: (opcode: number, payload?: Uint8Array, flags?: number, timeout?: number,
+      transactionId?: number, quiet?: boolean) => Promise<{ payload: Uint8Array }>
   }
   internal.device = { id: 'readiness-only-no-radio' } as BluetoothDevice
   internal.server = { connected: true }
@@ -41,6 +44,28 @@ it('samples fresh current time after read-only busy and timeout waits, then writ
   await work
   expect(reads).toBe(3)
   expect(writes).toEqual([Date.parse('2026-11-07T00:00:01Z') / 1000])
+})
+
+it('paces the post-connect wait and logs it once when a Goodix status remains busy', async () => {
+  const { client, internal } = fixture()
+  let ready = false
+  const busy = { payload: new Uint8Array([1, 1, 0x01, ...new Uint8Array(22)]) }
+  const requests = vi.spyOn(internal, 'requestV2').mockImplementation(async opcode =>
+    opcode === CommandV2.GET_STATUS && !ready ? busy : idle(),
+  )
+  const work = client.syncTime(undefined, { background: true })
+  await vi.advanceTimersByTimeAsync(999)
+  expect(requests.mock.calls.map(([opcode]) => opcode)).toEqual([CommandV2.GET_STATUS])
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(requests.mock.calls.map(([opcode]) => opcode)).toEqual([CommandV2.GET_STATUS, CommandV2.GET_STATUS])
+  expect(requests.mock.calls.every(([, , , , , quiet]) => quiet)).toBe(true)
+  expect(useDeviceStore.getState().logs.filter(entry => entry.message.includes('后台校时正在等待'))).toHaveLength(1)
+  ready = true
+  await vi.advanceTimersByTimeAsync(1)
+  await work
+  expect(requests.mock.calls.map(([opcode]) => opcode)).toEqual([
+    CommandV2.GET_STATUS, CommandV2.GET_STATUS, CommandV2.GET_STATUS, CommandV2.SET_TIME,
+  ])
 })
 
 it.each(['denied', 'malformed', 'changed-connection', 'deadline'])('never writes time when readiness is %s', async (kind) => {

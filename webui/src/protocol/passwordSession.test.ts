@@ -229,6 +229,6 @@ describe('password client session, simulated device only', () => {
     expect(useDeviceStore.getState().settingsCapabilities.nfcActionMask).toBe(0x456)
     expect(useDeviceStore.getState().settingsCapabilities.buttonActionMask).toBe(0x123)
     expect(internal.requestV2.mock.calls.some(([op])=>op===CommandV2.AUTHORIZE_DEVICE_PASSWORD)).toBe(false)
-    expect(internal.syncTime).toHaveBeenCalledTimes(1)
+    expect(internal.syncTime).toHaveBeenCalledExactlyOnceWith(undefined, { background: true })
   })
 })

@@ -442,7 +442,10 @@ export class InkTagClient {
     if (this.passwordDetailsGeneration === generation) return
     this.passwordDetailsGeneration = generation
     if (useDeviceStore.getState().action !== 'ota' && this.automaticClockSyncSuppression === 0) {
-      void this.syncTime().catch(() => useDeviceStore.getState().addLog('后台校时未完成，连接仍可用。', 'warning'))
+      void this.syncTime(undefined, { background: true }).catch(() => {
+        if (generation === this.connectionGeneration && !this.disconnectRequested)
+          useDeviceStore.getState().addLog('后台校时未完成，连接仍可用。', 'warning')
+      })
     }
     await this.initializeV2Details(this.v2Capabilities)
     if (generation === this.connectionGeneration) await this.getDisplaySettings().catch(() => { /* Unknown visibility defaults to showing the mark. */ })
@@ -1799,10 +1802,12 @@ export class InkTagClient {
     }
   }
 
-  private async waitForTimeWriteReady(timeout = 90000) {
+  private async waitForTimeWriteReady(background: boolean) {
     const generation = this.connectionGeneration, workGeneration = this.transferGeneration
     const device = this.device, server = this.server
-    const deadline = performance.now() + timeout
+    const deadline = performance.now() + 90000
+    const interval = background ? 1000 : 250
+    let reportedWait = false
     const remaining = () => {
       if (generation !== this.connectionGeneration || workGeneration !== this.transferGeneration || device !== this.device || server !== this.server || this.disconnectRequested)
         throw new Error('校时前连接或任务已改变，未发送校时')
@@ -1813,7 +1818,9 @@ export class InkTagClient {
     while (true) {
       let status: Uint8Array | undefined
       try {
-        status = (await this.requestV2(CommandV2.GET_STATUS, new Uint8Array(0), RequestFlagV2.NONE, Math.min(3000, remaining()))).payload
+        status = (await this.requestV2(
+          CommandV2.GET_STATUS, new Uint8Array(0), RequestFlagV2.NONE, Math.min(3000, remaining()), undefined, background,
+        )).payload
       } catch (error) {
         if (!(error instanceof ProtocolV2Error) || (error.status !== StatusV2.TIMEOUT && error.status !== StatusV2.BUSY)) throw error
       }
@@ -1822,12 +1829,16 @@ export class InkTagClient {
         if (status.length < 16 || status[0] !== 1) throw new Error('设备空闲状态无效，未发送校时')
         if ((status[2] & 0x11) === 0) return
       }
-      await sleep(Math.min(250, remaining()))
+      if (background && !reportedWait) {
+        useDeviceStore.getState().addLog('设备已连接，后台校时正在等待屏幕或传输空闲。')
+        reportedWait = true
+      }
+      await sleep(Math.min(interval, remaining()))
     }
   }
 
-  async syncTime(mode?: 1 | 2) {
-    await this.waitForTimeWriteReady()
+  async syncTime(mode?: 1 | 2, { background = false }: { background?: boolean } = {}) {
+    await this.waitForTimeWriteReady(background)
     const now = Math.floor(Date.now() / 1000)
     const timezoneMinutes = -new Date().getTimezoneOffset()
     const payload = new Uint8Array(7)

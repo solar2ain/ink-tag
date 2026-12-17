@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { zoomAt, type Point } from '../../../../packages/inktag-editor-core/src/index'
 
 export function useViewport(width: number, height: number, blank: { hit: (point: Point, handleRadius: number) => boolean; click: () => void }, showPageModeNotice = false) {
@@ -11,6 +11,7 @@ export function useViewport(width: number, height: number, blank: { hit: (point:
   const [overBlank, setOverBlank] = useState(false)
   const pan = useRef<{ id: number; x: number; y: number; vx: number; vy: number; blankClick: boolean; moved: boolean } | undefined>(undefined)
   const current = useRef(view); current.current = view
+  const panY = useCallback((delta: number) => setView(value => ({ ...value, y: value.y + delta })), [])
   useLayoutEffect(() => {
     const element = stage.current!
     let previousWidth = 0, previousHeight = 0
@@ -87,7 +88,7 @@ export function useViewport(width: number, height: number, blank: { hit: (point:
     if (e.type === 'pointerup' && p.blankClick && !p.moved) blank.click()
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
   }
-  return { stage, size, view, hand, setHand, fit, dragging, overBlank, panning: hand || space,
+  return { stage, size, view, hand, setHand, fit, panY, dragging, overBlank, panning: hand || space,
     zoom: (factor: number) => setView(v => zoomAt(v, { x: size.width / 2, y: size.height / 2 }, v.zoom * factor)),
     handlers: { onPointerDownCapture: down, onPointerMoveCapture: move, onPointerUpCapture: up, onPointerCancelCapture: up,
       onPointerEnter: (e: ReactPointerEvent) => setOverBlank(isBlankAt(e)), onPointerLeave: () => setOverBlank(false),

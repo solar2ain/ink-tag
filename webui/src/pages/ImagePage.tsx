@@ -179,8 +179,8 @@ export function ImagePage() {
     copyCanvas(base.adjusted, adjustedCanvas.current)
     copyCanvas(base.preview, processedCanvas.current)
     copyCanvas(base.device, deviceCanvas.current)
-    if (label) paintCaption(label, [adjustedCanvas.current, processedCanvas.current], deviceCanvas.current)
-  }, [base, label])
+    if (label) paintCaption(label, adjustedCanvas.current, processedCanvas.current, deviceCanvas.current, target.color)
+  }, [base, label, target.color])
   const chooseFont = async (font:string, initialSize?:number) => {
     const generation = pendingSource.current.generation
     const request = ++fontRequest.current

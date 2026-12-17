@@ -157,6 +157,129 @@ test('keeps the inline editor rules and text at the same automatic or fixed spac
   await expectSpacing(40)
 })
 
+test('keeps mobile inline text and ruled lines at the canvas zoom and alignment', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#/create/canvas/blank?width=768&height=552&pageMode=static')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('添加文本框').click()
+  await button('编辑所选图层').click()
+  const properties = page.locator('#canvas-mobile-properties')
+  await properties.getByRole('textbox', { name: '富文本内容' }).fill('第一行\n第二行')
+  const geometry = properties.locator('.geometry-panel')
+  await geometry.getByText('位置与图层', { exact: true }).click()
+  const originalWidth = Number(await geometry.getByLabel('宽度', { exact: true }).inputValue())
+  const height = geometry.getByLabel('高度', { exact: true })
+  await height.fill('180')
+  await height.press('Enter')
+  await button('关闭编辑面板').click()
+
+  const editor = page.getByRole('textbox', { name: '画布文字编辑' })
+  for (const ruled of [false, true]) {
+    if (ruled) {
+      await button('编辑所选图层').click()
+      await properties.getByRole('button', { name: '横线纸', exact: true }).click()
+      await button('关闭编辑面板').click()
+    }
+    for (const [label, align] of [['左对齐','left'],['居中','center'],['右对齐','right']]) {
+      await page.getByRole('region', { name: '文字样式', exact: true }).getByRole('button', { name: label, exact: true }).click()
+      await button('编辑文字').click()
+      await expect(editor).toHaveCSS('text-align', align)
+      const box = await editor.evaluate(element => {
+        const rect = element.getBoundingClientRect()
+        const zoomedWidth = element.closest('.cell-editor')!.getBoundingClientRect().width
+        const style = getComputedStyle(element)
+        const span = element.querySelector('span')!
+        const range = document.createRange()
+        range.setStart(span.firstChild!, 0)
+        range.setEnd(span.firstChild!, 3)
+        const content = range.getBoundingClientRect()
+        return { zoomedWidth, font: parseFloat(getComputedStyle(span).fontSize), line: parseFloat(style.lineHeight),
+          rule: parseFloat(style.backgroundSize.split(' ')[1] ?? ''), left: content.left - rect.left, right: rect.right - content.right }
+      })
+      const zoom = box.zoomedWidth / originalWidth
+      expect(zoom).toBeLessThan(0.8)
+      expect(box.font).toBeCloseTo(24 * zoom, 1)
+      expect(box.line).toBeCloseTo(48 * zoom, 1)
+      if (ruled) expect(box.rule).toBeCloseTo(box.line, 1)
+      if (align === 'left') expect(box.left).toBeLessThan(box.right)
+      if (align === 'center') expect(Math.abs(box.left - box.right)).toBeLessThan(2)
+      if (align === 'right') expect(box.right).toBeLessThan(box.left)
+      await editor.press('Escape')
+    }
+  }
+})
+
+test('shows native color emoji in static text and dithers it for a four-color screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#/create/canvas/blank?width=400&height=300&color=3&pageMode=static')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('添加文本框').click()
+  await button('编辑文字').click()
+  const editor = page.getByRole('textbox', { name: '画布文字编辑' })
+  await editor.fill('😀🍎💜')
+  await expect(editor.locator('span')).toHaveCSS('font-family', /Segoe UI Emoji/)
+  await editor.press('Escape')
+
+  const pixels = page.locator('.canvas-host canvas').first()
+  await expect.poll(() => pixels.evaluate(element => {
+    const canvas = element as HTMLCanvasElement
+    const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] > 200 && data[i + 2] > data[i] + 15 && data[i] > data[i + 1] + 20) return true
+    }
+    return false
+  })).toBe(true)
+
+  await button('设备效果预览').click()
+  const preview = page.getByRole('dialog', { name: '设备效果预览' }).getByLabel('屏幕像素预览')
+  await expect.poll(() => preview.evaluate(element => {
+    const canvas = element as HTMLCanvasElement
+    const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+    const colors = new Set<string>()
+    for (let i = 0; i < data.length; i += 4) colors.add(data.subarray(i, i + 3).join(','))
+    return [...colors].sort()
+  })).toEqual(['0,0,0', '220,48,38', '235,194,25', '236,235,231'])
+})
+
+test('reveals bottom-of-canvas text when the phone keyboard reduces the visible viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    const viewport = new EventTarget()
+    let height = window.innerHeight
+    Object.defineProperties(viewport, { height: { get: () => height }, offsetTop: { value: 0 } })
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport })
+    window.addEventListener('resize-test-visual-viewport', event => {
+      height = (event as CustomEvent<number>).detail
+      viewport.dispatchEvent(new Event('resize'))
+    })
+  })
+  await page.goto('/#/create/canvas/blank?width=400&height=300&pageMode=static')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('添加文本框').click()
+  await button('编辑所选图层').click()
+  const geometry = page.locator('#canvas-mobile-properties .geometry-panel')
+  await geometry.getByText('位置与图层', { exact: true }).click()
+  const y = geometry.getByLabel('Y', { exact: true })
+  await y.fill('220')
+  await y.press('Enter')
+  await button('关闭编辑面板').click()
+  await button('编辑文字').click()
+
+  const editor = page.getByRole('textbox', { name: '画布文字编辑' })
+  await expect(editor).toBeFocused()
+  const before = (await page.locator('.cell-editor').boundingBox())!
+  expect(before.y + before.height).toBeGreaterThan(430)
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('resize-test-visual-viewport', { detail: 430 })))
+  await expect.poll(async () => {
+    const box = (await page.locator('.cell-editor').boundingBox())!
+    return Math.round(box.y + box.height)
+  }).toBeLessThanOrEqual(419)
+  const after = (await page.locator('.cell-editor').boundingBox())!
+  expect(after.width).toBeCloseTo(before.width)
+  expect(after.height).toBeCloseTo(before.height)
+  await expect(editor).toBeFocused()
+})
+
 test('can choose portrait for an offline blank canvas', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/#/create')
@@ -1652,19 +1775,29 @@ test('mobile drawing controls wrap, use ink and size icons, and keep separate er
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
-test('narrow six-color phone keeps the tool groups and title actions within the viewport', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 700 })
+for (const width of [320, 360, 390]) test(`a ${width}px phone fills the first toolbar row without a gap between groups`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 700 })
   await page.goto('/#/create/canvas/blank?width=212&height=104&color=10')
   await expect(page.getByLabel('创作画板')).toBeVisible({ timeout: 15_000 })
   await page.getByRole('button', { name: '画笔', exact: true }).click()
   await expect(page.getByRole('group', { name: '画笔颜色' }).getByRole('button')).toHaveCount(6)
   await expect(page.locator('.lab-mode-tools').getByRole('button', { name: '画笔' }).locator('span')).toBeHidden()
-  const geometry = await page.evaluate(() => ({
-    pageFits: document.documentElement.scrollWidth <= window.innerWidth,
-    headerFits: document.querySelector('.native-template-header')!.scrollWidth <= window.innerWidth,
-    toolbarFits: document.querySelector('.lab-toolbar')!.scrollWidth <= window.innerWidth,
-  }))
-  expect(geometry).toEqual({ pageFits: true, headerFits: true, toolbarFits: true })
+  const row = page.locator('.lab-toolbar-primary')
+  await expect(row.getByRole('button')).toHaveCount(11)
+  const geometry = await row.evaluate(element => {
+    const buttons = [...element.querySelectorAll('button')].map(button => button.getBoundingClientRect())
+    return {
+      fits: element.scrollWidth <= element.clientWidth && document.documentElement.scrollWidth <= window.innerWidth,
+      titleFits: document.querySelector('.native-template-header')!.scrollWidth <= window.innerWidth,
+      rowWidth: element.clientWidth,
+      widestGap: Math.max(...buttons.slice(1).map((box, index) => box.left - buttons[index].right)),
+      smallestButton: Math.min(...buttons.map(box => box.width)),
+    }
+  })
+  expect(geometry.fits).toBe(true)
+  expect(geometry.titleFits).toBe(true)
+  expect(geometry.widestGap).toBeLessThanOrEqual(2.1)
+  expect(geometry.smallestButton).toBeGreaterThanOrEqual((geometry.rowWidth - 36) / 11 - 0.1)
 })
 
 test('canvas exports exact pixels and visible table borders without the base placeholder', async ({ page }) => {

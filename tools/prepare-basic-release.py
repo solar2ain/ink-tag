@@ -129,7 +129,7 @@ def prepare(tag, *, replace=False):
     write_zip(web_file, 'webui', static)
     write_zip(offline_file, 'InkTag-WebUI', standalone)
     cli = file_inventory('cli', 'tools/findmy', 'LICENSE', 'LICENSING.md', 'THIRD_PARTY_NOTICES.md',
-                         'README.md', 'README.en.md', 'install.py', 'install_inktag.cmd', 'install_inktag.ps1', 'install_inktag.sh')
+                         'README.md', 'README.en.md', 'docs/assets/inktag-icon.svg', 'install.py', 'install_inktag.cmd', 'install_inktag.ps1', 'install_inktag.sh')
     nfc_paths = (
         'tools/hardware/inktag_nfc.py', 'tools/hardware/inktag_nfc_ndef.py',
         'tools/hardware/inktag_nfc_reader.py', 'tools/hardware/inktag_gt_stream.py',

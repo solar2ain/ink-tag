@@ -59,6 +59,11 @@ def verified_artifacts(item,tag,assets_root):
     for value in item['artifacts']:
         path=assets_root/tag/value['name']
         if path.is_symlink() or not path.resolve().is_relative_to(assets_root.resolve()) or not path.is_file() or path.stat().st_size!=value['bytes'] or digest(path)!=value['sha256']:raise UpdateError('Missing or mismatched verified Release artifact: '+value['name'])
+
+def firmware_artifact_identity(row):
+    # A client refresh may attach byte-identical firmware at a new Release URL.
+    return [{key: value for key, value in artifact.items() if key != 'downloadUrl'} for artifact in row['artifacts']]
+
 def asset(value,tag):
     if not isinstance(value,dict) or not isinstance(value.get('name'),str) or not NAME.fullmatch(value['name']):raise UpdateError('Invalid artifact name')
     if type(value.get('bytes')) is not int or not 0<value['bytes']<=2**53-1 or not isinstance(value.get('sha256'),str) or not re.fullmatch('[a-f0-9]{64}',value['sha256']):raise UpdateError('Invalid artifact size/SHA256')
@@ -144,7 +149,9 @@ def generate(record,assets_root:Path):
                 key=firmware_target(item);current=firmware.get(key)
                 order=(firmware_version(item['version']),item['releaseVersion'])
                 previous=(firmware_version(current['version']),current['releaseVersion']) if current else None
-                if previous==order and any(item[k]!=current[k] for k in ('buildId','artifacts')):raise UpdateError('Ambiguous firmware release identity')
+                if previous==order and (item['buildId']!=current['buildId'] or
+                                        firmware_artifact_identity(item)!=firmware_artifact_identity(current)):
+                    raise UpdateError('Ambiguous firmware release identity')
                 if previous is None or order>previous:
                     firmware[key]={**deepcopy(item),'releaseTag':release['releaseTag'],'channel':channel}
         # Superseded assets can be archived. Every link actually emitted still

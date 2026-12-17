@@ -94,3 +94,29 @@ def test_firmware_edition_passes_through_only_for_known_editions(tmp_path, editi
             feeds.generate(record, tmp_path)
         return
     assert feeds.generate(record, tmp_path)['stable']['firmware'][0]['edition'] == edition
+
+
+def test_client_refresh_may_republish_only_identical_firmware(tmp_path):
+    record = fixture(tmp_path)
+    record['firmwareEnabled'] = True
+    original = record['releases'][0]
+    tag = original['releaseTag']
+    attachments = []
+    for kind in ('ota', 'full'):
+        artifact = tmp_path / tag / f'{kind}.zip'
+        artifact.write_bytes(kind.encode())
+        attachments.append(dict(type=kind, name=artifact.name, bytes=artifact.stat().st_size,
+            sha256=hashlib.sha256(artifact.read_bytes()).hexdigest(),
+            downloadUrl=f'https://github.com/{feeds.REPOSITORY}/releases/download/{tag}/{artifact.name}'))
+    original['firmware'] = [dict(version='0.2.0', buildId='fixed-firmware', buildNumber=0, releaseVersion=200,
+        target=dict(boardId='test', family='test', protocolVersion=16, layout='layout-v1', compatibilityEpoch=1),
+        candidateOnly=False, releaseReady=True, published=True, artifacts=attachments)]
+    refresh = copy.deepcopy(original)
+    refresh.update(releaseTag='v0.2.0-20261217.1', components={})
+    for attachment in refresh['firmware'][0]['artifacts']:
+        attachment['downloadUrl'] = attachment['downloadUrl'].replace(f'/{tag}/', f'/{refresh["releaseTag"]}/')
+    record['releases'].append(refresh)
+    assert feeds.generate(record, tmp_path)['stable']['firmware'][0]['releaseTag'] == tag
+    refresh['firmware'][0]['artifacts'][0]['sha256'] = 'a' * 64
+    with pytest.raises(feeds.UpdateError, match='Ambiguous firmware release identity'):
+        feeds.generate(record, tmp_path)

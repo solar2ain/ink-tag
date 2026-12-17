@@ -360,6 +360,45 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
   const frame = w && cell ? cellFrame(w, s!.row!, s!.col!) : undefined
   const inlineEditing = Boolean(frame && editingCell && editingCell.id === s?.id &&
     editingCell.row === s?.row && editingCell.col === s?.col)
+  const { stage, panY } = viewport
+  useLayoutEffect(() => {
+    const visible = window.visualViewport
+    if (!inlineEditing || !visible || !document.documentElement.classList.contains('mobile-layout')) return
+    let scheduled = 0
+    const reveal = () => {
+      scheduled = 0
+      const area = stage.current?.getBoundingClientRect()
+      const editor = stage.current?.querySelector('.cell-editor')
+      const focus = document.activeElement
+      if (!area || !editor || !editor.contains(focus)) return
+      const top = Math.max(area.top, visible.offsetTop) + 8
+      const bottom = Math.min(area.bottom, visible.offsetTop + visible.height) - 12
+      if (bottom <= top) return
+      let target = editor.getBoundingClientRect()
+      if (target.height > bottom - top) {
+        // A tall note may not fit above the keyboard. Keep the active line visible.
+        const selection = window.getSelection()
+        if (selection?.rangeCount && editor.contains(selection.focusNode)) {
+          const caret = selection.getRangeAt(0).getBoundingClientRect()
+          if (caret.height > 0) target = caret
+        }
+      }
+      const offset = target.height > bottom - top || target.top < top ? top - target.top
+        : target.bottom > bottom ? bottom - target.bottom : 0
+      if (Math.abs(offset) >= 1) panY(offset)
+    }
+    const schedule = () => { if (!scheduled) scheduled = requestAnimationFrame(reveal) }
+    schedule()
+    visible.addEventListener('resize', schedule)
+    visible.addEventListener('scroll', schedule)
+    document.addEventListener('selectionchange', schedule)
+    return () => {
+      cancelAnimationFrame(scheduled)
+      visible.removeEventListener('resize', schedule)
+      visible.removeEventListener('scroll', schedule)
+      document.removeEventListener('selectionchange', schedule)
+    }
+  }, [inlineEditing, editingCell, stage, panY])
   const gridSelection = Boolean(w && !core.multiple && gridWidget(w))
   const pickingCells = Boolean(s?.cells)
   const batchCount = pickingCells ? core.gridCells.length : 0
@@ -802,8 +841,9 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
         {frame && inlineEditing && !viewport.panning && <div
           className="cell-editor" data-stage-control
           style={{ left: frameLeft, top: frameTop, width: frame.width * viewport.view.zoom, height: frame.height * viewport.view.zoom,
-            fontSize: Math.min(28, (cell?.style?.fontSize || w!.style.fontSize) * viewport.view.zoom) }}>
-          {cell?.richText || kindOf(w!) === 'text' ? <RichTextEditor key={`${s!.id}-${s!.row}-${s!.col}`} core={core} act={act} canvas part="input" close={closeInline} />
+            fontSize: (cell?.style?.fontSize ?? w!.style.fontSize) * view.zoom,
+            textAlign: cell?.style?.align ?? w!.style.align ?? 'center' }}>
+          {cell?.richText || kindOf(w!) === 'text' ? <RichTextEditor key={`${s!.id}-${s!.row}-${s!.col}`} core={core} act={act} canvas part="input" close={closeInline} zoom={view.zoom} />
             : <CellInput key={`${s!.id}-${s!.row}-${s!.col}`} text={cell!.text} selection={{ ...s! }} commit={commitCell} close={closeInline} />}
         </div>}
       </div>

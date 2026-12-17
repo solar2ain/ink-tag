@@ -13,6 +13,7 @@
 - 修复 OM6626 进入恢复模式时，设备可能在回复升级请求前就重启的问题。
 - 改进创作页整表选择、文字行距和清单的红色显示。
 - 创作画板支持横竖版选择和切换，改进橡皮擦和手机端图层列表。
+- 总览常用模板离线默认使用 400 × 300。图片和创作页支持彩色 Emoji，按墨水屏色板抖动；改进手机工具栏和文字编辑，减少后台校时轮询，兼容设备的手机传图默认最多两包待确认。
 
 - 修复部分汉朔 TLSR8359 设备冷启动无广播、无刷屏的问题，并为 PolarisPro-260Q-N（`HSEL3_02_60M_33`）提供烧录配置。
 - 增加汉朔 PolarisPro-750Q-N（`HSEL3_07_50M_10`）的 7.5 寸四色试用配置。群友已验证早期 BASIC 的首启和四色传图，当前候选通过离线校验。
@@ -28,6 +29,7 @@
 - Fixes OM6626 rebooting before it could acknowledge a request to enter Recovery.
 - Improves whole-table selection, text line spacing and red ink in Creation checklists.
 - Creation supports landscape and portrait canvases and improves the eraser and the mobile layers list.
+- Dashboard templates default to 400 × 300 while offline. Image captions and Creation render colour emoji and dither them for the display palette. Improves the mobile toolbar and text editing, reduces background clock polling and enables up to two pending image packets by default on compatible mobile links.
 
 - Fixes a cold-start hang on affected Hanshow TLSR8359 devices and adds a flashing preset for the PolarisPro-260Q-N (`HSEL3_02_60M_33`).
 - Adds an experimental configuration for the 7.5-inch four-colour Hanshow PolarisPro-750Q-N (`HSEL3_07_50M_10`). A contributor verified first boot and four-colour transfers on an earlier BASIC build. The current candidate passed offline checks.

@@ -68,14 +68,18 @@ describe('dashboard screen-aware controls', () => {
   })
 
   it('filters connected-device templates to its logical resolution', () => {
-    const items = dashboardTemplates(screen(400, 300))
+    const items = dashboardTemplates(screen(480, 800, 1))
     expect(items).toHaveLength(3)
-    expect(items.every((item) => item.width === 400 && item.height === 300)).toBe(true)
+    expect(items.every((item) => item.width === 800 && item.height === 480)).toBe(true)
+    const portrait = dashboardTemplates(screen(480, 800))
+    expect(portrait).toHaveLength(3)
+    expect(portrait.every((item) => item.width === 480 && item.height === 800)).toBe(true)
   })
 
-  it('shows three different static template types while disconnected', () => {
+  it('shows three different 400 by 300 static templates while disconnected', () => {
     const templates = dashboardTemplates(null)
     expect(templates).toHaveLength(3)
+    expect(templates.every(({ width, height }) => width === 400 && height === 300)).toBe(true)
     expect(new Set(templates.map(template => template.kind)).size).toBe(3)
     expect(new Set(templates.map(template => template.id)).size).toBe(3)
   })

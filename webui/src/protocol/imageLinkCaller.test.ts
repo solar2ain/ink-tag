@@ -380,6 +380,8 @@ it.each([[false, 2], [true, 2]] as const)('uses the TLSR window on a different p
 it.each([
   ['Android Chrome', 'om6626_zkc42b', false, 'lzo', 2],
   ['Android Chrome', 'om6626_zkc42b', true, 'rle', 2],
+  ['Android Chrome', 'gr551x_zkel', false, 'rle', 2],
+  ['Android Chrome', 'tlsr8359_hsel', true, 'lzo', 2],
   ['Windows Chrome', 'tlsr8359_hanshow', true, 'lzo', 2],
   ['Macintosh Chrome', 'gr551x_zkel', false, 'rle', 2],
 ] as const)('validates compressed decoded offsets through %s on %s (stored=%s, codec=%s)', async (
@@ -388,7 +390,7 @@ it.each([
   const { frames, ack, start } = qualifyRawWindow(true)
   vi.stubEnv('VITE_INKTAG_MOBILE_IMAGE_WINDOW', '1')
   vi.stubGlobal('navigator', { userAgent })
-  useDeviceStore.setState({ boardId })
+  useDeviceStore.setState({ boardId, firmwareVersion: '0.2.3.3' })
   client.v2Capabilities = codec === 'rle' ? CapabilityV2.TRANSFER_PACKBITS_RLE : 0
   client.v2CapabilityExtensions = codec === 'lzo' ? CapabilityExtensionV2.TRANSFER_LZO1X_2000 : 0
   const task = start(stored)
@@ -485,7 +487,10 @@ it('applies independent direct and slot overrides without bypassing link eligibi
 
 it.each([false, true])('uses the creation-page slot preference for an explicit target (occupied=%s)', async occupied => {
   const { frames, ack, start } = qualifyRawWindow()
+  vi.stubEnv('VITE_INKTAG_MOBILE_IMAGE_WINDOW', '1')
+  vi.stubGlobal('navigator', { userAgent: 'Android Chrome' })
   useDeviceStore.setState({
+    firmwareVersion: '0.2.3.3',
     resourceReadState: 'idle',
     imageStoreInfo: { fixedSlotCount: 15, occupiedIds: occupied ? [7] : [] } as any,
   })

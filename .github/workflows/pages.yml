@@ -44,6 +44,8 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      VITE_INKTAG_MOBILE_IMAGE_WINDOW: '1'
     steps:
       - uses: actions/checkout@v6
         with:

@@ -10,6 +10,26 @@ export function joinTextLines(lines: TextRun[][]) {
 const segmenter = typeof Intl.Segmenter === 'function'
   ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : undefined
 
+export const emojiFontFamily = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", emoji, sans-serif'
+const emojiPresentation = /\p{Emoji_Presentation}|[\uFE0F\u20E3]/u
+
+/** Preserve emoji sequences and apply the platform font to those runs only. */
+export function emojiFallbackRuns(run: TextRun): TextRun[] {
+  if (!emojiPresentation.test(run.text) || run.style?.fontFamily === emojiFontFamily) return [run]
+  const glyphs = segmenter ? Array.from(segmenter.segment(run.text), part => part.segment) : Array.from(run.text)
+  const parts: { text: string; emoji: boolean }[] = []
+  for (const glyph of glyphs) {
+    const emoji = emojiPresentation.test(glyph) && !glyph.includes('\uFE0E')
+    const previous = parts.at(-1)
+    if (previous?.emoji === emoji) previous.text += glyph
+    else parts.push({ text: glyph, emoji })
+  }
+  return parts.map(({ text, emoji }, index) => ({
+    ...run, text, gap: index ? undefined : run.gap,
+    ...(emoji ? { fontId: undefined, scale: undefined, style: { ...run.style, fontId: undefined, fontFamily: emojiFontFamily } } : {}),
+  }))
+}
+
 /** Break a display copy only. Saved text and formatted runs retain their original hard breaks. */
 export function textLines(runs: TextRun[], width: number, measure: (run: TextRun) => number, wrap: boolean) {
   const lines: TextRun[][] = [[]]

@@ -1,7 +1,7 @@
 import { inkPreviewWhite } from '../../../packages/inktag-client-core/src/paper-preview'
 import { decorationRuns, textDecorationFrame, type Decoration } from '../../../packages/inktag-editor-core/src/shape'
 import type { Document, Widget } from '../../../packages/inktag-editor-core/src/index'
-import { richTextLayout, richTextRaster } from '../lab/leafer/richTextRenderer'
+import { emojiPixelCss, richTextLayout, richTextRaster } from '../lab/leafer/richTextRenderer'
 import { deviceGuiFontOptions } from '../device-gui/model'
 import { maxCreationFontSize } from '../data/creationFonts'
 import { inkColor } from '../lab/leafer/palette'
@@ -46,11 +46,14 @@ export function resizeCaption(c: Caption, box: Widget, frame: {width:number;heig
     x:(left ? right-w/2 : box.x+w/2)/frame.width, y:(top ? bottom-h/2 : box.y+h/2)/frame.height}
 }
 
-export function paintCaption(widget: Widget, previewCanvases: HTMLCanvasElement[], deviceCanvas:HTMLCanvasElement) {
+export function paintCaption(widget: Widget, adjustedCanvas: HTMLCanvasElement, processedCanvas: HTMLCanvasElement, deviceCanvas: HTMLCanvasElement, color: number) {
   const area=textDecorationFrame(widget.decoration,widget.width,widget.height)
-  const frame=area.width && area.height ? richTextRaster(widget,widget.cells[0][0].richText!,widget.style,area.width,area.height,'static') : null
+  const raster = (palette?: number) => area.width && area.height
+    ? richTextRaster(widget,widget.cells[0][0].richText!,widget.style,area.width,area.height,'static',undefined,palette) : null
+  const source = raster(), processed = source?.emojiColors ? raster(color) : source
   const runs=widget.decoration && decorationRuns(widget.decoration,widget.width,widget.height)
-  for (const canvas of [...previewCanvases,deviceCanvas]) {
+  for (const canvas of [adjustedCanvas,processedCanvas,deviceCanvas]) {
+    const frame = canvas === adjustedCanvas ? source : processed
     const previewInk=(color:string)=>canvas!==deviceCanvas && color.toLowerCase()==='#ffffff' ? inkPreviewWhite : color
     const ctx = canvas.getContext('2d')!
     if (runs) {
@@ -64,9 +67,13 @@ export function paintCaption(widget: Widget, previewCanvases: HTMLCanvasElement[
       ctx.fillStyle = previewInk(widget.style.background)
       ctx.fillRect(widget.x,widget.y,widget.width,widget.height)
     }
-    ctx.fillStyle = previewInk(widget.style.color)
+    const textColor = previewInk(widget.style.color)
+    ctx.fillStyle = textColor
     frame?.alpha.forEach((visible,i) => {
-      if (visible) ctx.fillRect(widget.x+area.x+i%frame.width,widget.y+area.y+Math.floor(i/frame.width),1,1)
+      if (!visible) return
+      const emoji = frame.emojiColors?.[i]
+      if (frame.emojiColors) ctx.fillStyle = emoji ? previewInk(emojiPixelCss(emoji)) : textColor
+      ctx.fillRect(widget.x+area.x+i%frame.width,widget.y+area.y+Math.floor(i/frame.width),1,1)
     })
   }
 }

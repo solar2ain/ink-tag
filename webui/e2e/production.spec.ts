@@ -6,6 +6,40 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 
 test.use({ locale: 'zh-CN' })
 
+test('keeps image-caption emoji in color and dithers it into the device image', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('inktag-getting-started-v1', 'seen'))
+  await page.goto('/#/image')
+  await page.getByRole('combobox', { name: '颜色', exact: true }).selectOption('3')
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 400; canvas.height = 300
+    const context = canvas.getContext('2d')!
+    context.fillStyle = '#ffffff'; context.fillRect(0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  await page.locator('input[type=file]').setInputFiles({ name:'caption.png', mimeType:'image/png', buffer:Buffer.from(png,'base64') })
+  await page.getByRole('button', { name: '添加文字', exact: true }).click()
+  await page.getByRole('button', { name: '编辑文字', exact: true }).click()
+  const text = page.getByRole('textbox', { name: '文字内容', exact: true })
+  await text.fill('😀🍎💜')
+  await text.press('Enter')
+
+  const colors = async (selector: string) => page.locator(selector).evaluate(element => {
+    const canvas = element as HTMLCanvasElement
+    const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+    let violet = false, red = false, yellow = false
+    for (let i = 0; i < data.length; i += 4) {
+      const [r, g, b] = data.subarray(i, i + 3)
+      violet ||= b > r + 15 && r > g + 20
+      red ||= r === 220 && g === 48 && b === 38
+      yellow ||= r === 235 && g === 194 && b === 25
+    }
+    return { violet, red, yellow }
+  })
+  await expect.poll(async () => (await colors('.adjusted-layer')).violet).toBe(true)
+  await expect.poll(() => colors('.device-data-layer')).toEqual({ violet: false, red: true, yellow: true })
+})
+
 for (const [voltageMv, tone, light, dark] of [
   [2600, 'low', 'rgb(212, 71, 53)', 'rgb(255, 141, 126)'],
   [2601, 'warning', 'rgb(226, 163, 41)', 'rgb(233, 184, 75)'],
@@ -253,6 +287,24 @@ test.beforeEach(async ({ page }) => {
   // These flows start after the introduction; fresh-browser onboarding has
   // its own desktop/mobile coverage in getting-started.spec.ts.
   await page.addInitScript(() => localStorage.setItem('inktag-getting-started-v1', 'seen'))
+})
+
+test('dashboard templates use 400 by 300 offline and follow the connected visible area', async ({ page }) => {
+  await page.goto('/?screen-fixture=huawei-a11#/')
+  const templates = page.locator('.mini-template-row')
+  const expectSize = async (width: number, height: number) => {
+    const previews = templates.getByRole('img', { name: new RegExp(` ${width}×${height} 模板预览$`) })
+    await expect(previews).toHaveCount(3)
+    for (const link of await templates.getByRole('link').all()) {
+      await expect(link).toHaveAttribute('href', new RegExp(`width=${width}&height=${height}(?:&|$)`))
+    }
+  }
+  await expectSize(400, 300)
+  await page.getByRole('button', { name: /^(打开浏览器记住的设备|连接其他设备)$/ }).click()
+  await page.getByRole('button', { name: /选择附近设备/ }).click()
+  await expectSize(768, 552)
+  await page.getByRole('button', { name: '断开设备', exact: true }).click()
+  await expectSize(400, 300)
 })
 
 test('activation status labels unsupported devices without confusing an offline page', async ({page}) => {

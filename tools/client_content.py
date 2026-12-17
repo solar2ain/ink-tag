@@ -141,7 +141,11 @@ def render_documents(repo: Path) -> dict[str, bytes]:
         # Raw document HTML is text, never a second active-language input.
         renderer.preprocessors.deregister('html_block')
         renderer.inlinePatterns.deregister('html')
-        body = renderer.convert(source.read_text('utf-8'))
+        markdown_source = source.read_text('utf-8')
+        readme_heading = '# <img src="docs/assets/inktag-icon.svg" width="32" alt="" /> InkTag\n'
+        if name in ('README.md', 'README.en.md') and markdown_source.startswith(readme_heading):
+            markdown_source = '# InkTag\n' + markdown_source[len(readme_heading):]
+        body = renderer.convert(markdown_source)
         body = re.sub(r'<table>[\s\S]*?</table>',
                       lambda match: '<div class="table-wrap">'+match[0]+'</div>', body)
         body = re.sub(r'<blockquote>\s*<p>\[!CAUTION\]\s*',

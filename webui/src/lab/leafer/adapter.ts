@@ -12,13 +12,16 @@ import { demoWeather, weatherPrimitives, type WeatherData, type WeatherLunarForm
 import { creationFontAssets, creationPixelFont, loadCreationFont } from '../../data/creationFonts'
 import { ensureBundledFont } from '../../data/bundledFonts'
 import { imagePromptX, imageShapePath } from './imageShape'
+import { emojiPixelCss, type RichTextFrame } from './richTextRenderer'
+
+type ScenePixels = Omit<RichTextFrame, 'alpha'> & { alpha?: Uint8Array }
 
 /** The same scene + gesture adapter runs with leafer-editor or @leafer-editor/miniapp. */
 export function mountScene(engine: Pick<typeof Leafer, 'Group' | 'Box' | 'Path' | 'Rect' | 'Text' | 'PointerEvent'>,
   canvas: Leafer.Leafer, core: EditorCore, notify: (interacting: boolean) => void, zoom = 1,
   raster?: (widget: Widget, doc: Document) => { width: number; height: number; pixels: Uint8Array } | undefined,
   resolveText: (widget: Widget, text: string) => string = (_widget,text) => text,
-  richRaster?: (widget: Widget, content: NonNullable<Widget['cells'][0][0]['richText']>, style: Widget['style'], width: number,height: number,mode?:PageMode,firstBaseline?:number) => {width:number;height:number;pixels:Uint8Array;alpha?:Uint8Array},
+  richRaster?: (widget: Widget, content: NonNullable<Widget['cells'][0][0]['richText']>, style: Widget['style'], width: number,height: number,mode?:PageMode,firstBaseline?:number,emojiPalette?:number) => ScenePixels,
   brand?: (width:number,height:number) => {x:number;y:number;width:number;height:number;pixels:Uint8Array} | undefined,
   manualInput = false, images?: {image:(w:Widget,doc:Document,preview:boolean)=>string|undefined;ready:(doc:Document)=>Promise<void>;dispose:()=>void},
   weather: () => WeatherData = demoWeather, formatLunar?: WeatherLunarFormatter, editSelection?: () => void) {
@@ -32,14 +35,16 @@ export function mountScene(engine: Pick<typeof Leafer, 'Group' | 'Box' | 'Path' 
     // Same perceived white as the image editor. Presentation only: export
     // calls render(false), preserving native white pixels for dithering/send.
     const paper=previewPaper
+    const emojiPalette = preview ? undefined : core.doc.colorMode ?? 2
     const ink = (color: string) => {const value=inkColor(color, core.doc.colorMode);return preview&&value.toLowerCase()==='#ffffff'?paper:value}
     const checkboxInk = inksFor(core.doc.colorMode).find(color => color.name === '红')?.color ?? '#000000'
     const pixelColors = ['#ffffff','#000000','#dc3026','#ebc219','#2c61a5','#137463','#e18b23']
-    const pixels = (frame: {width:number;height:number;pixels:Uint8Array;alpha?:Uint8Array}, group: Leafer.Group) => {
+    const pixels = (frame: ScenePixels, group: Leafer.Group) => {
       for(let y=0;y<frame.height;y++) for(let x=0;x<frame.width;) {
-        const color=frame.pixels[y*frame.width+x],visible=frame.alpha?frame.alpha[y*frame.width+x]:Boolean(color),start=x++
-        while(x<frame.width&&frame.pixels[y*frame.width+x]===color&&(!frame.alpha||frame.alpha[y*frame.width+x]===visible))x++
-        if(visible)group.add(new Rect({x:start,y,width:x-start,height:1,fill:ink(pixelColors[color]||'#000000')}))
+        const index=y*frame.width+x, color=frame.pixels[index], emoji=frame.emojiColors?.[index]
+        const visible=frame.alpha?frame.alpha[index]:Boolean(color),start=x++
+        while(x<frame.width&&frame.pixels[y*frame.width+x]===color&&frame.emojiColors?.[y*frame.width+x]===emoji&&(!frame.alpha||frame.alpha[y*frame.width+x]===visible))x++
+        if(visible)group.add(new Rect({x:start,y,width:x-start,height:1,fill:emoji?emojiPixelCss(emoji):ink(pixelColors[color]||'#000000')}))
       }
     }
     root.add(new Rect({ width, height, fill: preview?paper:'#ffffff' }))
@@ -87,7 +92,7 @@ export function mountScene(engine: Pick<typeof Leafer, 'Group' | 'Box' | 'Path' 
         if (rows && textRows && richRaster) {
           const text = new Group({ x: inset, y: top })
           const runs = joinTextLines(richLines.slice(0, rows))
-          pixels(richRaster(note, { runs, lineHeight: pitch, verticalAlign: 'top' }, style, width, textFrame.height - top, pageMode, firstBaseline), text)
+          pixels(richRaster(note, { runs, lineHeight: pitch, verticalAlign: 'top' }, style, width, textFrame.height - top, pageMode, firstBaseline, emojiPalette), text)
           textBox.add(text)
         }
         layer.add(box); continue
@@ -145,7 +150,7 @@ export function mountScene(engine: Pick<typeof Leafer, 'Group' | 'Box' | 'Path' 
       if(content && richRaster) {
         const offset = item.kind==='text' && !simplePixelText ? 0 : inset
         const group=new Group({x:offset})
-        const frame = richRaster(core.doc.widgets.find(w=>w.id===item.widgetId)!,content,item,Math.max(1,textFrame.width-offset-(simplePixelText?4:0)),textFrame.height,pageMode)
+        const frame = richRaster(widget,content,item,Math.max(1,textFrame.width-offset-(simplePixelText?4:0)),textFrame.height,pageMode,undefined,emojiPalette)
         pixels(frame,group)
         if (item.kind === 'todo' && item.checked) {
           let left=frame.width,right=-1,top=frame.height,bottom=-1

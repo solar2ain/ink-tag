@@ -14,6 +14,7 @@ import presets from './textPresets.json'
 import { gridAppearanceStyles } from './gridAppearance'
 import { textLineHeight } from '../../../../packages/inktag-editor-core/src/richText'
 import { layoutRuledNote } from './ruledNote'
+import { emojiFallbackRuns } from './textLines'
 
 type SelectedText = TextRange & {key:string}
 const Context=createContext<{range:SelectedText|null;setRange:(range:SelectedText)=>void;active:{current:HTMLElement|null}}|null>(null)
@@ -42,8 +43,8 @@ function restoreRange(root:HTMLElement,selected:TextRange) {
   const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(range)
 }
 
-export function RichTextEditor({core,act,canvas=false,part='all',close,actions}:{
-  core:EditorCore;act:(fn:()=>unknown)=>void;canvas?:boolean;part?:'all'|'format'|'input';close?:()=>void;actions?:ReactNode
+export function RichTextEditor({core,act,canvas=false,part='all',close,actions,zoom=1}:{
+  core:EditorCore;act:(fn:()=>unknown)=>void;canvas?:boolean;part?:'all'|'format'|'input';close?:()=>void;actions?:ReactNode;zoom?:number
 }) {
   const session=useContext(Context)!,root=useRef<HTMLDivElement>(null),composing=useRef(false),focused=useRef(false)
   const mode=documentPageMode(core.doc), dynamic=mode==='dynamic'
@@ -60,8 +61,9 @@ export function RichTextEditor({core,act,canvas=false,part='all',close,actions}:
   const text=templateText(content.runs),key=`${w.id}:${row}:${col}`
   const range=part!=='format'&&session.range?.key===key?session.range:{start:0,end:0}
   const base=effectiveCellStyle(w,row,col)
-  const canvasText = canvas && kindOf(w) === 'text' && mode === 'static'
-  const lineHeight = canvasText ? `${ruled ? layoutRuledNote(w).pitch : textLineHeight(content, base)}px` : undefined
+  const canvasText = canvas && part === 'input'
+  const note = canvasText && ruled ? layoutRuledNote(w) : undefined
+  const lineHeight = canvasText ? `${(note?.pitch ?? textLineHeight(content, base)) * zoom}px` : undefined
   const background=base.background
   let at=0
   const current=content.runs.find(run=>{at+=run.text.length;return at>range.start})||content.runs[0]
@@ -86,14 +88,15 @@ export function RichTextEditor({core,act,canvas=false,part='all',close,actions}:
     if(composing.current||!root.current)return
     const host=root.current,active=session.active.current===host&&document.activeElement===host
     const selected=active?domRange(host):undefined
-    host.replaceChildren(...content.runs.map(run=>{
+    const displayRuns = canvas && mode === 'static' ? content.runs.flatMap(emojiFallbackRuns) : content.runs
+    host.replaceChildren(...displayRuns.map(run=>{
       const span=document.createElement('span'),local={...base,...run.style}
       span.textContent=run.text
       if (!canvas) return span
       span.style.color=local.color
       span.style.fontFamily=run.fontId||(!run.style?.fontFamily&&local.fontId)?'sans-serif':local.fontFamily||'sans-serif'
-      span.style.fontSize=`${Math.max(12,local.fontSize)}px`;span.style.fontWeight=local.bold?'700':'400'
-      if(run.gap)span.style.marginLeft=`${Math.max(0,run.gap)}px`
+      span.style.fontSize=`${local.fontSize * zoom}px`;span.style.fontWeight=local.bold?'700':'400'
+      if(run.gap)span.style.marginLeft=`${run.gap * zoom}px`
       if(run.text.includes('{{'))span.className='editable-variable'
       if(local.color==='#ffffff')span.style.background='#59636a'
       return span
@@ -106,7 +109,7 @@ export function RichTextEditor({core,act,canvas=false,part='all',close,actions}:
       host.focus({preventScroll:true})
       restoreRange(host,{start:text.length,end:text.length})
     }
-  },[JSON.stringify(content),JSON.stringify(base),part])
+  },[JSON.stringify(content),JSON.stringify(base),part,zoom,mode])
   const change=(fn:(run:TextRun)=>TextRun,focusEditor=true)=>{
     if (batch) {
       patchCellStyle(fn({text}).style ?? {})
@@ -226,7 +229,8 @@ export function RichTextEditor({core,act,canvas=false,part='all',close,actions}:
         backgroundSize: ruled ? `100% ${lineHeight}` : undefined,
         backgroundOrigin: 'content-box',
         backgroundAttachment: 'local',
-        textAlign: base.align,
+        textAlign: base.align ?? 'left',
+        paddingInline: (note?.inset ?? content.padding ?? 0) * zoom,
         lineHeight,
       } : undefined}
       onFocus={capture} onSelect={capture} onMouseUp={capture} onKeyUp={capture} onInput={sync} onBlur={part==='input'?close:undefined}

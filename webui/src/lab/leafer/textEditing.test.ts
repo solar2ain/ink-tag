@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { editText, formatText, templateText } from '../../../../packages/inktag-editor-core/src/textEditing'
 import type { TextRun } from '../../../../packages/inktag-editor-core/src/index'
+import { emojiFallbackRuns, emojiFontFamily } from './textLines'
 const example:TextRun[]=[{text:'离',fontId:'wqy9-lunar'},{text:'{{countdownName}}',fontId:'wqy12-lunar',gap:3,style:{color:'#dc3026'}},{text:'{{countdownDays}}天',gap:3,fontId:'wqy9-lunar'}]
 describe('range-based rich text editing',()=>{
   it('styles partial literal selections without exposing fragments',()=>{
@@ -29,5 +30,13 @@ describe('range-based rich text editing',()=>{
   })
   it('preserves emoji and explicit line breaks during replacement',()=>{
     expect(templateText(editText([{text:'🙂早上好'}],'🙃早上好\n你好'))).toBe('🙃早上好\n你好')
+  })
+  it('uses the system font only for complete emoji sequences in the render copy', () => {
+    const source = { text: '前👩🏽‍🚀🇨🇳1️⃣后', gap: 2, style: { fontFamily: 'InkTag Pixel Body', fontSize: 24 } }
+    const parts = emojiFallbackRuns(source)
+    expect(parts.map(part => part.text)).toEqual(['前', '👩🏽‍🚀🇨🇳1️⃣', '后'])
+    expect(parts.map(part => part.style?.fontFamily)).toEqual(['InkTag Pixel Body', emojiFontFamily, 'InkTag Pixel Body'])
+    expect(parts.map(part => part.gap)).toEqual([2, undefined, undefined])
+    expect(templateText(parts)).toBe(source.text)
   })
 })
