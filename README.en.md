@@ -1,4 +1,4 @@
-# InkTag
+# <img src="docs/assets/inktag-icon.svg" width="32" alt="" /> InkTag
 
 [中文](README.md) | English
 
