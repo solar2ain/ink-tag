@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { CreatePage } from './pages/CreatePage'
@@ -9,42 +9,49 @@ import { FindPage } from './pages/FindPage'
 import { LocalWebuiHelpPage } from './pages/LocalWebuiHelpPage'
 import {ImageToolRoute} from './components/ImageToolRoute'
 import { ToolRoute, type ToolLoader } from './components/ToolRoute'
+import { loadCreationFont } from './data/creationFonts'
 
-const loadEditor: ToolLoader = () => import('./pages/LeaferEditorPage').then(module => ({ default: module.LeaferEditorPage }))
+let readyEditor: Awaited<ReturnType<ToolLoader>>['default'] | undefined
+let loadingEditor: ReturnType<ToolLoader> | undefined
+const loadEditor: ToolLoader = () => loadingEditor ??= import('./pages/LeaferEditorPage').then(module => {
+  readyEditor = module.LeaferEditorPage
+  return { default: readyEditor }
+}).catch(error => {
+  loadingEditor = undefined
+  throw error
+})
 
 function useCreationPreload() {
   const { pathname } = useLocation()
-  const visitedDashboard = useRef(false)
-  const cached = useRef(new Set<string>())
-  const eligible = pathname === '/' || (pathname === '/create' && visitedDashboard.current)
-  useEffect(() => {
-    if (pathname === '/') visitedDashboard.current = true
-  }, [pathname])
+  const eligible = pathname === '/' || pathname === '/create'
   useEffect(() => {
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
     if (!eligible || connection?.saveData) return
-    const files = document.querySelector<HTMLMetaElement>('meta[name="inktag-creation-preload"]')?.content.split(' ') ?? []
-    const remaining = files.filter(file => file && !cached.current.has(file))
-    if (!remaining.length) return
-    let active = true, painted = false, loading = false, frame = 0
+
+    const warmFonts = import.meta.env.MODE === 'static'
+    let active = true, painted = false
+    let next: 'editor' | 'fusion' | undefined = 'editor'
     let cancelIdle: (() => void) | undefined
     const schedule = () => {
-      if (!active || !painted || loading || cancelIdle || document.hidden || !navigator.onLine || !remaining.length) return
+      if (!active || !painted || !next || cancelIdle || document.hidden || !navigator.onLine) return
       const preload = () => {
         cancelIdle = undefined
         if (!active || document.hidden || !navigator.onLine) return
-        const file = remaining.shift()!
-        loading = true
-        // Warm the ordinary HTTP cache without running the editor or decoding fonts.
-        void fetch(new URL(file, document.baseURI), { cache: 'force-cache', priority: 'low' }).then(async response => {
-          if (response.ok) {
-            await response.arrayBuffer()
-            cached.current.add(file)
-          }
-        }).catch(() => {}).finally(() => {
-          loading = false
-          schedule()
-        })
+        const task = next
+        next = undefined
+        if (task === 'editor') {
+          const editor = loadEditor()
+          const primary = warmFonts ? loadCreationFont('pixelBody') : undefined
+          // The larger small-screen font can wait until the editor and common font are ready.
+          void Promise.allSettled([editor, primary]).then(() => {
+            if (warmFonts) {
+              next = 'fusion'
+              schedule()
+            }
+          })
+        } else if (task === 'fusion') {
+          void loadCreationFont('pixelFusion').catch(() => {})
+        }
       }
       if (typeof window.requestIdleCallback === 'function') {
         const idle = window.requestIdleCallback(preload)
@@ -54,18 +61,13 @@ function useCreationPreload() {
         cancelIdle = () => window.clearTimeout(timer)
       }
     }
-    const afterLoad = () => {
-      frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => { painted = true; schedule() })
-      })
-    }
-    if (document.readyState === 'complete') afterLoad()
-    else window.addEventListener('load', afterLoad, { once: true })
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => { painted = true; schedule() })
+    })
     document.addEventListener('visibilitychange', schedule)
     window.addEventListener('online', schedule)
     return () => {
       active = false
-      window.removeEventListener('load', afterLoad)
       document.removeEventListener('visibilitychange', schedule)
       window.removeEventListener('online', schedule)
       cancelAnimationFrame(frame)
@@ -82,7 +84,7 @@ export function App() {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/image" element={<ImageToolRoute />} />
         <Route path="/create" element={<CreatePage />} />
-        <Route path="/create/canvas/:templateId" element={<ToolRoute name="创作画板" load={loadEditor} />} />
+        <Route path="/create/canvas/:templateId" element={<ToolRoute name="创作画板" load={loadEditor} loaded={readyEditor} />} />
         <Route path="/library" element={<LibraryPage />} />
         <Route path="/device/*" element={<DevicePage />} />
         <Route path="/find" element={<FindPage />} />

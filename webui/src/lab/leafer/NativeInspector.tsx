@@ -21,10 +21,10 @@ export function NativeInspector({ core, act }: { core: EditorCore; act: (fn: () 
   const missing = n.role === 'text' && n.text !== undefined ? missingDeviceGlyphs(font, n.text) : []
   return <>
     <p className="field-hint">{n.role === 'calendar' ? '日历调整区域留白，字体不随控件拉伸。' : n.role === 'clock' ? '时间数字等比适配区域，保持居中。' : '独立控件，保持预置混排与像素字号。'}</p>
-    <details className="inspector-section" open={n.role === 'calendar' || n.role === 'clock'}><summary>本控件预览数据</summary>
+    <div className="native-widget-preview">
       <NativeReferenceControls showRows={n.role === 'calendar'} layout={layout} update={value => patch({ sample: { ...n.sample, timestamp: value.timestamp, weekStart: value.weekStart } })} />
       <label>蓝牙名<input value={n.sample?.bluetoothName || ''} placeholder="使用预置名称" maxLength={32} onChange={e => patch({ sample: { ...n.sample, bluetoothName: e.target.value || undefined } })} /></label>
-    </details>
+    </div>
     {['text','calendar'].includes(n.role) && <section className="inspector-section"><h3>字体</h3><select aria-label="点阵字体" value={n.fontId || ''} onChange={e => patch({ fontId: e.target.value || undefined })}>
       <option value="">预置混排字号</option>{deviceGuiFontOptions.filter(f => n.role !== 'calendar' || f.glyphs === 'text').map(f => <option key={f.id} value={f.id}>{f.shortLabel}</option>)}
     </select></section>}

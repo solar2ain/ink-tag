@@ -166,7 +166,6 @@ test('keeps mobile inline text and ruled lines at the canvas zoom and alignment'
   const properties = page.locator('#canvas-mobile-properties')
   await properties.getByRole('textbox', { name: '富文本内容' }).fill('第一行\n第二行')
   const geometry = properties.locator('.geometry-panel')
-  await geometry.getByText('位置与图层', { exact: true }).click()
   const originalWidth = Number(await geometry.getByLabel('宽度', { exact: true }).inputValue())
   const height = geometry.getByLabel('高度', { exact: true })
   await height.fill('180')
@@ -258,7 +257,6 @@ test('reveals bottom-of-canvas text when the phone keyboard reduces the visible 
   await button('添加文本框').click()
   await button('编辑所选图层').click()
   const geometry = page.locator('#canvas-mobile-properties .geometry-panel')
-  await geometry.getByText('位置与图层', { exact: true }).click()
   const y = geometry.getByLabel('Y', { exact: true })
   await y.fill('220')
   await y.press('Enter')
@@ -624,7 +622,7 @@ test('the built-in gallery shows its first six thumbnails without loading the ed
   await expect(page.getByLabel('创作画板')).toBeVisible()
 })
 
-test('the dashboard waits for idle time before caching the editor and default fonts', async ({ page }) => {
+for (const start of ['dashboard', 'creation list']) test(`the ${start} waits for idle time before caching the editor and default fonts`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript(() => {
     const pending = new Map<number, IdleRequestCallback>()
@@ -643,29 +641,52 @@ test('the dashboard waits for idle time before caching the editor and default fo
   type IdleHarness = Window & { creationIdle: { queued: () => number; run: () => void } }
   const requested: string[] = []
   page.on('request', request => requested.push(new URL(request.url()).pathname))
-  await page.goto('/#/')
-  await expect(page.getByRole('heading', { name: '工作台' })).toBeVisible()
-  const files = (await page.locator('meta[name="inktag-creation-preload"]').getAttribute('content'))!.split(' ')
-  expect(files.filter(file => /(?:LeaferEditorPage|pixelBody|pixelFusion)-[^/]+\.js$/.test(file))).toHaveLength(3)
+  await page.goto(start === 'dashboard' ? '/#/' : '/#/create')
+  await expect(page.getByRole('heading', { name: start === 'dashboard' ? '工作台' : '创作', exact: true })).toBeVisible()
+  const editor = /\/LeaferEditorPage-[^/]+\.js$/
+  const primary = /\/pixelBody-[^/]+\.js$/
+  const secondary = /\/pixelFusion-[^/]+\.js$/
   await page.waitForFunction(() => (window as IdleHarness).creationIdle.queued() > 0)
-  expect(requested.filter(url => files.some(file => url.endsWith('/' + file)))).toHaveLength(0)
+  expect(requested.filter(url => [editor, primary, secondary].some(module => module.test(url)))).toHaveLength(0)
+  const initialResponses = [editor, primary].map(module => page.waitForResponse(response => module.test(new URL(response.url()).pathname)))
+  await page.evaluate(() => (window as IdleHarness).creationIdle.run())
+  expect((await Promise.all(initialResponses)).every(response => response.ok())).toBe(true)
+  expect(requested.some(url => secondary.test(url))).toBe(false)
+  if (start === 'dashboard') await page.getByRole('link', { name: '全部模板', exact: true }).click()
 
-  for (const [index, file] of files.entries()) {
-    await expect.poll(() => page.evaluate(() => (window as IdleHarness).creationIdle.queued())).toBe(1)
-    const fetched = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/' + file))
-    await page.evaluate(() => (window as IdleHarness).creationIdle.run())
-    expect((await fetched).ok()).toBe(true)
-    if (!index) await page.getByRole('link', { name: '全部模板', exact: true }).click()
-  }
-  await expect.poll(() => page.evaluate(files => performance.getEntriesByType('resource').filter(entry =>
-    (entry as PerformanceResourceTiming).initiatorType === 'fetch' && files.some(file => new URL(entry.name).pathname.endsWith('/' + file))).length, files))
-    .toBe(files.length)
+  await expect.poll(() => page.evaluate(() => (window as IdleHarness).creationIdle.queued())).toBe(1)
+  const fetched = page.waitForResponse(response => secondary.test(new URL(response.url()).pathname))
+  await page.evaluate(() => (window as IdleHarness).creationIdle.run())
+  expect((await fetched).ok()).toBe(true)
   await page.locator('.template-card').first().click()
   await expect(page.getByLabel('创作画板')).toBeVisible()
+
+  await page.evaluate(() => {
+    location.hash = '#/create'
+  })
+  await page.locator('.template-card').first().waitFor()
+  const sawLoader = await page.evaluate(async () => {
+    let shown = false
+    const observer = new MutationObserver(() => {
+      shown ||= Boolean(document.querySelector('.route-loading'))
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+    document.querySelector<HTMLButtonElement>('.template-card')!.click()
+    try {
+      while (!document.querySelector('.canvas-host canvas')) {
+        await new Promise(resolve => requestAnimationFrame(resolve))
+      }
+      return shown
+    } finally {
+      observer.disconnect()
+    }
+  })
+  expect(sawLoader).toBe(false)
 })
 
 test('a cold mobile template uses the selected font and displays the fitted canvas on its first frame', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }))
   const fontAsset = (name: string) => new RegExp(`(?:/${name}-[^/]+\\.js|/inktag-default-creation-font/${name})(?:\\?|$)`)
   const fusion = fontAsset('pixelFusion'), body = fontAsset('pixelBody')
   let requestedFusion = false
@@ -961,7 +982,7 @@ test('device controls are collapsed and insert independent editable, undoable sa
   const picker=page.getByRole('button',{name:'设备控件',exact:true})
   await expect(picker).toHaveAttribute('aria-expanded','false')
   await expect(page.getByRole('group',{name:'设备状态控件'})).toHaveCount(0)
-  await expect(page.locator('.control-library button')).toHaveText(['日历','时钟','设备控件','图槽轮播','文字','图片框','表格','待办事项','列表','二维码','分割线'])
+  await expect(page.locator('.control-library button')).toHaveText(['日历','时钟','设备控件','图槽轮播','日期倒计时','年度进度条','文本框','图片框','表格','待办事项','列表','二维码','分割线','形状','贴纸'])
   const clockBox=await page.locator('.control-library').getByRole('button',{name:'时钟',exact:true}).boundingBox()
   const deviceBox=await picker.boundingBox()
   expect(Math.abs(deviceBox!.width-clockBox!.width)).toBeLessThan(1)
@@ -969,14 +990,14 @@ test('device controls are collapsed and insert independent editable, undoable sa
   await picker.click()
   await page.getByRole('group',{name:'设备状态控件'}).getByRole('button',{name:'蓝牙名称',exact:true}).click()
   await expect(picker).toHaveAttribute('aria-expanded','false')
-  await expect(page.locator('.layer-list button')).toHaveCount(1)
+  await expect(page.locator('.layer-select')).toHaveCount(1)
   await savePage(page)
   let [record]=await libraryRecords(page,'pages')
   expect(JSON.parse(record.document).widgets[0].cells[0][0].text).toBe('[{{bluetoothName}}]')
   await page.getByRole('button',{name:'撤销',exact:true}).click()
-  await expect(page.locator('.layer-list button')).toHaveCount(0)
+  await expect(page.locator('.layer-select')).toHaveCount(0)
   await page.getByRole('button',{name:'重做',exact:true}).click()
-  await expect(page.locator('.layer-list button')).toHaveCount(1)
+  await expect(page.locator('.layer-select')).toHaveCount(1)
   await picker.click()
   await page.getByRole('group',{name:'设备状态控件'}).getByRole('button',{name:'电池图标',exact:true}).click()
   await page.getByLabel('电池图标预览电压').fill('2300')
@@ -999,7 +1020,9 @@ test('device controls fit the mobile drawer and close it after choosing a contro
   expect(await controls.evaluate(element=>element.scrollWidth<=element.clientWidth)).toBe(true)
   await controls.getByRole('button',{name:'电池电压',exact:true}).click()
   await expect(page.getByRole('button',{name:'打开编辑面板',exact:true})).toBeVisible()
-  await expect(page.locator('footer [role=status]')).toContainText('已添加电池电压')
+  await expect(page.getByRole('button',{name:'编辑所选图层',exact:true})).toBeVisible()
+  await page.getByRole('button',{name:'编辑所选图层',exact:true}).click()
+  await expect(page.locator('.control-properties')).toContainText('电池电压')
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
 })
 
@@ -1114,7 +1137,7 @@ for(const [mode,width] of [['dynamic',1280],['dynamic',320]] as const) test(`slo
   await expect(card).toContainText(mode==='dynamic'?'定制动态页面暂不能保存到设备':'主机动态页面暂不支持自动推送')
   await expect(card.getByRole('button',{name:'发送到屏幕',exact:true})).toBeDisabled()
   await card.getByRole('link',{name:'继续编辑',exact:true}).click()
-  await expect(page.locator('footer [role=status]')).toContainText('已打开本地页面')
+  await expect(page.getByRole('status').filter({hasText:'已打开本地页面'})).toBeVisible()
 })
 
 for(const source of ['page','template'] as const) test(`removed device-info starter does not lose a saved ${source}`,async({page})=>{
@@ -1780,7 +1803,7 @@ test('mobile drawing controls wrap, use ink and size icons, and keep separate er
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
-for (const width of [320, 360, 390]) test(`a ${width}px phone fills the first toolbar row without a gap between groups`, async ({ page }) => {
+for (const width of [320, 360, 390]) test(`a ${width}px phone fits the first toolbar row and aligns zoom to the right`, async ({ page }) => {
   await page.setViewportSize({ width, height: 700 })
   await page.goto('/#/create/canvas/blank?width=212&height=104&color=10')
   await expect(page.getByLabel('创作画板')).toBeVisible({ timeout: 15_000 })
@@ -1795,13 +1818,15 @@ for (const width of [320, 360, 390]) test(`a ${width}px phone fills the first to
       fits: element.scrollWidth <= element.clientWidth && document.documentElement.scrollWidth <= window.innerWidth,
       titleFits: document.querySelector('.native-template-header')!.scrollWidth <= window.innerWidth,
       rowWidth: element.clientWidth,
-      widestGap: Math.max(...buttons.slice(1).map((box, index) => box.left - buttons[index].right)),
+      endSpace: element.getBoundingClientRect().right - buttons.at(-1)!.right - parseFloat(getComputedStyle(element).paddingRight),
+      fitsGroups: buttons[5].right <= buttons[6].left,
       smallestButton: Math.min(...buttons.map(box => box.width)),
     }
   })
   expect(geometry.fits).toBe(true)
   expect(geometry.titleFits).toBe(true)
-  expect(geometry.widestGap).toBeLessThanOrEqual(2.1)
+  expect(Math.abs(geometry.endSpace)).toBeLessThanOrEqual(1)
+  expect(geometry.fitsGroups).toBe(true)
   expect(geometry.smallestButton).toBeGreaterThanOrEqual((geometry.rowWidth - 36) / 11 - 0.1)
 })
 

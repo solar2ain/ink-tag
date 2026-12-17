@@ -37,33 +37,7 @@ export default defineConfig(({ mode }) => {
         // their module cache as well as the WebUI re-export wrappers.
         server.watcher.add(fileURLToPath(new URL('../packages/inktag-client-core/src', import.meta.url)))
       },
-    }, ...(standalone ? [viteSingleFile()] : [{
-      name: 'creation-preload-assets',
-      transformIndexHtml: {
-        order: 'post',
-        handler(_html, { bundle }) {
-          if (!bundle) return
-          const assets = (name: string, files: Set<string>) => {
-            if (files.has(name)) return
-            files.add(name)
-            const chunk = bundle[name]
-            if (chunk?.type !== 'chunk') return
-            for (const css of chunk.viteMetadata?.importedCss ?? []) files.add(css)
-            for (const dependency of chunk.imports) assets(dependency, files)
-          }
-          const immediate = new Set<string>(), preload = new Set<string>()
-          const chunks = Object.values(bundle).filter(chunk => chunk.type === 'chunk')
-          for (const chunk of chunks) if (chunk.isEntry) assets(chunk.fileName, immediate)
-          for (const id of ['src/pages/LeaferEditorPage.tsx', 'virtual:inktag-default-creation-font/pixelBody', 'virtual:inktag-default-creation-font/pixelFusion']) {
-            const chunk = chunks.find(entry => entry.facadeModuleId?.replaceAll('\\', '/').endsWith(id))
-            if (!chunk) throw new Error(`Missing creation preload resource: ${id}`)
-            assets(chunk.fileName, preload)
-          }
-          const files = [...preload].filter(file => !immediate.has(file))
-          return [{ tag: 'meta', attrs: { name: 'inktag-creation-preload', content: files.join(' ') }, injectTo: 'head' }]
-        },
-      },
-    } satisfies Plugin])],
+    }, ...(standalone ? [viteSingleFile()] : [])],
     test: {
       exclude: ['**/e2e/**', '**/node_modules/**', '**/dist/**'],
     },

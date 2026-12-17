@@ -21,11 +21,10 @@ for (const name of ['LICENSING.txt', 'THIRD_PARTY_NOTICES.txt']) {
 
 const staticHtml = readFileSync(resolve(staticBuild, 'index.html'), 'utf8')
 const assetNames = readdirSync(resolve(staticBuild, 'assets'))
-const preload = staticHtml.match(/<meta name="inktag-creation-preload" content="([^"]+)"/)?.[1].split(' ') ?? []
-if (new Set(preload).size !== preload.length ||
-    !['LeaferEditorPage', 'pixelBody', 'pixelFusion'].every(name => preload.some(file => file.startsWith(`assets/${name}-`) && file.endsWith('.js'))) ||
-    preload.some(file => !/^assets\/[\w-]+\.(js|css)$/.test(file) || !assetNames.includes(file.slice(7)))) {
-  throw new Error('Invalid creation preload files in the static WebUI')
+for (const name of ['LeaferEditorPage', 'pixelBody', 'pixelFusion']) {
+  if (!assetNames.some(file => file.startsWith(name + '-') && /^[\w-]+\.js$/.test(file))) {
+    throw new Error('Missing creation module in the static WebUI: ' + name)
+  }
 }
 function pairing(html, bodies) {
   const meta = Object.fromEntries([...html.matchAll(/<meta name="(inktag-[\w-]+)" content="([^"]*)"/g)].map(m => [m[1], m[2]]))

@@ -1,5 +1,5 @@
-import { Group, Ungroup, Lock, Unlock, Magnet, Ruler, Plus, Minus, MoveHorizontal, MoveVertical } from 'lucide-react'
-import { deviceMark, type Alignment, type EditorCore } from '../../../../packages/inktag-editor-core/src/index'
+import { Group, Ungroup, Copy, Trash2, Magnet, Ruler, Plus, Minus, MoveHorizontal, MoveVertical } from 'lucide-react'
+import type { Alignment, EditorCore } from '../../../../packages/inktag-editor-core/src/index'
 import { useState } from 'react'
 
 const alignments: [Alignment, string][] = [['left','左对齐'],['center','水平居中'],['right','右对齐'],['top','顶对齐'],['middle','垂直居中'],['bottom','底对齐']]
@@ -28,8 +28,10 @@ export function SelectionTools({ core, act }: { core: EditorCore; act: (fn: () =
       </details>
     </>}
     <details className="inspector-section guide-panel"><summary>吸附与参考线</summary>
-      <label className="lab-check"><input type="checkbox" aria-label="拖动吸附" checked={core.snapEnabled} onChange={event => act(() => { core.snapEnabled = event.target.checked })} /><Magnet />拖动吸附</label>
-      <label className="lab-check"><input type="checkbox" aria-label="显示参考线" checked={core.showGuides} onChange={event => act(() => { core.showGuides = event.target.checked })} /><Ruler />显示参考线</label>
+      <div className="guide-toggles">
+        <label className="lab-check"><input type="checkbox" aria-label="拖动吸附" checked={core.snapEnabled} onChange={event => act(() => { core.snapEnabled = event.target.checked })} /><Magnet />拖动吸附</label>
+        <label className="lab-check"><input type="checkbox" aria-label="显示参考线" checked={core.showGuides} onChange={event => act(() => { core.showGuides = event.target.checked })} /><Ruler />显示参考线</label>
+      </div>
       {([['x', '垂直参考线'], ['y', '水平参考线']] as const).map(([axis, label]) => {
         const count = core.doc.guides?.filter(guide => guide.axis === axis).length ?? 0
         return <div className="guide-count" role="group" aria-label={label} key={axis}>
@@ -45,11 +47,8 @@ export function SelectionTools({ core, act }: { core: EditorCore; act: (fn: () =
 
 export function SelectionActions({core,act}:{core:EditorCore;act:(fn:()=>unknown)=>void}) {
   if(!core.selectedWidgets.length)return null
-  return <div className="selection-bottom-actions">
-    <button disabled={core.selectionLocked} onClick={()=>act(()=>{core.copy();core.paste()})}>{core.multiple?'复制所选':'复制控件'}</button>
-    <div className="tools danger-zone">
-      <button title="锁定 / 解锁 · Ctrl / ⌘ + Shift + L" disabled={core.selectedWidgets.some(deviceMark)} onClick={()=>act(()=>core.setLocked(!core.selectionLocked))}>{core.selectionLocked?<Unlock/>:<Lock/>}{core.selectionLocked?'解锁所选':'锁定所选'}</button>
-      <button className="danger" disabled={core.selectionLocked} onClick={()=>act(()=>core.remove())}>{core.multiple?'删除所选':'删除控件'}</button>
-    </div>
+  return <div className="control-selection-actions" role="group" aria-label="所选控件操作">
+    <button type="button" disabled={core.selectionLocked} onClick={()=>act(()=>{core.copy();core.paste()})}><Copy />{core.multiple?'复制所选':'复制控件'}</button>
+    <button type="button" className="danger" disabled={core.selectionLocked} onClick={()=>act(()=>core.remove())}><Trash2 />{core.multiple?'删除所选':'删除控件'}</button>
   </div>
 }

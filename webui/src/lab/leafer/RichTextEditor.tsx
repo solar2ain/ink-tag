@@ -43,8 +43,8 @@ function restoreRange(root:HTMLElement,selected:TextRange) {
   const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(range)
 }
 
-export function RichTextEditor({core,act,canvas=false,part='all',close,actions,zoom=1}:{
-  core:EditorCore;act:(fn:()=>unknown)=>void;canvas?:boolean;part?:'all'|'format'|'input';close?:()=>void;actions?:ReactNode;zoom?:number
+export function RichTextEditor({core,act,canvas=false,part='all',close,actions,settings,zoom=1}:{
+  core:EditorCore;act:(fn:()=>unknown)=>void;canvas?:boolean;part?:'all'|'format'|'input';close?:()=>void;actions?:ReactNode;settings?:ReactNode;zoom?:number
 }) {
   const session=useContext(Context)!,root=useRef<HTMLDivElement>(null),composing=useRef(false),focused=useRef(false)
   const mode=documentPageMode(core.doc), dynamic=mode==='dynamic'
@@ -188,6 +188,22 @@ export function RichTextEditor({core,act,canvas=false,part='all',close,actions,z
   const history=(redo:boolean)=>act(()=>redo?core.redo():core.undo())
   const font = batch ? style.fontId || style.fontFamily || 'sans-serif'
     : current?.fontId || current?.style?.fontFamily || base.fontId || base.fontFamily || 'sans-serif'
+  const inks = inksFor(core.doc.colorMode)
+  const colors = <div className="canvas-format-colors">
+      <label>文字<select aria-label="文字颜色" value={mixed('color') ? '' : inkColor(style.color,core.doc.colorMode)}
+        onChange={e=>{const color=e.target.value;change(run=>({...run,style:{...run.style,color}}),false)}}>
+        {mixed('color') && <option disabled value="">混合</option>}
+        {inks.map(ink=><option key={ink.color} value={ink.color}>{ink.name}</option>)}
+      </select></label>
+      <label>背景<select aria-label={wholeTable ? '整表背景' : '背景填充'} value={wholeTable ? inkColor(w.style.background ?? '#ffffff', core.doc.colorMode)
+        : mixed('background') ? '' : inkColor(batch ? style.background ?? background : background,core.doc.colorMode)}
+        onChange={e=>{const background=e.target.value; if (wholeTable) act(()=>core.updateStyle({background})); else patchCellStyle({background})}}>
+        {!wholeTable && mixed('background') && <option disabled value="">混合</option>}
+        {!wholeTable && <option value="transparent">透明</option>}
+        {inks.map(ink=><option key={ink.color} value={ink.color}>{ink.name}</option>)}
+      </select></label>
+    </div>
+  const alignment = <div className="rich-align-row"><div role="group" aria-label="段落对齐">{([['left',AlignLeft,'左对齐'],['center',AlignCenter,'居中'],['right',AlignRight,'右对齐']] as const).map(([align,Icon,label])=><button key={align} aria-label={label} title={label} aria-pressed={!mixed('align') && ((batch ? style.align : base.align) || 'left')===align} onClick={()=>patchCellStyle({align})}><Icon size={13}/></button>)}</div>{part==='format'&&actions}</div>
   return <div className={`simple-rich-editor ${canvas?'on-canvas-editor':''}${part==='input'?' inline-rich-editor':''}`}>
     {part!=='input'&&<>
     {!canvas&&dynamic&&<div className="rich-preset-row"><select aria-label="文字预置" value={selectedTextPreset(content,base)} onChange={e=>{
@@ -199,28 +215,18 @@ export function RichTextEditor({core,act,canvas=false,part='all',close,actions,z
       <CreationFontSize label="选中文字字号" family={fontMixed ? undefined : font} mode={mode} value={style.fontSize} mixed={mixed('fontSize')} onChange={size=>change(run=>{const id=run.fontId||(run.style?.fontFamily?undefined:base.fontId);return {...run,scale:id?Math.round(size/nativeFontSize(id)*256):undefined,style:{...run.style,fontSize:size}}},false)}/>
       <button aria-label="加粗文字" title="加粗（Ctrl / ⌘ B）" aria-pressed={mixed('bold') ? 'mixed' : Boolean(style.bold)} onMouseDown={e=>e.preventDefault()} onClick={()=>change(run=>({...run,style:{...run.style,bold:mixed('bold') || !style.bold}}))}><Bold size={15}/></button>
     </div>
-    {part!=='format'&&<div className="rich-color-row"><div role="group" aria-label="文字选区颜色">{inksFor(core.doc.colorMode).map(ink=><button key={ink.color} title={ink.name} aria-label={`文字颜色 · ${ink.name}`} aria-pressed={style.color===ink.color} onMouseDown={e=>e.preventDefault()} onClick={()=>change(run=>({...run,style:{...run.style,color:ink.color}}))}><i style={{background:ink.color}}/></button>)}</div>
-      <span className="rich-scope">{range.start!==range.end?'已选文字':'全部文字'}</span>
-      {canvas&&part==='all'&&<><button title="撤销" aria-label="撤销文字编辑" disabled={!core.canUndo} onMouseDown={e=>e.preventDefault()} onClick={()=>history(false)}><Undo2 size={13}/></button>
-      <button title="重做" aria-label="重做文字编辑" disabled={!core.canRedo} onMouseDown={e=>e.preventDefault()} onClick={()=>history(true)}><Redo2 size={13}/></button></>}
-    </div>}
-    {part==='format'&&<div className="canvas-format-colors">
-      <label>文字<select aria-label="文字颜色" value={mixed('color') ? '' : inkColor(style.color,core.doc.colorMode)}
-        onChange={e=>{const color=e.target.value;change(run=>({...run,style:{...run.style,color}}),false)}}>
-        {mixed('color') && <option disabled value="">混合</option>}
-        {inksFor(core.doc.colorMode).map(ink=><option key={ink.color} value={ink.color}>{ink.name}</option>)}
-      </select></label>
-      <label>背景<select aria-label={wholeTable ? '整表背景' : '背景填充'} value={wholeTable ? inkColor(w.style.background ?? '#ffffff', core.doc.colorMode)
-        : mixed('background') ? '' : inkColor(batch ? style.background ?? background : background,core.doc.colorMode)}
-        onChange={e=>{const background=e.target.value; if (wholeTable) act(()=>core.updateStyle({background})); else patchCellStyle({background})}}>
-        {!wholeTable && mixed('background') && <option disabled value="">混合</option>}
-        {!wholeTable && <option value="transparent">透明</option>}
-        {inksFor(core.doc.colorMode).map(ink=><option key={ink.color} value={ink.color}>{ink.name}</option>)}
-      </select></label>
+    {canvas ? colors : <div className="rich-style-tools">{colors}{alignment}</div>}
+    {canvas && part==='format' && alignment}
+    {canvas&&part==='all'&&<div className="rich-align-row">
+      <button title="撤销" aria-label="撤销文字编辑" disabled={!core.canUndo} onMouseDown={e=>e.preventDefault()} onClick={()=>history(false)}><Undo2 size={13}/></button>
+      <button title="重做" aria-label="重做文字编辑" disabled={!core.canRedo} onMouseDown={e=>e.preventDefault()} onClick={()=>history(true)}><Redo2 size={13}/></button>
     </div>}
     </>}
     {part!=='format'&&<>
-    {part!=='input'&&(dynamic ? <VariablePicker insert={insert}/> : <div className="text-content-heading"><span>内容</span></div>)}
+    {part!=='input'&&<>
+      {settings}
+      {dynamic && <VariablePicker insert={insert}/>}
+    </>}
     <div ref={root} contentEditable suppressContentEditableWarning role="textbox" aria-label={canvas?'画布文字编辑':'富文本内容'} aria-multiline="true" spellCheck={false} className={`rich-editable${canvasText ? ' canvas-rich-text' : ''}`}
       style={canvasText ? {
         whiteSpace: (content.wrap ?? ruled) ? 'pre-wrap' : 'pre',
@@ -251,6 +257,5 @@ export function RichTextEditor({core,act,canvas=false,part='all',close,actions,z
         if(e.key==='Enter'){e.preventDefault();capture();insert('\n')}
       }}/>
     </>}
-    {(part==='format'||!canvas)&&<div className="rich-align-row">{part!=='format'&&<small>段落对齐</small>}<div role="group" aria-label="段落对齐">{([['left',AlignLeft,'左对齐'],['center',AlignCenter,'居中'],['right',AlignRight,'右对齐']] as const).map(([align,Icon,label])=><button key={align} aria-label={label} title={label} aria-pressed={!mixed('align') && ((batch ? style.align : base.align) || 'left')===align} onClick={()=>patchCellStyle({align})}><Icon size={13}/></button>)}</div>{actions}</div>}
   </div>
 }

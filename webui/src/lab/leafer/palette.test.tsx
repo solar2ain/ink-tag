@@ -56,17 +56,26 @@ describe('lab screen palette and typography', () => {
     core.updateStyle({background:'transparent'})
     expect(parseDocument(JSON.stringify(core.doc))).toEqual(core.doc)
     const html=renderToStaticMarkup(<AppearancePanel core={core} act={fn=>fn()}/>)
-    expect(html).toContain('aria-label="背景填充 · 透明" aria-pressed="true"')
+    expect(html).toContain('<option value="transparent" selected="">透明</option>')
     core.undo();expect(core.selected?.style.background).toBe('#b32025')
   })
-  it('renders labelled six-color swatches, font sizing and alignment controls', () => {
+  it('renders labelled six-color menus, font sizing and alignment controls', () => {
     const core = new EditorCore(fixtures[0] as Document)
     core.doc.colorMode = 10; core.select('schedule')
     const html = renderToStaticMarkup(<AppearancePanel core={core} act={fn => fn()} />)
-    expect(html).toContain('aria-label="文字颜色 · 蓝"')
-    expect(html).toContain('aria-label="背景填充 · 黄"')
-    expect(html).toContain('aria-label="表格线条 · 绿"')
+    for (const label of ['文字颜色','背景填充','表格线条']) {
+      const options = html.split(`aria-label="${label}">`)[1].split('</select>')[0]
+      for (const name of ['蓝','黄','绿']) expect(options).toContain(`>${name}</option>`)
+    }
     expect(html).toContain('aria-label="字号"')
     expect(html).toContain('aria-label="左对齐"')
+  })
+  it('reports a mixed weight on the bold button when list rows differ', () => {
+    const core = new EditorCore({version:1, width:400, height:300, widgets:[]})
+    core.add('list')
+    core.selected!.cells[0][0].style = {bold:true}
+    const html = renderToStaticMarkup(<AppearancePanel core={core} act={fn=>fn()} />)
+    expect(html).toContain('aria-label="加粗文字" aria-pressed="mixed"')
+    expect(html).not.toContain('aria-label="字重"')
   })
 })

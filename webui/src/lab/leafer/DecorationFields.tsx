@@ -14,8 +14,8 @@ export function DecorationFields({decoration,style,mode,text=false,compact=false
   return <div className="decoration-fields">
     <label>{typeLabel}<DecorationSelect decoration={decoration} text={text} onChange={next=>onChange(next)}/></label>
     {decoration && <>
-      <label>{t('填充')}<select aria-label={t('背景填充')} value={inkColor(style.background ?? 'transparent',mode)}
-        onChange={e=>onChange(decoration,{background:e.target.value})}><option value="transparent">{t('透明')}</option>{options}</select></label>
+      {!text && <label>{t('填充')}<select aria-label={t('背景填充')} value={inkColor(style.background ?? 'transparent',mode)}
+        onChange={e=>onChange(decoration,{background:e.target.value})}><option value="transparent">{t('透明')}</option>{options}</select></label>}
       {!compact && decoration.shape==='rectangle' && !!decoration.radius && <label>{t('圆角')}
         <LiveNumberInput label={t('圆角')} title={t('圆角')} min={1} max={120} value={decoration.radius ?? 0}
           onChange={radius=>onChange({...decoration,radius:Math.round(radius)})}/></label>}

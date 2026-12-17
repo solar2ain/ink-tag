@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "edition": "basic",
-  "reviewedReleaseTag": "v0.2.3.4-20261217.2",
+  "reviewedReleaseTag": "v0.2.3.4-20261217.3",
   "publicReleaseApproved": true,
   "cliCorrespondingSourceVerified": false,
   "webuiBinaryTermsApproved": false,
@@ -13,8 +13,8 @@
   "sourceMaterials": [
     {
       "id": "client-source",
-      "bytes": 29121519,
-      "sha256": "a1466b30b2ef73bd03ab1445a5dce7e0486b2243375d13343c4a9d0b096dee55",
+      "bytes": 29121801,
+      "sha256": "4e4c4c7a4e57cc3788b4198bd577664636bc600a5116b0a0156b6fa8ba0ac464",
       "forComponents": [
         {
           "path": "cli/src/inktag_cli/_assets/nativePreviewWasm.js",
@@ -23,8 +23,8 @@
       ],
       "delivery": {
         "kind": "release-asset",
-        "name": "InkTag-client-source-v0.2.3.4-20261217.2.zip",
-        "url": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.2/InkTag-client-source-v0.2.3.4-20261217.2.zip"
+        "name": "InkTag-client-source-v0.2.3.4-20261217.3.zip",
+        "url": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.3/InkTag-client-source-v0.2.3.4-20261217.3.zip"
       }
     }
   ],
@@ -141,17 +141,17 @@
     "webui/dist/static/assets/clock-native-3-1-DlezCark.webp": "b863280bf55ccc4e1fb653f0df041c5443d4a2b02475f8598d46b6aaee98768a",
     "webui/dist/static/assets/connect-BolsT6C-.png": "03d51b542d990a660dddc5e5f29ddeee27964a5d17c947d6f96782e26f59d92a",
     "webui/dist/static/assets/creation-font-licenses.txt": "8877b978ea200bbfdb95e4afabd771fa00546d361709f8e47c021226bc42629c",
-    "webui/dist/static/assets/CreationFontFields-vV7_Y4UM.js": "e67e6928dfec907ddb9276fa4da88c673eaebdc6602095771ebe26d81336b8d6",
-    "webui/dist/static/assets/fonts.generated-DK5WSitO.js": "96c28c13cb300af3e96e6db0300ffe3437375b19ab739286174e814a5eb52d0c",
+    "webui/dist/static/assets/CreationFontFields-C4UDDp41.js": "b581954f2441312eb8db92cd16d46b250f68b06ae38ff801471579d54f01a159",
+    "webui/dist/static/assets/fonts.generated-BsdfuZlx.js": "7446e65e3b6f46efcd5599a3a113af101b923fab3ae82ee392a729be89088c5a",
     "webui/dist/static/assets/generate-creation-fonts.py": "82befb3886d9a5b05bd8a22cb2dfa5feb684a8fa9e78dc95972f55802b0d268b",
     "webui/dist/static/assets/glyphCatalog.generated-1Xg3yjDx.js": "6eff49672777d8b1339a06848e1309081f072a23bdfbf581277dcde792bf36ee",
-    "webui/dist/static/assets/ImagePage-Byg2i2i6.js": "06648a7c232bde9b5f16aeb310c3b65a9f6d7df025e9f0c7c625da8649e97f84",
-    "webui/dist/static/assets/imageRaster-rAFG3Cld.js": "2d4c083c31f7d429bd14d7f84676545aabffe06299e5d7a65f1ef6c884472db3",
-    "webui/dist/static/assets/ImageSlider-BuNaWw4j.js": "5cda5d0508f2d6ee664ef23b013650228abb2e33f3f848489e658bd50bfd6831",
-    "webui/dist/static/assets/index-DZesNuK6.js": "c8103706812e9a8e98882c3db417f8ce69eeffe3c0cc9a3c79f7e0ffcd3301fe",
+    "webui/dist/static/assets/ImagePage-DLXnmfjd.js": "1dce11f123d8f2064b7025238fd9e7b262cf459476b05edcd1b6f703b915d972",
+    "webui/dist/static/assets/imageRaster-D92JqD4w.js": "88e87b15b6daf4d20bc34e86ece254efcd4481611a3f6398f34b1b4fb504ad1e",
+    "webui/dist/static/assets/ImageSlider-Q_ioJUDW.js": "96e792e12e2bb726785a5cafc6d27fa715f85a1cfab861d91f4ed256322901e7",
     "webui/dist/static/assets/index-ER_CZgnE.css": "5caf58864fd593dce84f011922b4096cfbdb5d6de18447a5624dde47f4e79f60",
-    "webui/dist/static/assets/LeaferEditorPage-DH5eIXIb.js": "2ab8074c9e3d07df03eec0fe220403536e2ec19e3733e8a1e0cbafcf0a7149f9",
-    "webui/dist/static/assets/LeaferEditorPage-DoyINtA0.css": "b51a932c3a15de4c33b7b0facba17ed9dc5d58699f75d273cfc8f688c014161f",
+    "webui/dist/static/assets/index-zZeQTjPA.js": "87161d83aaf717170570cb31cc6b99dfa0c03f1a46241a5c609dcccb68d98903",
+    "webui/dist/static/assets/LeaferEditorPage-CS9L6gFZ.css": "139cdf167633aab291ec9f22266e50597ef3fda47d4b5d5f7bb0f56f713c9634",
+    "webui/dist/static/assets/LeaferEditorPage-fC7Sr1KD.js": "d3bd0c63a0e256103c937c9d50027b3c484194a032bf00147c82b57b08c97f42",
     "webui/dist/static/assets/optional-calligraphy-31563e1b1d107037.js": "d750197baf77e2c0697b4d2eb324989ae46344767781b6b43e2273022bd70c57",
     "webui/dist/static/assets/optional-colorPhoto-87fe784037345f4f.js": "aa05ff76dee1885f62d1d472009bae43aee20817ab643ddb99b171b9177c43d2",
     "webui/dist/static/assets/optional-kuaile-c6fc388b486afb36.js": "4ee7aeb5c37092010e6d551e5647f95378b46361e68fc2dd9ae25562cc11f006",
@@ -161,7 +161,7 @@
     "webui/dist/static/assets/optional-pixelSong-7c7b5789264a4727.js": "9d7b22fa8c6cd9cf6cf0eaaa607271627c860a7390597e6157bfa5b4095d61a5",
     "webui/dist/static/assets/optional-xiaowei-abd8c7f92e0d6f90.js": "b3dee01517cf094aae71b221be1db9492a50b5fc6565cc5fc34ba62783efc0c5",
     "webui/dist/static/assets/optional-zhimang-900fa771d3824e82.js": "d3d5775a9ca30c1f99a5fc0c1c6b621553035ea6925c5cc5ede6538a7e0e95ca",
-    "webui/dist/static/assets/ota-DTPHxJJc.js": "91c075dfb6c8548948d741ade0188ec9fccdf5c7e812cb0923d65f5e02eb520f",
+    "webui/dist/static/assets/ota-BP0hpCEI.js": "62c5af65691c7ca8315097f7c58b71f22f3e4e763ee9a7e4035177c0b29a22fa",
     "webui/dist/static/assets/photo-caption-1-1-CLr3_8CE.webp": "aee2f61028337dadd5b0f68a2487c4b740fba64198bb08dd4f0319f8977f260c",
     "webui/dist/static/assets/photo-caption-2-1-D1hD3tYi.webp": "29cee580b5267ded9e70b6ef9846a8193d8cbdfff5a05de9c5a1b5fcd68ef847",
     "webui/dist/static/assets/photo-caption-2-2-DwzS8haq.webp": "529f9510001d96e8e29522132695e05a27174df80408e818d0e069c6257a5c54",
@@ -199,7 +199,7 @@
     "webui/dist/static/assets/photo-rounded-grid-3-1-Cj8w0OC1.webp": "70120aa16747e95ff3e5a94a8d2949b8adb3e81494dac515bebec32f9207399e",
     "webui/dist/static/assets/pixelBody-BkGzdlge.js": "3c36de704933f22ed5a8e8aafde41b9fc52bed9c7468f0f25ab4cbbf90cf9fc1",
     "webui/dist/static/assets/pixelFusion-D_Zzfd7x.js": "d2a7c1b1163a87f265186f540fe088e8d06cfefed95a559205fb9a8c34ce693c",
-    "webui/dist/static/assets/scenePreview-2GVBJbQi.js": "e27ce0834b466a39df1a0973f4906bc51b9011cacd2bc9a1ddfc8f2777d5a084",
+    "webui/dist/static/assets/scenePreview-DjGVtHUq.js": "139846ab943e625b1370f1e0f096c5e5b1426658d0c2bfef00e61cbdb37f2d39",
     "webui/dist/static/assets/schedule-editor-BwIKmkW2.png": "82fa72ac1bf407f2f7841280d5e99e11a980301358aef288691c22add62e8faf",
     "webui/dist/static/assets/schedule-template-B35vdVFs.png": "2594901ec44951f62cb06238daf21b0ef3dbf9d490f0e2640dce6a82a0fae24f",
     "webui/dist/static/assets/schedule-week-1-1-F2iDCOWN.webp": "ef90da41df915968a192038c0873a42b5edc5b716d4df289f8da2673906d9e0a",

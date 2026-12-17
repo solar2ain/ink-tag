@@ -6,25 +6,25 @@
   "components": {
     "webui": {
       "version": "0.2.3.4",
-      "buildId": "web-7345ba0957abf1d78fff",
-      "buildNumber": 2,
+      "buildId": "web-2201b28b13ea639e722f",
+      "buildNumber": 3,
       "artifacts": [
         {
           "type": "web",
-          "name": "InkTag-WebUI-static-v0.2.3.4-20261217.2.zip",
-          "bytes": 28373804,
-          "sha256": "e201d87d4a964d51da1133c689aa130dcf17886d41636bbaf6df6cd2d5e27890",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.2/InkTag-WebUI-static-v0.2.3.4-20261217.2.zip"
+          "name": "InkTag-WebUI-static-v0.2.3.4-20261217.3.zip",
+          "bytes": 28375422,
+          "sha256": "658adc1628973f2e84ba5f256656246c724ff573d6d487ae25bb35a54934fb07",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.3/InkTag-WebUI-static-v0.2.3.4-20261217.3.zip"
         },
         {
           "type": "web-standalone",
-          "name": "InkTag-WebUI-standalone-v0.2.3.4-20261217.2.zip",
-          "bytes": 28412632,
-          "sha256": "39d3359010e6010f53daf8be2af97c0dd67a284e2f8cad84a8bac6714731fd1d",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.2/InkTag-WebUI-standalone-v0.2.3.4-20261217.2.zip"
+          "name": "InkTag-WebUI-standalone-v0.2.3.4-20261217.3.zip",
+          "bytes": 28412786,
+          "sha256": "e908acb8f25632f8460e50384aa0f08b584b614c865fa22e7b05406c08b101c2",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.3/InkTag-WebUI-standalone-v0.2.3.4-20261217.3.zip"
         }
       ],
-      "releaseTag": "v0.2.3.4-20261217.2",
+      "releaseTag": "v0.2.3.4-20261217.3",
       "channel": "stable",
       "candidateOnly": false,
       "releaseReady": true,
@@ -32,15 +32,15 @@
     },
     "cli": {
       "version": "0.2.3",
-      "buildId": "sha256:3ddf42c2f9c689e1e956d932176675c8fc307a0323dcc6905ffbeee7e43af475",
-      "buildNumber": 2,
+      "buildId": "sha256:377599ca982c3a82759c68798ec5e2c9c72e9c07a82abca75bd38ad943acf12a",
+      "buildNumber": 3,
       "artifacts": [
         {
           "type": "cli",
-          "name": "InkTag-cli-v0.2.3.4-20261217.2.zip",
-          "bytes": 29032499,
-          "sha256": "3ddf42c2f9c689e1e956d932176675c8fc307a0323dcc6905ffbeee7e43af475",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.2/InkTag-cli-v0.2.3.4-20261217.2.zip",
+          "name": "InkTag-cli-v0.2.3.4-20261217.3.zip",
+          "bytes": 29034117,
+          "sha256": "377599ca982c3a82759c68798ec5e2c9c72e9c07a82abca75bd38ad943acf12a",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.3/InkTag-cli-v0.2.3.4-20261217.3.zip",
           "requiresPython": ">=3.11",
           "includesLocalServer": true
         },
@@ -49,17 +49,17 @@
           "name": "inktag_cli-0.2.3-py3-none-any.whl",
           "bytes": 473991,
           "sha256": "0aa9811d1555248405d5e4537341e54a10f74a57537bbe14da57727845151911",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.2/inktag_cli-0.2.3-py3-none-any.whl"
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.3/inktag_cli-0.2.3-py3-none-any.whl"
         },
         {
           "type": "cli",
           "name": "inktag_cli-0.2.3.tar.gz",
           "bytes": 444931,
           "sha256": "a25ed2b8c720efc8d20a6d7cf83225a2246662e1ac815f7cf445b4454087eadb",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.2/inktag_cli-0.2.3.tar.gz"
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.3/inktag_cli-0.2.3.tar.gz"
         }
       ],
-      "releaseTag": "v0.2.3.4-20261217.2",
+      "releaseTag": "v0.2.3.4-20261217.3",
       "channel": "stable",
       "candidateOnly": false,
       "releaseReady": true,

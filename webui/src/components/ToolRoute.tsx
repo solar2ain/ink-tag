@@ -26,9 +26,11 @@ class ToolBoundary extends Component<{ children: ReactNode; name: string; retry:
 }
 
 /** A route failure must never replace the shell or its active BLE session. */
-export function ToolRoute({ name, load }: { name: string; load: ToolLoader }) {
+export function ToolRoute({ name, load, loaded }: { name: string; load: ToolLoader; loaded?: ComponentType }) {
   const [attempt, setAttempt] = useState(0)
-  const Tool = useMemo(() => lazy(load), [load, attempt])
+  const [PreloadedTool] = useState(() => loaded)
+  const LazyTool = useMemo(() => lazy(load), [load, attempt])
+  const Tool = PreloadedTool ?? LazyTool
   return <ToolBoundary key={attempt} name={name} retry={() => setAttempt(value => value + 1)}>
     <Suspense fallback={<div className="route-loading" role="status">正在打开{name}</div>}><Tool /></Suspense>
   </ToolBoundary>

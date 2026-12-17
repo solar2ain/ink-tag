@@ -13,13 +13,12 @@ const compiled = `const build=${JSON.stringify(build)};const version=Object.free
 const shell = (body: string) => `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${webCsp}">${metadata}</head><body>${body}</body></html>`
 const verifyTool = fileURLToPath(new URL('./verify-builds.mjs', import.meta.url))
 const finalizerTool = fileURLToPath(new URL('./finalize-standalone.mjs', import.meta.url))
-const preloadFiles = ['LeaferEditorPage-test.js', 'pixelBody-test.js', 'pixelFusion-test.js']
-const preloadMeta = `<meta name="inktag-creation-preload" content="${preloadFiles.map(file => 'assets/' + file).join(' ')}">`
+const creationModules = ['LeaferEditorPage-test.js', 'pixelBody-test.js', 'pixelFusion-test.js']
 
 it.each(['valid', 'evidence', 'agent', 'missing-license', 'missing-third-party', 'bad-script',
   'inline', 'event', 'srcdoc', 'svg', 'refresh', 'data', 'standalone-added-script', 'missing-csp',
   'missing-metadata', 'wrong-build', 'wrong-protocol', 'variant-build-number', 'script-build-mismatch',
-  'missing-preload-asset', 'standalone-preload'])('checks actual distributable output: %s', (kind) => {
+  'missing-creation-module', 'standalone-preload'])('checks actual distributable output: %s', (kind) => {
   const root = mkdtempSync(join(tmpdir(), 'inktag-build-check-'))
   try {
     const tools = join(root, 'tools'), dist = join(root, 'dist')
@@ -30,11 +29,10 @@ it.each(['valid', 'evidence', 'agent', 'missing-license', 'missing-third-party',
       for (const variant of ['static', 'standalone']) writeFileSync(join(dist, variant, 'assets', name), 'fixture')
     }
     const staticHtml = shell('<script type="module" src="./assets/app.js"></script><link rel="stylesheet" href="./assets/app.css">')
-      .replace('</head>', preloadMeta + '</head>')
     writeFileSync(join(dist, 'static/index.html'), staticHtml)
     writeFileSync(join(dist, 'static/assets/app.js'), `${compiled}export {}`)
     writeFileSync(join(dist, 'static/assets/app.css'), 'body{}')
-    for (const name of preloadFiles) writeFileSync(join(dist, 'static/assets', name), 'export {}')
+    for (const name of creationModules) writeFileSync(join(dist, 'static/assets', name), 'export {}')
     writeFileSync(join(dist, 'static/THIRD_PARTY_NOTICES.txt'), 'fixture notices')
     writeFileSync(join(dist, 'static/LICENSING.txt'), 'fixture license')
     const standaloneHtml = sealStandalone(shell(`<script>${compiled}void 0</script><style>body{}</style><details id="inktag-legal-notices">fixture notices</details>`))
@@ -46,7 +44,7 @@ it.each(['valid', 'evidence', 'agent', 'missing-license', 'missing-third-party',
     if (kind === 'agent') writeFileSync(join(dist, 'static/AGENTS.md'), 'internal instructions')
     if (kind === 'missing-license') rmSync(join(dist, 'static/LICENSING.txt'))
     if (kind === 'missing-third-party') rmSync(join(dist, 'static/THIRD_PARTY_NOTICES.txt'))
-    if (kind === 'missing-preload-asset') rmSync(join(dist, 'static/assets', preloadFiles[0]))
+    if (kind === 'missing-creation-module') rmSync(join(dist, 'static/assets', creationModules[0]))
     if (kind === 'bad-script') writeFileSync(join(dist, 'standalone/InkTag-WebUI.html'), sealStandalone(shell(`<script>${compiled}const = ;</script><style>body{}</style><details id="inktag-legal-notices"></details>`)))
     const attacks: Record<string, string> = { inline: '<script>void 0</script>', event: '<img src="x" onerror="alert(1)">',
       srcdoc: '<iframe srcdoc="&lt;script&gt;alert(1)&lt;/script&gt;"></iframe>', svg: '<svg><script>void 0</script></svg>',
@@ -59,7 +57,7 @@ it.each(['valid', 'evidence', 'agent', 'missing-license', 'missing-third-party',
     if (kind === 'variant-build-number') writeFileSync(join(dist, 'standalone/InkTag-WebUI.html'), standaloneHtml.replace('inktag-build-number" content="1', 'inktag-build-number" content="2'))
     if (kind === 'script-build-mismatch') writeFileSync(join(dist, 'static/assets/app.js'), compiled.replace(build, 'web-00000000000000000000'))
     if (kind === 'standalone-added-script') writeFileSync(join(dist, 'standalone/InkTag-WebUI.html'), standaloneHtml + '<script>void 1</script>')
-    if (kind === 'standalone-preload') writeFileSync(join(dist, 'standalone/InkTag-WebUI.html'), standaloneHtml.replace('</head>', preloadMeta + '</head>'))
+    if (kind === 'standalone-preload') writeFileSync(join(dist, 'standalone/InkTag-WebUI.html'), standaloneHtml.replace('</head>', '<meta name="inktag-creation-preload" content="assets/pixelBody-test.js"></head>'))
     const verify = () => execFileSync(process.execPath, [verifyTool, dist], { stdio: 'pipe' })
     if (kind !== 'valid') expect(verify).toThrow()
     else expect(verify().toString()).toContain('Verified static WebUI')

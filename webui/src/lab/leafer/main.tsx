@@ -31,6 +31,7 @@ import { parseHostScene } from '../../../../packages/inktag-editor-core/src/host
 import { useViewport } from './useViewport'
 import { Inspector } from './Inspector'
 import { LayerList, LayerOrder } from './LayerList'
+import { SelectionActions } from './SelectionTools'
 import { DeviceControlPicker } from './DeviceControlPicker'
 import { createDeviceControl } from './deviceControls'
 import { createSlotCarousel } from './slotCarousel'
@@ -312,6 +313,13 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
     } else if (s.row !== undefined && s.col !== undefined && w.cells[s.row]?.[s.col]) {
       flushSync(() => setEditingCell({ ...s }))
     }
+  }
+  const editFirstGridCell = () => {
+    const w = core.selected
+    if (!w || !gridWidget(w)) return
+    act(() => { core.selection = { id: w.id, row: 0, col: 0 } })
+    setMobilePanel(null)
+    beginInlineEdit()
   }
   const duplicateSelection = () => { core.copy(); core.paste() }
   const onStageControlPointerDown = (event: React.PointerEvent) => {
@@ -728,7 +736,8 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
     </nav>
     <ResizableEditorPanels className="editor-layout">
       <aside id="canvas-mobile-controls" className="editor-tools lab-tools" role={mobilePanel ? 'tabpanel' : undefined}
-        aria-labelledby={mobilePanel ? 'canvas-tab-controls' : undefined}><h2>添加控件</h2><div className="control-library">{pageMode==='dynamic' && <><button onClick={() => { addNative('calendar'); setMobilePanel(null) }}><CalendarDays />日历</button><button onClick={() => { addNative('clock'); setMobilePanel(null) }}><Clock3 />时钟</button>
+        aria-labelledby={mobilePanel ? 'canvas-tab-controls' : undefined}>
+        <h2>添加控件</h2><div className="control-library">{pageMode==='dynamic' && <><button onClick={() => { addNative('calendar'); setMobilePanel(null) }}><CalendarDays />日历</button><button onClick={() => { addNative('clock'); setMobilePanel(null) }}><Clock3 />时钟</button>
         <DeviceControlPicker add={id => {if (!dynamic) return; addToCanvas(() => {const widget=createDeviceControl(id,core.doc);core.change(doc=>doc.widgets.push(widget));core.select(widget.id);return `已添加${widget.name}`});setMobilePanel(null)}} />
         <button onClick={() => {addToCanvas(() => {const widget=createSlotCarousel(core.doc);core.change(doc=>doc.widgets.push(widget));core.select(widget.id);return '已添加图槽轮播（仅配置预览）'});setMobilePanel(null)}}><Images />图槽轮播</button></>}
         {pageMode === 'dynamic' && <>
@@ -739,6 +748,7 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
         <button onClick={()=>setPicker('shape')}><Shapes/>形状</button>
         <button onClick={()=>setPicker('sticker')}><Sticker/>贴纸</button>
         {pageMode==='host-dynamic'&&<WeatherControls core={core} act={addToCanvas}/>}</div>
+        <SelectionActions core={core} act={act}/>
         <LayerList core={core} act={act} />
         <div className="locked">{proConnected ? <label className="brand-checkbox">
           <input type="checkbox" checked={brandVisible!==false} disabled={brandSaving || brandVisible===null}
@@ -768,7 +778,7 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
                 onChange={event => act(() => core.updateStyle({ borderColor: event.target.value }))}>
                 {inksFor(core.doc.colorMode).map(ink => <option key={ink.color} value={ink.color}>{ink.name}</option>)}
               </select></label>}/>
-            {!wholeTable && <button onClick={() => { act(() => { core.selection = { id: w.id, row: 0, col: 0 } }); beginInlineEdit() }}>编辑格子</button>}
+            {!wholeTable && <button onClick={editFirstGridCell}>编辑格子</button>}
             <div className="grid-counts">{(['row','col'] as const).map(axis => {
               if (axis === 'col' && !wholeTable) return null
               const count = axis === 'row' ? w.cells.length : w.cells[0].length
@@ -873,7 +883,8 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
         </button>
       </nav>
       </div>
-      <Inspector core={core} act={act} notice={setNotice} imageRequest={imageRequest} weather={weatherData} onWeather={updateWeather} mobileTabs={Boolean(mobilePanel)}/>
+      <Inspector core={core} act={act} notice={setNotice} imageRequest={imageRequest} weather={weatherData} onWeather={updateWeather} mobileTabs={Boolean(mobilePanel)}
+        onEdit={() => { setMobilePanel(null); beginInlineEdit() }} onEditFirstCell={editFirstGridCell} onClearCell={() => act(deleteSelection)}/>
     </ResizableEditorPanels>
     {notice && <FeedbackNotice noticeKey={noticeRevision}>{notice}</FeedbackNotice>}
     <footer><span>拖动空白区平移 · 滚轮缩放</span></footer>

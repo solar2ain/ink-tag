@@ -45,12 +45,14 @@ export function TextBoxSettings({ core, content, act }: Props) {
     })
   }
   return <div className="text-box-settings">
-    <div className="text-rule-options" role="group" aria-label="线条样式">
-      {([['none', '无线条'], ['underline', '下划线'], ['ruled', '横线纸']] as const).map(([value, label]) =>
-        <button key={value} aria-pressed={mode === value} onClick={() => setMode(value)}>{label}</button>)}
+    <div className="text-box-row">
+      <div className="text-rule-options" role="group" aria-label="线条样式">
+        {([['none', '无线条'], ['underline', '下划线'], ['ruled', '横线纸']] as const).map(([value, label]) =>
+          <button key={value} aria-pressed={mode === value} onClick={() => setMode(value)}>{label}</button>)}
+      </div>
+      <label><input type="checkbox" checked={wrap} onChange={() => change(text => { text.wrap = !wrap })} />自动折行</label>
     </div>
     <div className="text-box-row">
-      <label><input type="checkbox" checked={wrap} onChange={() => change(text => { text.wrap = !wrap })} />自动折行</label>
       <div className="line-gap-options" role="group" aria-label="行距">
         <label>行距<select aria-label="行距模式" title={`自动按字号使用 ${defaultLineSpacing} 倍行距`} value={fixed ? 'fixed' : 'auto'}
           onChange={event => setLineHeight(event.target.value === 'fixed' ? Math.min(textLineHeightRange.max, lineHeight) : undefined)}>
@@ -60,16 +62,16 @@ export function TextBoxSettings({ core, content, act }: Props) {
         <label><LiveNumberInput label="行间距" title="相邻两行的基线距离" value={lineHeight}
           min={textLineHeightRange.min} max={textLineHeightRange.max} onChange={value => setLineHeight(Math.round(value))} />px</label>
       </div>
-    </div>
-    {note && <>
-      <div className="text-box-row">
+      {note && <div className="note-line-options">
         <label>线色<select aria-label="横线颜色" value={inkColor(widget.noteLineColor ?? widget.style.borderColor ?? '#191919', core.doc.colorMode)}
           onChange={event => change(() => { widget.noteLineColor = event.target.value })}>
           {inksFor(core.doc.colorMode).map(ink => <option key={ink.color} value={ink.color}>{ink.name}</option>)}
         </select></label>
         <label>预留<LiveNumberInput label="预留行数" title="至少保留的横线行数" value={widget.noteRows!}
           min={1} max={Math.max(1, note.capacity)} onChange={value => change(() => { widget.noteRows = Math.round(value) })} />行</label>
-      </div>
+      </div>}
+    </div>
+    {note && <>
       <small>已用 {note.textRows} 行 · 显示 {note.rows} 行 · 最多 {note.capacity} 行</small>
       {(note.hiddenRows > 0 || note.tooWide || !note.capacity) && <p className="rich-warning" role="alert">
         {note.hiddenRows ? `有 ${note.hiddenRows} 行超出文本框。` : '文本框空间不足。'}可扩大文本框、减小字号或行距。

@@ -26,9 +26,5 @@ export function WidgetDecoration({core,act,compact=false}:{
         else if (style) widget.style={...widget.style,...style}
       }))}/>
   if (compact) return fields
-  if (!text) return <div className="decoration-properties">{fields}</div>
-  return <details className="inspector-section decoration-properties">
-    <summary>文字底框</summary>
-    {fields}
-  </details>
+  return <div className={text ? 'decoration-properties text-decoration-properties' : 'decoration-properties'}>{fields}</div>
 }

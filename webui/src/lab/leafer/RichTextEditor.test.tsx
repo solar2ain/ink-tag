@@ -61,10 +61,14 @@ describe('single editable text surface',()=>{
   })
   it('retains the selected variable when changing color via the sidebar',async()=>{
     await select(1,18)
-    await act(async()=>{(host.querySelector('[aria-label="文字颜色 · 黑"]') as HTMLElement).click()})
+    const siblingColor = core.selected!.cells[0][0].richText!.runs.find(run=>run.text==='{{countdownDays}}')?.style?.color
+    const color = host.querySelector<HTMLSelectElement>('[aria-label="文字颜色"]')!
+    const next = Array.from(color.options).find(option=>option.value && option.value!==color.value && option.value!==siblingColor)!.value
+    await act(async()=>{color.focus();color.value=next;color.dispatchEvent(new Event('change',{bubbles:true}))})
     const runs=core.selected!.cells[0][0].richText!.runs
-    expect(runs.find(r=>r.text==='{{countdownName}}')?.style?.color).toBe('#000000')
-    expect(window.getSelection()!.toString()).toContain('{{countdownName}}')
+    expect(runs.find(r=>r.text==='{{countdownName}}')?.style?.color).toBe(next)
+    expect(runs.find(r=>r.text==='{{countdownDays}}')?.style?.color).toBe(siblingColor)
+    expect(document.activeElement).toBe(color)
     expect(core.doc.widgets.find(w=>w.name==='日期')!.cells[0][0].text).toContain('{{year}}')
   })
   it('uses the canvas selection when the sidebar applies formatting',async()=>{

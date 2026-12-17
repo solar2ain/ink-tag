@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { cellFrame, EditorCore } from '../../packages/inktag-editor-core/src/index'
@@ -11,32 +11,84 @@ async function open(page: Page, template: string, mode = 'static') {
   await page.goto(`/#/create/canvas/${template}?width=400&height=300&pageMode=${mode}`)
   await expect(page.getByLabel('创作画板')).toBeVisible({ timeout: 15000 })
 }
-async function editFirstCell(page: Page, width: number, name: string | RegExp) {
-  if (width < 768) await page.getByRole('button', { name: '打开编辑面板', exact: true }).click()
-  await page.locator('.layer-select').filter({ hasText: name }).first().click()
-  if (width < 768) await page.getByRole('button', { name: '关闭编辑面板', exact: true }).click()
-  await page.getByRole('button', { name: '编辑格子', exact: true }).click()
-  if (width < 768) {
-    await page.getByRole('button', { name: '打开编辑面板', exact: true }).click()
-    await page.getByRole('navigation', { name: '编辑面板', exact: true }).getByRole('button', { name: '属性', exact: true }).click()
-  }
+async function expectFullWidthActions(actions: Locator) {
+  await expect(actions.getByRole('button')).toHaveCount(2)
+  const layout = await actions.evaluate(group => {
+    const [copy, remove] = [...group.querySelectorAll('button')].map(button => button.getBoundingClientRect())
+    const bounds = group.getBoundingClientRect()
+    return [copy.left - bounds.left, bounds.right - remove.right, copy.top - remove.top, copy.width - remove.width]
+  })
+  for (const difference of layout) expect(Math.abs(difference)).toBeLessThanOrEqual(1)
+}
+
+test('desktop keeps zoom at the right edge and selected-control actions below Add Controls', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open(page, 'blank')
+  const row = page.locator('.lab-toolbar-primary')
+  const layout = await row.evaluate(element => {
+    const zoom = element.querySelector('.zoom-tools')!.getBoundingClientRect()
+    const history = element.querySelector('.lab-history-tools')!.getBoundingClientRect()
+    return {
+      gap: zoom.left - history.right,
+      end: element.getBoundingClientRect().right - zoom.right - parseFloat(getComputedStyle(element).paddingRight),
+    }
+  })
+  expect(layout.gap).toBeGreaterThan(8)
+  expect(Math.abs(layout.end)).toBeLessThanOrEqual(1)
+  await page.locator('.control-library').getByRole('button', { name: '文本框', exact: true }).click()
+  const actions = page.locator('.control-library + .control-selection-actions')
+  await expectFullWidthActions(actions)
+  await expect(actions.getByRole('button', { name: '复制控件', exact: true })).toBeVisible()
+  await expect(actions.getByRole('button', { name: '删除控件', exact: true })).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: '锁定图层 文字', exact: true })).toBeVisible()
+  const background = page.locator('.properties').getByRole('combobox', { name: '背景填充', exact: true })
+  await expect(background.locator('option:checked')).toHaveText('透明')
+  const fieldWidth = () => background.evaluate(field => field.getBoundingClientRect().width)
+  expect(await fieldWidth()).toBeGreaterThanOrEqual(58)
+  const right = page.getByRole('separator', { name: '右侧栏宽度' })
+  await right.press('Home')
+  await expect(right).toHaveAttribute('aria-valuenow', '216')
+  expect(await fieldWidth()).toBeGreaterThanOrEqual(58)
+  const left = page.getByRole('separator', { name: '左侧栏宽度' })
+  await left.press('Home')
+  await expect(left).toHaveAttribute('aria-valuenow', '144')
+  await expectFullWidthActions(actions)
+  expect(await actions.evaluate(group => group.scrollWidth <= group.clientWidth)).toBe(true)
+})
+
+async function canvasPoint(page: Page, x: number, y: number) {
+  const box = (await page.locator('.stage').boundingBox())!
+  const zoom = Math.min(1, (box.width - 20) / 400, (box.height - 20) / 300)
+  return { x: box.x + (box.width - 400 * zoom) / 2 + x * zoom, y: box.y + (box.height - 300 * zoom) / 2 + y * zoom }
 }
 
 for (const width of [1440, 390]) {
   test(`cell formatting survives the inline-input blur at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 })
-    await open(page, 'schedule-week')
-    await editFirstCell(page, width, /^课表$/)
+    await open(page, 'blank')
+    const mobile = width < 768
+    if (mobile) await page.getByRole('button', { name: '添加表格', exact: true }).click()
+    else await page.locator('.control-library').getByRole('button', { name: '表格', exact: true }).click()
+    const core = new EditorCore({ version: 1, width: 400, height: 300, pageMode: 'static', colorMode: 2, footerInset: 0, widgets: [] })
+    core.add('table', { fontFamily: 'InkTag Pixel Body', fontSize: 12 })
+    const cell = cellFrame(core.selected!, 1, 1)
+    const outside = await canvasPoint(page, 20, 40)
+    await page.mouse.click(outside.x, outside.y)
+    const center = await canvasPoint(page, cell.x + cell.width / 2, cell.y + cell.height / 2)
+    await page.mouse.dblclick(center.x, center.y)
+    await expect(page.getByRole('textbox', { name: '单元格内容', exact: true })).toBeFocused()
+    if (mobile) await page.getByRole('button', { name: '打开编辑面板', exact: true }).click()
     const inspector = page.locator('.properties')
-    await expect(inspector.getByRole('heading', { name: '内容 · 1 行 1 列', exact: true })).toBeVisible()
+    await expect(inspector.getByRole('heading', { name: '内容 · 2 行 2 列', exact: true })).toBeVisible()
     const size = inspector.getByLabel('选中文字字号', { exact: true })
     const bitmap = await size.evaluate(element => element.tagName === 'SELECT')
     const selected = bitmap ? (await size.locator('option').first().getAttribute('value'))! : '18'
     if (bitmap) await size.selectOption(selected)
     else await size.fill(selected)
-    await inspector.getByRole('button', { name: '文字颜色 · 红', exact: true }).click()
+    const color = inspector.getByRole('combobox', { name: '文字颜色', exact: true })
+    await color.selectOption({ label: '红' })
     await expect(size).toHaveValue(selected)
-    await expect(inspector.getByRole('button', { name: '文字颜色 · 红', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(color.locator('option:checked')).toHaveText('红')
     await inspector.getByRole('button', { name: '选整个控件', exact: true }).click()
     await expect(inspector.getByLabel('字号', { exact: true })).toBeVisible()
   })
@@ -49,10 +101,21 @@ for (const width of [1440, 390]) {
     await page.getByRole('button', { name: '编辑格子', exact: true }).click()
     if (width < 768) {
       await page.getByRole('button', { name: '打开编辑面板', exact: true }).click()
-      await page.getByRole('navigation', { name: '编辑面板', exact: true }).getByRole('button', { name: '属性', exact: true }).click()
+      await page.getByRole('navigation', { name: '编辑面板', exact: true }).getByRole('tab', { name: '属性', exact: true }).click()
     }
-    await page.getByRole('button', { name: '标为完成', exact: true }).click()
-    await expect(page.getByRole('button', { name: '标为未完成', exact: true })).toBeVisible()
+    const properties = page.locator('.control-properties')
+    const row = properties.getByRole('group', { name: '条目操作', exact: true })
+    const buttonY = await row.getByRole('button').evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().top))
+    expect(buttonY).toHaveLength(3)
+    expect(Math.max(...buttonY) - Math.min(...buttonY)).toBeLessThanOrEqual(1)
+    expect(await properties.evaluate(panel => {
+      const structure = panel.querySelector('.grid-structure')!.getBoundingClientRect()
+      const content = panel.querySelector('.rich-editable')!.getBoundingClientRect()
+      const geometry = panel.querySelector('.geometry-panel')!.getBoundingClientRect()
+      return structure.bottom <= content.top && content.bottom <= geometry.top
+    })).toBe(true)
+    await row.getByRole('button', { name: '标为完成', exact: true }).click()
+    await expect(row.getByRole('button', { name: '标为未完成', exact: true })).toBeVisible()
     await page.getByRole('button', { name: '撤销', exact: true }).click()
     await expect(page.getByRole('button', { name: '标为完成', exact: true })).toBeVisible()
   })
@@ -62,11 +125,6 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [320
   test.describe(`canvas selection ${width}px`, () => {
     test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
 
-    async function canvasPoint(page: Page, x: number, y: number) {
-      const box = (await page.locator('.stage').boundingBox())!
-      const zoom = Math.min(1, (box.width - 20) / 400, (box.height - 20) / 300)
-      return { x: box.x + (box.width - 400 * zoom) / 2 + x * zoom, y: box.y + (box.height - 300 * zoom) / 2 + y * zoom }
-    }
     async function tap(page: Page, x: number, y: number, twice = false) {
       const point = await canvasPoint(page, x, y)
       if (touch) {
@@ -186,6 +244,208 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true], [320
       await expect(bold).toHaveAttribute('aria-pressed', 'true')
     })
 
+    if (touch) test('mobile bottom panel hides canvas quick edit while leaving inline editing available', async ({ page }) => {
+      await open(page, 'blank')
+      await add(page, '文字')
+      const dock = page.getByRole('navigation', { name: '编辑面板', exact: true })
+      const openPanel = dock.getByRole('button', { name: '打开编辑面板' })
+      const closePanel = dock.getByRole('button', { name: '关闭编辑面板' })
+      const styleMenu = page.getByRole('region', { name: '文字样式' })
+      await expect(styleMenu).toBeVisible()
+      const quickTypography = await styleMenu.getByRole('toolbar', { name: '文字格式' }).evaluate(row =>
+        Array.from(row.children, child => ({ height: child.getBoundingClientRect().height, fontSize: getComputedStyle(child).fontSize })))
+      await openPanel.click()
+      await expect(dock.getByRole('tab', { name: '属性', exact: true })).toHaveAttribute('aria-selected', 'true')
+      await expect(styleMenu).toBeHidden()
+      const properties = page.getByRole('tabpanel', { name: '属性', exact: true })
+      const typography = properties.getByRole('toolbar', { name: '文字格式' })
+      expect(await typography.evaluate(row =>
+        Array.from(row.children, child => ({ height: child.getBoundingClientRect().height, fontSize: getComputedStyle(child).fontSize })))).toEqual(quickTypography)
+      const family = (await typography.getByLabel('选中文字字体', { exact: true }).boundingBox())!
+      const size = (await typography.getByLabel('选中文字字号', { exact: true }).boundingBox())!
+      const bold = (await typography.getByRole('button', { name: '加粗文字', exact: true }).boundingBox())!
+      expect(Math.abs(family.y - size.y)).toBeLessThanOrEqual(2)
+      expect(size.x).toBeGreaterThanOrEqual(family.x + family.width)
+      expect(bold.x).toBeGreaterThanOrEqual(size.x + size.width)
+      expect(await properties.evaluate(panel => panel.scrollWidth <= panel.clientWidth)).toBe(true)
+      const typeRow = (await typography.boundingBox())!
+      const colors = properties.locator('.canvas-format-colors')
+      const colorsBox = (await colors.boundingBox())!
+      const colorFields = await colors.getByRole('combobox').evaluateAll(fields =>
+        fields.map(field => ({ y: field.getBoundingClientRect().y, height: field.getBoundingClientRect().height })))
+      expect(colorFields).toHaveLength(2)
+      expect(colorFields[0]).toEqual(colorFields[1])
+      expect(colorsBox.y - typeRow.y - typeRow.height).toBeGreaterThanOrEqual(5)
+      await expect(properties.getByText('全部文字', { exact: true })).toHaveCount(0)
+      const text = properties.getByRole('textbox', { name: '富文本内容' })
+      const lines = await text.evaluate(node => {
+        const style = getComputedStyle(node)
+        return (node.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)) / parseFloat(style.lineHeight)
+      })
+      expect(lines).toBeCloseTo(3, 1)
+      const guide = (await properties.getByRole('group', { name: '段落对齐', exact: true }).boundingBox())!
+      expect(Math.abs(guide.y - colorsBox.y)).toBeLessThanOrEqual(2)
+      const layoutEdges = await properties.evaluate(panel => {
+        const font = panel.querySelector('.rich-format-row')!.getBoundingClientRect()
+        const row = panel.querySelector('.rich-style-tools')!.getBoundingClientRect()
+        const button = panel.querySelector('.rich-align-row button:last-child')!.getBoundingClientRect()
+        const background = panel.querySelector('[aria-label="背景填充"]')!.getBoundingClientRect()
+        return [font.right - row.right, button.right - row.right, background.width]
+      })
+      expect(Math.abs(layoutEdges[0])).toBeLessThanOrEqual(1)
+      expect(Math.abs(layoutEdges[1])).toBeLessThanOrEqual(1)
+      expect(layoutEdges[2]).toBeGreaterThanOrEqual(58)
+      const content = (await text.boundingBox())!
+      const frame = (await properties.getByRole('combobox', { name: '文字底框', exact: true }).boundingBox())!
+      const rules = (await properties.getByRole('group', { name: '线条样式', exact: true }).boundingBox())!
+      expect(content.y).toBeGreaterThanOrEqual(frame.y + frame.height)
+      expect(content.y).toBeGreaterThanOrEqual(rules.y + rules.height)
+      const disclosure = properties.locator('.control-properties > summary')
+      await disclosure.click()
+      expect(await disclosure.evaluate(node => ({
+        margin: getComputedStyle(node).marginBottom,
+        trailing: node.parentElement!.getBoundingClientRect().bottom - node.getBoundingClientRect().bottom,
+      }))).toEqual({ margin: '0px', trailing: 0 })
+      await disclosure.click()
+      await properties.evaluate(panel => { panel.scrollTop = 0 })
+      await tap(page, 200, 141, true)
+      const editor = page.getByRole('textbox', { name: '画布文字编辑' })
+      await expect(editor).toBeFocused()
+      await editor.press('Escape')
+      await expect(styleMenu).toBeHidden()
+      await dock.getByRole('tab', { name: '控件与图层' }).click()
+      await expect(styleMenu).toBeHidden()
+      await closePanel.click()
+      await expect(styleMenu).toBeVisible()
+
+      await add(page, '表格')
+      const tableMenu = page.getByRole('toolbar', { name: '整张表格快捷操作' })
+      await expect(tableMenu).toBeVisible()
+      await openPanel.click()
+      await expect(tableMenu).toBeHidden()
+      const order = properties.getByRole('group', { name: '图层顺序' })
+      const up = order.getByRole('button', { name: '上移一层' })
+      const down = order.getByRole('button', { name: '下移一层' })
+      await expect(up).toBeDisabled()
+      await down.click()
+      await expect(up).toBeEnabled()
+      await expect(down).toBeDisabled()
+      await dock.getByRole('tab', { name: '控件与图层' }).click()
+      await expect(page.locator('.layer-list .layer-select')).toHaveText(['文字', '表格'])
+      await dock.getByRole('tab', { name: '属性', exact: true }).click()
+      await up.click()
+      await dock.getByRole('tab', { name: '控件与图层' }).click()
+      await expect(page.locator('.layer-list .layer-select')).toHaveText(['表格', '文字'])
+      await closePanel.click()
+      await expect(tableMenu).toBeVisible()
+    })
+
+    if (touch) test('board color and help stay separate from mobile control actions', async ({ page }) => {
+      await open(page, 'blank')
+      const dock = page.getByRole('navigation', { name: '编辑面板', exact: true })
+      const openPanel = dock.getByRole('button', { name: '打开编辑面板', exact: true })
+      const propertiesTab = dock.getByRole('tab', { name: '属性', exact: true })
+      const controlsTab = dock.getByRole('tab', { name: '控件与图层', exact: true })
+      const properties = page.getByRole('tabpanel', { name: '属性', exact: true })
+      const palette = properties.locator('details.screen-palette')
+      const help = properties.locator(':scope > details:last-child')
+      await openPanel.click()
+      await propertiesTab.click()
+      await expect(palette).toHaveJSProperty('open', false)
+      await expect(palette).toHaveClass(/\binspector-section\b/)
+      await expect(help.getByText('操作与快捷键', { exact: true })).toBeVisible()
+      const guide = properties.locator('.guide-panel')
+      await guide.getByText('吸附与参考线', { exact: true }).click()
+      const snap = (await guide.getByRole('checkbox', { name: '拖动吸附' }).boundingBox())!
+      const show = (await guide.getByRole('checkbox', { name: '显示参考线' }).boundingBox())!
+      expect(Math.abs(snap.y - show.y)).toBeLessThanOrEqual(1)
+      const gap = await guide.evaluate(section =>
+        section.parentElement!.nextElementSibling!.firstElementChild!.getBoundingClientRect().top - section.getBoundingClientRect().bottom)
+      expect(gap).toBeLessThanOrEqual(12)
+      await guide.getByText('吸附与参考线', { exact: true }).click()
+      await palette.getByText('画板色彩', { exact: true }).click()
+      await palette.getByLabel('目标屏幕色彩', { exact: true }).selectOption('3')
+      await dock.getByRole('button', { name: '关闭编辑面板', exact: true }).click()
+      await add(page, '文字')
+      await openPanel.click()
+      await expect(propertiesTab).toHaveAttribute('aria-selected', 'true')
+      await expect(palette).toHaveJSProperty('open', true)
+      await expect(palette.getByLabel('目标屏幕色彩', { exact: true })).toHaveValue('3')
+      await expect(help.getByText('操作与快捷键', { exact: true })).toBeVisible()
+      await expect(properties.getByRole('button', { name: '删除控件', exact: true })).toHaveCount(0)
+
+      await controlsTab.click()
+      const controls = page.getByRole('tabpanel', { name: '控件与图层', exact: true })
+      const actions = controls.locator('.control-library + .control-selection-actions')
+      await expect(actions).toHaveAttribute('aria-label', '所选控件操作')
+      await expectFullWidthActions(actions)
+      await expect(controls.getByRole('checkbox', { name: '锁定图层 文字', exact: true })).toBeVisible()
+      await actions.getByRole('button', { name: '复制控件', exact: true }).click()
+      await expect(controls.locator('.layer-row')).toHaveCount(2)
+      await actions.getByRole('button', { name: '删除控件', exact: true }).click()
+      await expect(controls.locator('.layer-row')).toHaveCount(1)
+      await propertiesTab.click()
+      await expect(palette).toHaveJSProperty('open', true)
+      await expect(palette.getByLabel('目标屏幕色彩', { exact: true })).toHaveValue('3')
+    })
+
+    test('whole widget selection shares the properties heading with the layer controls', async ({ page }) => {
+      await open(page, 'blank')
+      await add(page, '表格')
+      const cell = cellFrame(layout('table'), 1, 1)
+      await tap(page, 20, 40)
+      await tap(page, cell.x + cell.width / 2, cell.y + cell.height / 2)
+      if (touch) await page.getByRole('button', { name: '打开编辑面板' }).click()
+      const properties = page.locator('.properties')
+      const heading = properties.locator('.properties-heading')
+      const cellHeading = heading.getByRole('heading', { name: /^内容 ·/ })
+      const select = heading.getByRole('button', { name: '选整个控件', exact: true })
+      const layerOrder = heading.getByRole('group', { name: '图层顺序', exact: true })
+      await expect(select).toBeVisible()
+      const [headingBox, selectBox, orderBox] = await Promise.all([cellHeading.boundingBox(), select.boundingBox(), layerOrder.boundingBox()])
+      expect(Math.abs(selectBox!.y - orderBox!.y)).toBeLessThanOrEqual(1)
+      expect(selectBox!.x).toBeGreaterThanOrEqual(headingBox!.x + headingBox!.width)
+      expect(orderBox!.x).toBeGreaterThanOrEqual(selectBox!.x + selectBox!.width)
+      expect(await properties.evaluate(panel => panel.scrollWidth <= panel.clientWidth)).toBe(true)
+      const content = properties.getByRole('textbox', { name: '富文本内容' })
+      await content.fill('测试清空这一格')
+      const background = properties.getByRole('combobox', { name: '背景填充', exact: true })
+      await background.selectOption('transparent')
+      await expect(background).toHaveValue('transparent')
+      await properties.getByRole('button', { name: '清空单元格', exact: true }).click()
+      await expect(content).toBeEmpty()
+      await expect(cellHeading).toBeVisible()
+      await select.click()
+      await expect(heading.getByRole('heading', { name: '表格', exact: true })).toBeVisible()
+      await expect(select).toHaveCount(0)
+      await expect(layerOrder).toBeVisible()
+
+      const typography = properties.getByRole('toolbar', { name: '控件文字格式' })
+      const family = typography.getByRole('combobox', { name: '字体', exact: true })
+      const size = typography.getByLabel('字号', { exact: true })
+      const bold = typography.getByRole('button', { name: '加粗文字', exact: true })
+      const [familyBox, sizeBox, boldBox] = await Promise.all([family.boundingBox(), size.boundingBox(), bold.boundingBox()])
+      expect(Math.abs(familyBox!.y - sizeBox!.y)).toBeLessThanOrEqual(2)
+      expect(Math.abs(boldBox!.y - sizeBox!.y)).toBeLessThanOrEqual(2)
+      await expect(bold).toHaveAttribute('aria-pressed', 'false')
+      await bold.click()
+      await expect(bold).toHaveAttribute('aria-pressed', 'true')
+      await bold.click()
+      await expect(bold).toHaveAttribute('aria-pressed', 'false')
+
+      await family.selectOption('InkTag Pixel Body')
+      const pixelSize = typography.getByRole('combobox', { name: '字号', exact: true })
+      await pixelSize.selectOption('18')
+      await expect(pixelSize).toHaveValue('18')
+      await pixelSize.selectOption('12')
+      await expect(pixelSize).toHaveValue('12')
+      await family.selectOption({ label: '黑体' })
+      await expect(size).toHaveAttribute('type', 'number')
+      await size.fill('18')
+      await size.press('ArrowUp')
+      await expect(size).toHaveValue('19')
+    })
+
     test('text uses a style menu on one tap and an inline editor on two taps, with undoable deletion', async ({ page }) => {
       await open(page, 'blank')
       await add(page, '文字')
@@ -226,7 +486,6 @@ test('a high density 3.98-inch screen starts a new control at 24 pixels', async 
   await expect(page.locator('.native-template-title span')).toHaveAttribute('title','估算 238 PPI')
   const sidebar=page.locator('.properties')
   await expect(sidebar.getByLabel('选中文字字号', { exact: true })).toHaveValue('24')
-  await sidebar.getByText('位置与图层', { exact: true }).click()
   await expect(sidebar.getByLabel('宽度', { exact: true })).toHaveValue('480')
 })
 
@@ -239,7 +498,7 @@ for (const mode of ['static', 'dynamic', 'host-dynamic']) test(`320px ${mode} ca
   await expect.poll(fits).toBe(true)
   await page.getByRole('button', { name: '打开编辑面板', exact: true }).click()
   await expect.poll(fits).toBe(true)
-  await page.getByRole('navigation', { name: '编辑面板', exact: true }).getByRole('button', { name: '属性', exact: true }).click()
+  await page.getByRole('navigation', { name: '编辑面板', exact: true }).getByRole('tab', { name: '属性', exact: true }).click()
   await expect.poll(fits).toBe(true)
 })
 

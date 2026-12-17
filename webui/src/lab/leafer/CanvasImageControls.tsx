@@ -31,23 +31,24 @@ export function CanvasImageControls({core,act,notice,request}:{core:EditorCore;a
     finally {if(current===epoch.current)setBusy(false)}
   }
   return <div className="canvas-image-controls">
-    <label>背景<select aria-label="图片框背景" value={inkColor(w.style.background ?? 'transparent', core.doc.colorMode)}
-      onChange={e=>act(()=>core.updateStyle({background:e.target.value}))}>
-      <option value="transparent">透明</option>
-      {inksFor(core.doc.colorMode).map(ink=><option key={ink.color} value={ink.color}>{ink.name}</option>)}
-    </select></label>
     <input hidden data-canvas-image ref={input} type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value='';void upload(file)}} />
-    <div className="image-source-actions"><button disabled={busy} onClick={()=>input.current?.click()}><ImagePlus />{busy?'正在读取…':w.image?'替换本地图片':'添加本地图片'}</button><button disabled={busy} onClick={()=>setPicker(true)}><Images />从素材库选择</button></div>
+    <div className="image-source-actions"><button disabled={busy} onClick={()=>input.current?.click()}><ImagePlus />{busy?'正在读取…':w.image?'替换本地图片':'添加本地图片'}</button><button disabled={busy} onClick={()=>setPicker(true)}><Images />从素材库选择</button>
+      <button onClick={()=>act(()=>core.fillCanvasWithImage())}><Maximize />铺满画板</button>
+    </div>
     {message&&<p role="status" className="image-import-status">{message}</p>}
     <div className="image-canvas-fit">
-      <label>图片填充<select aria-label="图片填充" value={w.imageFit||'fit'} onChange={e=>act(()=>core.fitImage(e.target.value as 'fit'|'cover'))}><option value="fit">完整显示</option><option value="cover">铺满裁切</option></select></label>
-      {staticPage ? <label>图片形状<select aria-label="图片形状" value={w.imageShape ?? 'rect'} onChange={e => {
+      <label>背景<select aria-label="图片框背景" value={inkColor(w.style.background ?? 'transparent', core.doc.colorMode)}
+        onChange={e=>act(()=>core.updateStyle({background:e.target.value}))}>
+        <option value="transparent">透明</option>
+        {inksFor(core.doc.colorMode).map(ink=><option key={ink.color} value={ink.color}>{ink.name}</option>)}
+      </select></label>
+
+      <label>填充<select aria-label="图片填充" value={w.imageFit||'fit'} onChange={e=>act(()=>core.fitImage(e.target.value as 'fit'|'cover'))}><option value="fit">完整显示</option><option value="cover">铺满裁切</option></select></label>
+      {staticPage && <label>形状<select aria-label="图片形状" value={w.imageShape ?? 'rect'} onChange={e => {
         const shape = e.target.value as ImageShape
         act(() => core.change(() => { if (shape === 'rect') delete w.imageShape; else w.imageShape = shape }))
-      }}>{imageShapes.map(shape => <option key={shape} value={shape}>{shapeLabels[shape]}</option>)}</select></label>
-        : <button onClick={()=>act(()=>core.fillCanvasWithImage())}><Maximize />铺满画板</button>}
+      }}>{imageShapes.map(shape => <option key={shape} value={shape}>{shapeLabels[shape]}</option>)}</select></label>}
     </div>
-    {staticPage && <button className="image-fill-canvas" onClick={()=>act(()=>core.fillCanvasWithImage())}><Maximize />铺满画板</button>}
     <section className="canvas-image-dither" aria-label="抖动处理">
       <div className="canvas-image-dither-header"><label>抖动算法<select aria-label="图片抖动算法" value={w.imageDither||'source'} onChange={e=>{
         const algorithm = e.target.value as CanvasImageAlgorithm
