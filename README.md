@@ -10,6 +10,10 @@ InkTag 是一个跨平台的墨水屏价签蓝牙项目，可以让闲置的电�
 
 [玩法合集](docs/zh-CN/projects.md) · 收录桌面日历、磁吸小钟、随身防丢标签和四色电子相片，附实物照片、材料与装配说明。
 
+**微信小程序** · 打开微信「扫一扫」，扫描下方小程序码。
+
+<img src="docs/assets/inktag-wechat-mini-program.png" width="180" alt="InkTag 微信小程序码" />
+
 ![部分运行 InkTag 的价签设备，包含不同主控、尺寸和屏幕颜色](docs/assets/devices/supported-devices.webp)
 
 部分支持设备实物。主控、主板丝印与屏幕配置详见[已适配设备](docs/zh-CN/supported-devices.md)和[已实测屏幕](docs/zh-CN/tested-screens.md)。
