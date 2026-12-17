@@ -107,7 +107,7 @@
           "name": "InkTag-BASIC-0.2.3.4-nrf52811_aesl-ota.zip",
           "bytes": 54698,
           "sha256": "a748345b775f3507b9e2aad46d67de238b8da687b70e7471e408c177f947545e",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261211.1/InkTag-BASIC-0.2.3.4-nrf52811_aesl-ota.zip",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/InkTag-BASIC-0.2.3.4-nrf52811_aesl-ota.zip",
           "repositoryPath": "release/firmware/nrf52811_aesl/ota/InkTag-BASIC-0.2.3.4-nrf52811_aesl-ota.zip"
         },
         {
@@ -115,13 +115,13 @@
           "name": "InkTag-BASIC-0.2.3.4-nrf52811_aesl-full.zip",
           "bytes": 281672,
           "sha256": "27dbaedfcd1678dd5770c0a5be349892e2b63f2c3bee6d5c9c5b70636e8409d9",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261211.1/InkTag-BASIC-0.2.3.4-nrf52811_aesl-full.zip"
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/InkTag-BASIC-0.2.3.4-nrf52811_aesl-full.zip"
         }
       ],
       "candidateOnly": false,
       "releaseReady": true,
       "published": true,
-      "releaseTag": "v0.2.3.4-20261211.1",
+      "releaseTag": "v0.2.3.4-20261217.4",
       "channel": "stable"
     },
     {
@@ -160,7 +160,7 @@
           "name": "InkTag-BASIC-0.2.3.4-da14585_aesl-ota.img",
           "bytes": 80928,
           "sha256": "0044e01aa4e624494ed9197a3b83d22343dd639e54d39f2635e31a473c14abb7",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261211.1/InkTag-BASIC-0.2.3.4-da14585_aesl-ota.img",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/InkTag-BASIC-0.2.3.4-da14585_aesl-ota.img",
           "repositoryPath": "release/firmware/da14585_aesl/ota/InkTag-BASIC-0.2.3.4-da14585_aesl-ota.img"
         },
         {
@@ -168,13 +168,13 @@
           "name": "InkTag-BASIC-0.2.3.4-da14585_aesl-full.bin",
           "bytes": 262144,
           "sha256": "7983cdb16660f93d97fd9f1c6b1ce7cb630ba9902d8eac8d94b49bf7e9a0b1a5",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261211.1/InkTag-BASIC-0.2.3.4-da14585_aesl-full.bin"
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/InkTag-BASIC-0.2.3.4-da14585_aesl-full.bin"
         }
       ],
       "candidateOnly": false,
       "releaseReady": true,
       "published": true,
-      "releaseTag": "v0.2.3.4-20261211.1",
+      "releaseTag": "v0.2.3.4-20261217.4",
       "channel": "stable"
     },
     {
@@ -213,7 +213,7 @@
           "name": "InkTag-BASIC-0.2.3.4-gr5331_zkel-ota.zip",
           "bytes": 214806,
           "sha256": "6feaf7bfcb6cb3ad68c875101d5ce8fe7eaa5237858db92f30ba385a078821dc",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261211.1/InkTag-BASIC-0.2.3.4-gr5331_zkel-ota.zip",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/InkTag-BASIC-0.2.3.4-gr5331_zkel-ota.zip",
           "repositoryPath": "release/firmware/gr5331_zkel/ota/InkTag-BASIC-0.2.3.4-gr5331_zkel-ota.zip"
         },
         {
@@ -221,13 +221,13 @@
           "name": "InkTag-BASIC-0.2.3.4-gr5331_zkel-full.zip",
           "bytes": 326381,
           "sha256": "f9f46345988e09206c6c769dabe7935a7b0945ff2eeb1c703bda1c236c64a796",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261211.1/InkTag-BASIC-0.2.3.4-gr5331_zkel-full.zip"
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/InkTag-BASIC-0.2.3.4-gr5331_zkel-full.zip"
         }
       ],
       "candidateOnly": false,
       "releaseReady": true,
       "published": true,
-      "releaseTag": "v0.2.3.4-20261211.1",
+      "releaseTag": "v0.2.3.4-20261217.4",
       "channel": "stable"
     },
     {
@@ -266,7 +266,7 @@
           "name": "InkTag-BASIC-0.2.3.4-gr551x_zkel_internal-ota.zip",
           "bytes": 221249,
           "sha256": "d27169d71f411f32155ec6e03d1a73e68dcb48d92b1f3bfc5ec9dd3dfdb43303",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261211.1/InkTag-BASIC-0.2.3.4-gr551x_zkel_internal-ota.zip",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/InkTag-BASIC-0.2.3.4-gr551x_zkel_internal-ota.zip",
           "repositoryPath": "release/firmware/gr551x_zkel_internal/ota/InkTag-BASIC-0.2.3.4-gr551x_zkel_internal-ota.zip"
         },
         {
@@ -274,13 +274,13 @@
           "name": "InkTag-BASIC-0.2.3.4-gr551x_zkel_internal-full.zip",
           "bytes": 342220,
           "sha256": "82290f6ec341457b6e88f85c084faab65e45c74a06c04e2c79611ce836d921bb",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261211.1/InkTag-BASIC-0.2.3.4-gr551x_zkel_internal-full.zip"
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/InkTag-BASIC-0.2.3.4-gr551x_zkel_internal-full.zip"
         }
       ],
       "candidateOnly": false,
       "releaseReady": true,
       "published": true,
-      "releaseTag": "v0.2.3.4-20261211.1",
+      "releaseTag": "v0.2.3.4-20261217.4",
       "channel": "stable"
     },
     {
@@ -319,7 +319,7 @@
           "name": "InkTag-BASIC-0.2.3.4-gr551x_zkel-ota.zip",
           "bytes": 223215,
           "sha256": "0bce603a127c879e180386ddc14787abd67845fda8d23baa8c833865eaaa982c",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261211.1/InkTag-BASIC-0.2.3.4-gr551x_zkel-ota.zip",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/InkTag-BASIC-0.2.3.4-gr551x_zkel-ota.zip",
           "repositoryPath": "release/firmware/gr551x_zkel/ota/InkTag-BASIC-0.2.3.4-gr551x_zkel-ota.zip"
         },
         {
@@ -327,13 +327,13 @@
           "name": "InkTag-BASIC-0.2.3.4-gr551x_zkel-full.zip",
           "bytes": 344540,
           "sha256": "596646d27a008ca22047a53bc6f34c35cbc3c0719aff134d3064ca54545a7808",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261211.1/InkTag-BASIC-0.2.3.4-gr551x_zkel-full.zip"
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/InkTag-BASIC-0.2.3.4-gr551x_zkel-full.zip"
         }
       ],
       "candidateOnly": false,
       "releaseReady": true,
       "published": true,
-      "releaseTag": "v0.2.3.4-20261211.1",
+      "releaseTag": "v0.2.3.4-20261217.4",
       "channel": "stable"
     },
     {
@@ -372,7 +372,7 @@
           "name": "InkTag-BASIC-0.2.3.4-nrf52832_priceetag-ota.zip",
           "bytes": 88461,
           "sha256": "bca7f9a20d6d57c04c56d339535eca97c329ea13e3785887515cd6ad01a9b78f",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261211.1/InkTag-BASIC-0.2.3.4-nrf52832_priceetag-ota.zip",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/InkTag-BASIC-0.2.3.4-nrf52832_priceetag-ota.zip",
           "repositoryPath": "release/firmware/nrf52832_priceetag/ota/InkTag-BASIC-0.2.3.4-nrf52832_priceetag-ota.zip"
         },
         {
@@ -380,13 +380,13 @@
           "name": "InkTag-BASIC-0.2.3.4-nrf52832_priceetag-full.zip",
           "bytes": 429079,
           "sha256": "dc5e713c1e2d35b216826b3354808f761afa4a3c6f892a7eec23b46dc4b70186",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261211.1/InkTag-BASIC-0.2.3.4-nrf52832_priceetag-full.zip"
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/InkTag-BASIC-0.2.3.4-nrf52832_priceetag-full.zip"
         }
       ],
       "candidateOnly": false,
       "releaseReady": true,
       "published": true,
-      "releaseTag": "v0.2.3.4-20261211.1",
+      "releaseTag": "v0.2.3.4-20261217.4",
       "channel": "stable"
     },
     {
@@ -425,7 +425,7 @@
           "name": "InkTag-BASIC-0.2.3.4-om6626_zkel-ota.zip",
           "bytes": 253367,
           "sha256": "80989aae5177fc7e6988a1c0abf8828376303fdd2d7b951b318a02259c4d68dc",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261211.1/InkTag-BASIC-0.2.3.4-om6626_zkel-ota.zip",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/InkTag-BASIC-0.2.3.4-om6626_zkel-ota.zip",
           "repositoryPath": "release/firmware/om6626_zkel/ota/InkTag-BASIC-0.2.3.4-om6626_zkel-ota.zip"
         },
         {
@@ -433,13 +433,13 @@
           "name": "InkTag-BASIC-0.2.3.4-om6626_zkel-full.zip",
           "bytes": 480421,
           "sha256": "f9401b425e0e2b29d5cff28c52b12374bc73c6e92463e707353ac74697a6bddc",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261211.1/InkTag-BASIC-0.2.3.4-om6626_zkel-full.zip"
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/InkTag-BASIC-0.2.3.4-om6626_zkel-full.zip"
         }
       ],
       "candidateOnly": false,
       "releaseReady": true,
       "published": true,
-      "releaseTag": "v0.2.3.4-20261211.1",
+      "releaseTag": "v0.2.3.4-20261217.4",
       "channel": "stable"
     },
     {
@@ -478,7 +478,7 @@
           "name": "InkTag-BASIC-0.2.3.4-tlsr8359_hsel-ota.zip",
           "bytes": 188186,
           "sha256": "bb20756be2060e6a0844711bec8d48d6249da1f72154e84d7fff4a22ee004c17",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261211.1/InkTag-BASIC-0.2.3.4-tlsr8359_hsel-ota.zip",
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/InkTag-BASIC-0.2.3.4-tlsr8359_hsel-ota.zip",
           "repositoryPath": "release/firmware/tlsr8359_hsel/ota/InkTag-BASIC-0.2.3.4-tlsr8359_hsel-ota.zip"
         },
         {
@@ -486,13 +486,13 @@
           "name": "InkTag-BASIC-0.2.3.4-tlsr8359_hsel-full.zip",
           "bytes": 252711,
           "sha256": "6ab2c05503c486115817401b5dc5f239d83d6e15ba9d5013f7a1bc9ebfcf1cf9",
-          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261211.1/InkTag-BASIC-0.2.3.4-tlsr8359_hsel-full.zip"
+          "downloadUrl": "https://github.com/solar2ain/ink-tag/releases/download/v0.2.3.4-20261217.4/InkTag-BASIC-0.2.3.4-tlsr8359_hsel-full.zip"
         }
       ],
       "candidateOnly": false,
       "releaseReady": true,
       "published": true,
-      "releaseTag": "v0.2.3.4-20261211.1",
+      "releaseTag": "v0.2.3.4-20261217.4",
       "channel": "stable"
     }
   ]

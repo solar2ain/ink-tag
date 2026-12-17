@@ -1,5 +1,13 @@
 # InkTag 0.2.3.4
 
+## 微信小程序 · WeChat Mini Program
+
+InkTag 微信小程序已上线。打开微信「扫一扫」，扫描下方小程序码。
+
+The InkTag WeChat Mini Program is now available. Scan the code below with WeChat to open it.
+
+<img src="https://raw.githubusercontent.com/solar2ain/ink-tag/f8958fc8e45e4c911f40bf5b1be11d50eaea6155/docs/assets/inktag-wechat-mini-program.png" width="180" alt="InkTag 微信小程序码 / WeChat Mini Program code" />
+
 ## 中文
 
 ### 屏幕适配
@@ -10,11 +18,7 @@
 
 ### WebUI
 
-- 大幅优化创作画板的功能和易用性，模板打开更快，手机编辑更顺手。
-- 创作支持横竖版切换、多行文字就地编辑、整表选择和批量调整样式。
-- 新增拼图模板、图片形状和暖色模式。
-- 优化蓝牙传图的偏好设置、进度和重试提示，调整低电量提示颜色。
-- 总览离线时默认展示 400 × 300 模板。改进手机工具栏、输入法遮挡和 Emoji 显示，加快兼容设备在手机上的蓝牙传图。
+- 优化 WebUI 使用体验。
 
 ### 固件与烧录
 
@@ -37,11 +41,7 @@
 
 ### WebUI
 
-- Major improvements to Creation canvas features and usability, with faster template loading and easier mobile editing.
-- Switch between landscape and portrait, edit multiline text on the canvas, select whole tables and apply styles to multiple items.
-- Adds collage templates, image shapes and a warm-colour mode.
-- Improves Bluetooth transfer preferences, progress and retry messages, and updates the low-battery indicator.
-- The dashboard defaults to 400 × 300 templates while offline. Improves the mobile toolbar, keyboard handling and emoji rendering, and speeds up mobile Bluetooth image transfers on compatible devices.
+- Improves the WebUI experience.
 
 ### Firmware and flashing
 

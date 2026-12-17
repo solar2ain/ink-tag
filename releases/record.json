@@ -2442,7 +2442,7 @@
       "channel": "stable",
       "candidateOnly": false,
       "releaseReady": true,
-      "published": true,
+      "published": false,
       "sourceMaterials": [
         {
           "type": "source-material",
@@ -2502,7 +2502,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -2553,7 +2553,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -2604,7 +2604,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -2655,7 +2655,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -2706,7 +2706,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -2757,7 +2757,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -2808,7 +2808,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -2859,7 +2859,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         }
       ],
       "firmwareBundle": {
@@ -2928,7 +2928,7 @@
       "channel": "stable",
       "candidateOnly": false,
       "releaseReady": true,
-      "published": true,
+      "published": false,
       "sourceMaterials": [
         {
           "type": "source-material",
@@ -2988,7 +2988,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -3039,7 +3039,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -3090,7 +3090,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -3141,7 +3141,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -3192,7 +3192,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -3243,7 +3243,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -3294,7 +3294,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -3345,7 +3345,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         }
       ],
       "firmwareBundle": {
@@ -3414,7 +3414,7 @@
       "channel": "stable",
       "candidateOnly": false,
       "releaseReady": true,
-      "published": true,
+      "published": false,
       "sourceMaterials": [
         {
           "type": "source-material",
@@ -3474,7 +3474,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -3525,7 +3525,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -3576,7 +3576,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -3627,7 +3627,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -3678,7 +3678,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -3729,7 +3729,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -3780,7 +3780,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -3831,7 +3831,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         }
       ],
       "firmwareBundle": {
@@ -3900,7 +3900,7 @@
       "channel": "stable",
       "candidateOnly": false,
       "releaseReady": true,
-      "published": true,
+      "published": false,
       "sourceMaterials": [
         {
           "type": "source-material",
@@ -3960,7 +3960,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -4011,7 +4011,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -4062,7 +4062,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -4113,7 +4113,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -4164,7 +4164,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -4215,7 +4215,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -4266,7 +4266,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         },
         {
           "target": {
@@ -4317,7 +4317,7 @@
           ],
           "candidateOnly": false,
           "releaseReady": true,
-          "published": true
+          "published": false
         }
       ],
       "firmwareBundle": {
