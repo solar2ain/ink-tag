@@ -16,21 +16,21 @@ InkTag 是一个跨平台的墨水屏价签蓝牙项目，可以让闲置的电�
 
 ## 快速开始
 
-**微信小程序** · 打开微信「扫一扫」，扫描下方小程序码。
-
-<img src="docs/assets/inktag-wechat-mini-program.png" width="180" alt="InkTag 微信小程序码" />
-
 ### 1. 准备设备和浏览器
 
-准备一台已安装兼容 InkTag 固件的设备，保持稳定供电，并打开电脑或手机的蓝牙。电脑推荐 Chrome 或 Edge；iPhone／iPad 推荐 [Bluefy](https://apps.apple.com/app/id1492822055)；Android 首选 Chrome。不要在微信等内置窗口中连接设备，请在上述浏览器中打开网页并允许蓝牙访问。
+准备一台已安装兼容 InkTag 固件的设备，保持稳定供电，并打开电脑或手机的蓝牙。使用 WebUI 时，电脑推荐 Chrome 或 Edge；iPhone／iPad 推荐 [Bluefy](https://apps.apple.com/app/id1492822055)；Android 首选 Chrome。不要在微信等内置窗口中连接设备，请在上述浏览器中打开网页并允许蓝牙访问。
 
 设备仍是原厂固件时，请先阅读[完整烧录说明](docs/zh-CN/flash.md)，核对主控和主板。按准确设备选择固件、主板配置和配套工具；完成安装后再连接 InkTag。自行编译基础版请看[固件构建说明](docs/build-firmware.md)。可下载文件以 [Releases 实际附件](https://github.com/solar2ain/ink-tag/releases)为准。
 
-### 2. 打开网页并连接
+### 2. 选择客户端并连接
 
 打开 [InkTag WebUI](https://solar2ain.github.io/ink-tag/)，或用兼容浏览器打开本地 [standalone HTML 页面](webui-standalone/InkTag-WebUI.html)，点击“连接”，在浏览器的蓝牙选择框中选择你的设备并授权。设备的默认蓝牙名类似 `IKT_TL_1234`；名称末尾带 `_OTA` 的是固件恢复模式。
 
 本地 standalone 页面无需启动服务或部署网站；下载或拉取仓库后，保留 `webui-standalone/` 下的 HTML 和配套资源即可使用。Find 轨迹查询仍需本地客户端。
+
+**微信小程序** · 打开微信「扫一扫」，扫描下方小程序码。
+
+<img src="docs/assets/inktag-wechat-mini-program.png" width="180" alt="InkTag 微信小程序码" />
 
 连接后，到“设置”查看主控、固件版本和屏幕配置，确认屏幕尺寸、颜色与方向符合实际设备。若浏览器没有蓝牙入口或找不到设备，先看[连接问题](docs/zh-CN/faq.md)，也可以换用电脑端 Chrome／Edge。
 

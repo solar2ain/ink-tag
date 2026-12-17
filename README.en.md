@@ -16,21 +16,21 @@ Some supported devices in use. See [supported devices](docs/en/supported-devices
 
 ## Quick start
 
-**WeChat Mini Program** · Scan the code below with WeChat to open InkTag.
-
-<img src="docs/assets/inktag-wechat-mini-program.png" width="180" alt="InkTag WeChat Mini Program code" />
-
 ### 1. Prepare a device and browser
 
-Use a device already running compatible InkTag firmware, with stable power and Bluetooth enabled on your computer or phone. Use Chrome or Edge on desktop. On iPhone/iPad, use [Bluefy](https://apps.apple.com/app/id1492822055). On Android, prefer Chrome. Open the site in that browser rather than an embedded WeChat/in-app window, and grant Bluetooth permission.
+Use a device already running compatible InkTag firmware, with stable power and Bluetooth enabled on your computer or phone. For WebUI, use Chrome or Edge on desktop. On iPhone/iPad, use [Bluefy](https://apps.apple.com/app/id1492822055). On Android, prefer Chrome. Open the site in that browser rather than an embedded WeChat/in-app window, and grant Bluetooth permission.
 
 Stock devices need an appropriate first installation. Read [complete flashing](docs/en/flash.md) and identify the controller and board first. Choose the firmware, board configuration and tools for your exact device, install them, then connect to InkTag. Available files are listed in the [Release attachments](https://github.com/solar2ain/ink-tag/releases).
 
-### 2. Open the WebUI and connect
+### 2. Choose a client and connect
 
 Open [InkTag WebUI](https://solar2ain.github.io/ink-tag/) or the local [standalone HTML page](webui-standalone/InkTag-WebUI.html) in a compatible browser, click Connect, and select your device in the browser's Bluetooth chooser. Factory names look like `IKT_TL_1234`; a name ending in `_OTA` identifies Recovery mode.
 
 The standalone page needs no local server or website deployment. Download or clone the repository and keep the HTML and accompanying resources in `webui-standalone/` together. Find location queries still require the local client.
+
+**WeChat Mini Program** · Scan the code below with WeChat to open InkTag.
+
+<img src="docs/assets/inktag-wechat-mini-program.png" width="180" alt="InkTag WeChat Mini Program code" />
 
 In Settings, check the controller, firmware version and screen configuration. Confirm the actual size, colours and orientation. If Bluetooth is unavailable or the device cannot be found, see [connection help](docs/en/faq.md) or try desktop Chrome/Edge.
 
