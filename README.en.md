@@ -10,15 +10,15 @@ Electronic paper reflects ambient light for a paper-like appearance. After an up
 
 [Project ideas](docs/en/projects.md) · Build photos, parts and assembly tips for a desktop calendar, magnetic mini clock, personal finder tag and four-colour electronic photo frame.
 
-**WeChat Mini Program** · Scan the code below with WeChat to open InkTag.
-
-<img src="docs/assets/inktag-wechat-mini-program.png" width="180" alt="InkTag WeChat Mini Program code" />
-
 ![A selection of InkTag devices with different controllers, sizes and screen palettes](docs/assets/devices/supported-devices.webp)
 
 Some supported devices in use. See [supported devices](docs/en/supported-devices.md) and [tested panels](docs/en/tested-screens.md) for board markings and exact panel configurations.
 
 ## Quick start
+
+**WeChat Mini Program** · Scan the code below with WeChat to open InkTag.
+
+<img src="docs/assets/inktag-wechat-mini-program.png" width="180" alt="InkTag WeChat Mini Program code" />
 
 ### 1. Prepare a device and browser
 
