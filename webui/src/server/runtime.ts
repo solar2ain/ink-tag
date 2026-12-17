@@ -38,6 +38,9 @@ export async function detectRuntime(href: string, fetcher: RuntimeFetch = fetch)
   if (location.protocol === 'file:') {
     return { mode: 'standalone', capabilities: null, detail: '本地单文件运行' }
   }
+  if (location.hostname.endsWith('.github.io')) {
+    return { mode: 'static', capabilities: null, detail: '浏览器本地存储' }
+  }
 
   const endpoint = new URL('api/v1/capabilities', location)
   endpoint.hash = ''

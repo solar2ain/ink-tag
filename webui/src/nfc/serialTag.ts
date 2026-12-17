@@ -15,6 +15,7 @@ export type SerialOperation =
   | { kind: 'screen' }
   | { kind: 'command'; text: () => string }
   | { kind: 'image'; frame: RgbaFrame; color: number }
+  | { kind: 'image'; prepareFrame: (screen: SerialScreen) => Promise<RgbaFrame> }
 
 export type SerialScreen = { width: number; height: number; color: number }
 
@@ -116,13 +117,19 @@ export async function useSerialTag(port: SerialPort, action: SerialOperation, ex
       uid, tagType, screen, outcome: `${description} · ${compress ? 'LZO 图传' : 'D2 图传'}`,
     }
 
-    if (action.frame.width !== width || action.frame.height !== height || action.color !== target.color) {
+    if ('frame' in action && (action.frame.width !== width || action.frame.height !== height || action.color !== target.color)) {
       return {
         uid, tagType, screen,
         outcome: `已将目标屏幕切换为 ${description}。请关闭窗口，确认预览后再次点击「NFC 传图」。`,
       }
     }
-    const image = encodeNfcImage(action.frame, target, target.packing)
+    let frame: RgbaFrame
+    if ('prepareFrame' in action) {
+      progress('正在准备画面。')
+      frame = await action.prepareFrame(screen)
+      signal.throwIfAborted()
+    } else frame = action.frame
+    const image = encodeNfcImage(frame, target, target.packing)
     const packets = imagePackets(target, image, compress)
     if (type2) {
       progress('正在校验 Type 2 图传通道。')

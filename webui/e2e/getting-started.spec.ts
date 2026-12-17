@@ -35,7 +35,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
         }
         if (title === '选择内容与发送') {
           await expect(page.locator('.guide-figures')).toContainText('选择课程表模板')
-          await expect(page.locator('.guide-figures')).toContainText('发送到设备')
+          await expect(page.locator('.guide-figures')).toContainText('蓝牙发送')
           await expect(page.locator('.guide-figures')).not.toContainText('设备信息模板')
           await expect(page.locator('.getting-started')).not.toContainText('Full')
           await expect(page.locator('.getting-started')).not.toContainText('日常固件更新')

@@ -8,15 +8,23 @@ import { Lab } from './main'
 import { useDeviceStore } from '../../store/device'
 import { makeScreenConfig } from '../../protocol/screen'
 import type { EditorCore } from '../../../../packages/inktag-editor-core/src/index'
+import type { SerialOperation } from '../../nfc/serialTag'
 
 const mock=vi.hoisted(()=>({core:undefined as EditorCore|undefined,setBrandVisible:vi.fn(async(visible:boolean)=>useDeviceStore.setState({brandVisible:visible})),export:vi.fn(),sendCanvas:vi.fn(async()=>undefined),listStoredImages:vi.fn(async()=>undefined),put:vi.fn(async(_record:{document:string})=>undefined),delete:vi.fn(async()=>undefined),draftGet:vi.fn(async()=>undefined)}))
+const transports = vi.hoisted(() => ({
+  connect: vi.fn(async () => {}),
+  waitForPasswordAuthorization: vi.fn(async () => {}),
+  nfc: vi.fn(),
+}))
 vi.mock('leafer-editor',()=>({Leafer:class{resize(){}destroy(){}}}))
 vi.mock('./adapter',()=>({mountScene:(_e:unknown,_c:unknown,core:EditorCore)=>{mock.core=core;return {render:vi.fn(),viewport:vi.fn(),destroy:vi.fn(),exportPng:mock.export}}}))
 vi.mock('./useViewport',()=>({useViewport:()=>({stage:{current:null},size:{width:600,height:500},view:{x:0,y:0,zoom:1},fit:vi.fn(),setHand:vi.fn(),handlers:{}})}))
 vi.mock('./Inspector',()=>({Inspector:()=>null}))
 vi.mock('./LayerList',()=>({LayerList:()=>null,LayerOrder:()=>null}))
 vi.mock('../../components/ResizableEditorPanels',()=>({ResizableEditorPanels:({children}:{children:React.ReactNode})=><div>{children}</div>}))
-vi.mock('../../protocol/client',()=>({inktagClient:{setBrandVisible:mock.setBrandVisible,sendCanvas:mock.sendCanvas,listStoredImages:mock.listStoredImages}}))
+vi.mock('../../protocol/client',()=>({inktagClient:{setBrandVisible:mock.setBrandVisible,sendCanvas:mock.sendCanvas,listStoredImages:mock.listStoredImages,
+  connect:transports.connect,waitForPasswordAuthorization:transports.waitForPasswordAuthorization}}))
+vi.mock('../../nfc/useNfcOperation',()=>({useNfcOperation:()=>({operation:null,run:transports.nfc})}))
 vi.mock('../../data/db',()=>({db:{pages:{put:mock.put},templates:{put:mock.put},canvasDrafts:{get:mock.draftGet,delete:mock.delete}}}))
 let host:HTMLDivElement,root:Root
 beforeEach(()=>{
@@ -26,7 +34,7 @@ beforeEach(()=>{
   vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue({
     drawImage: vi.fn(), fillText: vi.fn(),
     measureText: (text: string) => ({ width: text.length * 12 }),
-    getImageData: () => ({ data: new Uint8ClampedArray(0) }),
+    getImageData: (_x:number,_y:number,width:number,height:number) => ({ width,height,data:new Uint8ClampedArray(width*height*4) }),
   } as never)
   vi.spyOn(HTMLCanvasElement.prototype,'toDataURL').mockReturnValue('data:image/png;base64,AA==')
   mock.export.mockResolvedValue(new Blob())
@@ -41,7 +49,7 @@ async function setup(){
 const click=async(text:string)=>act(async()=>[...document.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.textContent===text)!.click())
 it('sends an unsaved static template with no font/package or page-library admission',async()=>{
   useDeviceStore.setState({connection:'connected',deviceId:'virtual',screen:makeScreenConfig({driver:0x13,color:2,transform:0,width:400,height:300,visibleX:0,visibleY:0,visibleWidth:400,visibleHeight:300})})
-  await setup();await click('文字');await click('发送到设备');await click('开始发送')
+  await setup();await click('文字');await click('蓝牙发送');await click('开始发送')
   expect(mock.sendCanvas).toHaveBeenCalledOnce();expect(mock.put).not.toHaveBeenCalled()
   expect(mock.export).toHaveBeenCalledWith(false)
   expect(mock.core!.doc.widgets).toHaveLength(1)
@@ -57,11 +65,34 @@ it('adds one wrapping static text box from both toolbars', async () => {
     expect(host.querySelector('.canvas-widget-actions')).toBeNull()
   }
 })
-it('opens an informative offline send chooser without saving or attempting BLE',async()=>{
-  await setup();await click('发送到设备')
-  expect(document.body.textContent).toContain('当前画面无需保存')
-  expect([...document.querySelectorAll('button')].find(b=>b.textContent==='开始发送')?.disabled).toBe(true)
+it('connects from Bluetooth send and then opens the send dialog',async()=>{
+  vi.stubGlobal('navigator', { userAgent: 'Desktop Chrome', bluetooth: {} })
+  transports.connect.mockImplementationOnce(async () => useDeviceStore.setState({ connection:'connected',deviceId:'virtual',
+    screen:makeScreenConfig({driver:0x13,color:2,transform:0,width:400,height:300,visibleX:0,visibleY:0,visibleWidth:400,visibleHeight:300}) }))
+  await setup();await click('蓝牙发送')
+  expect(transports.connect).toHaveBeenCalledExactlyOnceWith({ onlyInkTag: true })
+  expect(document.querySelector('[role="dialog"] h2')?.textContent).toBe('发送页面')
   expect(mock.sendCanvas).not.toHaveBeenCalled();expect(mock.put).not.toHaveBeenCalled()
+})
+it('keeps the canvas open when Bluetooth device selection is cancelled',async()=>{
+  vi.stubGlobal('navigator', { userAgent: 'Desktop Chrome', bluetooth: {} })
+  await setup();await click('蓝牙发送')
+  expect(transports.connect).toHaveBeenCalledOnce()
+  expect(document.querySelector('[role="dialog"]')).toBeNull()
+  expect(mock.sendCanvas).not.toHaveBeenCalled();expect(mock.put).not.toHaveBeenCalled()
+})
+it('sends the unsaved composition through NFC at the tag size without opening BLE',async()=>{
+  transports.nfc.mockImplementationOnce(async (_title:string, operation:SerialOperation) => {
+    if (operation.kind !== 'image' || !('prepareFrame' in operation)) throw new Error('Expected a canvas image')
+    const frame=await operation.prepareFrame({width:250,height:122,color:3})
+    expect([frame.width,frame.height,frame.data.length]).toEqual([250,122,250*122*4])
+  })
+  await setup();await click('NFC 发送')
+  expect(transports.nfc).toHaveBeenCalledExactlyOnceWith('NFC 发送',{kind:'image',prepareFrame:expect.any(Function)})
+  expect(transports.connect).not.toHaveBeenCalled()
+  expect(mock.sendCanvas).not.toHaveBeenCalled()
+  expect(mock.put).not.toHaveBeenCalled()
+  expect(mock.core!.doc).toMatchObject({width:400,height:300})
 })
 it('saves a page to the library before leaving the editor',async()=>{
   const router=await setup();await click('文字')

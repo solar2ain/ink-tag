@@ -132,6 +132,23 @@ describe('shared WebUI template migration', () => {
     expect(wifi.widgets).toHaveLength(2)
     expect(wifi.widgets.find(widget => widget.kind === 'qr')?.width).toBeGreaterThanOrEqual(100)
   })
+  it.each(['todo-today', 'todo-focus'])('keeps large checklist text at 24 px in %s', sourceId => {
+    for (const [width, height, expectedSize] of [[568, 760, 24], [600, 800, 24], [128, 250, 10], [800, 600, 24]]) {
+      const template = templatesForResolution(width, height).find(item => item.sourceId === sourceId)!
+      const checklist = templateDocument(template.id, width, height).widgets.find(widget => widget.kind === 'todo')!
+      expect(checklist.style.fontSize, template.id).toBe(expectedSize)
+    }
+  })
+  it('caps large template typography at two native pixel sizes in either orientation', () => {
+    for (const [width, height] of [[700, 500], [500, 700], [768, 552], [552, 768]]) {
+      for (const template of templatesForResolution(width,height).filter(item => !item.nativeAction && !item.layoutData?.startsWith('weather-'))) {
+        const doc = templateDocument(template.id, width, height)
+        for (const widget of doc.widgets.filter(item => ['text','list','todo','table'].includes(item.kind ?? ''))) {
+          expect(widget.style.fontSize, `${template.id}: ${widget.name}`).toBeLessThanOrEqual(24)
+        }
+      }
+    }
+  })
   it('imports all declarative templates with bounded controls and valid persisted data', () => {
     for (const t of labTemplates.filter(t => !t.nativeAction)) {
       const doc = templateDocument(t.id)

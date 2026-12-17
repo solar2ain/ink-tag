@@ -314,10 +314,15 @@ html.mobile-layout .workspace:has(> main > .leafer-embedded) > .device-bar { dis
 html.mobile-layout .workspace > main:has(> .leafer-embedded) { flex: 1; min-height: 0; }
 html.mobile-layout .leafer-lab.editor-page.leafer-embedded { height: 100%; }
 html.mobile-layout .leafer-lab .native-template-header { grid-template-columns: 50px minmax(0,1fr) repeat(4,34px); gap: 4px; padding-inline: 8px; }
-html.mobile-layout .leafer-lab .native-template-header:has(.canvas-connect) { grid-template-columns: 44px minmax(0,1fr) repeat(5,34px); }
+html.mobile-layout .leafer-lab .native-template-header:has(.canvas-nfc-send) { grid-template-columns: 50px minmax(0,1fr) repeat(5,34px); }
 html.mobile-layout .leafer-lab .native-template-header > .icon-button:first-child { margin-right: 0; }
 html.mobile-layout .leafer-lab .native-template-header > .native-template-title { width: 100%; margin-right: 0; }
 html.mobile-layout .leafer-lab .native-template-header > .button { width: 34px; min-width: 34px; }
+@media (min-width: 540px) {
+  html.mobile-layout .leafer-lab .native-template-header:has(.canvas-nfc-send) { grid-template-columns: 50px minmax(0,1fr) repeat(3,34px) repeat(2,100px); }
+  html.mobile-layout .leafer-lab .native-template-header:has(.canvas-nfc-send) > :is(.canvas-ble-send,.canvas-nfc-send) { width: 100px; }
+  html.mobile-layout .leafer-lab .native-template-header:has(.canvas-nfc-send) > :is(.canvas-ble-send,.canvas-nfc-send) > span { display: inline; }
+}
 html.mobile-layout .leafer-lab .native-template-header > .native-template-title strong { font-size: 16px; }
 html.mobile-layout .leafer-lab .lab-toolbar > .lab-toolbar-row { padding: 5px 4px; gap: 6px; }
 html.mobile-layout .leafer-lab .lab-toolbar > .lab-toolbar-primary { gap: 2px; overflow-x: auto; }

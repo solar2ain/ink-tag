@@ -335,7 +335,7 @@ for (const reading of ['oriented','legacy']) test('creates, previews and sends a
     await dialog.press('Escape')
   }
   const send = async (quarterTurns: number) => {
-    await page.getByRole('button', { name: '发送到设备', exact: true }).click()
+    await page.getByRole('button', { name: '蓝牙发送', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: '发送页面' })
     if (reading === 'legacy') await expect(dialog).toContainText('当前固件的 InkTag 标识仍按设备屏幕方向显示')
     await dialog.getByRole('button', { name: '开始发送', exact: true }).click()
@@ -386,14 +386,12 @@ for (const width of [1280, 320]) test(`static page shares named slot sending wit
   await expect(page.getByLabel('创作画板')).toBeVisible({ timeout: 15000 })
   if (width === 1280) {
     await expect(page.locator('.device-bar')).toBeVisible()
-    await page.getByRole('button', { name: /^(打开浏览器记住的设备|连接其他设备)$/ }).click()
-    await page.getByRole('button', { name: /选择附近设备/ }).click()
-    await expect(page.locator('.device-summary strong')).toHaveText('E2E Fixture')
   } else {
     await expect(page.locator('.device-bar')).toBeHidden()
   }
-  const trigger = page.getByRole('button', { name: '发送到设备', exact: true })
+  const trigger = page.getByRole('button', { name: '蓝牙发送', exact: true })
   await trigger.click()
+  if (width === 1280) await expect(page.locator('.device-summary strong')).toHaveText('E2E Fixture')
   const dialog = page.getByRole('dialog', { name: '发送页面', exact: true })
   await dialog.getByRole('radio', { name: /保存到图槽/ }).check()
   await expect(dialog.getByRole('option')).toHaveCount(15)
@@ -448,11 +446,11 @@ for (const width of [1440, 390]) test(`connecting offers an undoable centered ca
     await expect(page.locator('.device-summary strong')).toHaveText('E2E Fixture')
   } else {
     await page.getByRole('button', { name: '添加文本框', exact: true }).click()
-    await page.locator('.leafer-lab').getByRole('button', { name: '连接设备', exact: true }).click()
+    await page.locator('.leafer-lab').getByRole('button', { name: '蓝牙发送', exact: true }).click()
   }
 
   const title = page.locator('.native-template-title')
-  const send = page.getByRole('button', { name: '发送到设备', exact: true })
+  const send = page.getByRole('button', { name: '蓝牙发送', exact: true })
   const dialog = page.getByRole('dialog', { name: '发送页面', exact: true })
   const size = page.getByRole('dialog', { name: '切换画板尺寸？' })
   await expect(size).toContainText('设备屏幕为 640 × 480，当前画板为 400 × 300')
@@ -481,7 +479,7 @@ test('keeping the canvas on a phone leaves the send dialog focused on sending', 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript({ path: fileURLToPath(new URL('./virtual-bluetooth.js', import.meta.url)) })
   await page.goto('/?image-fixture=1&screen-fixture=larger-canvas#/create/canvas/blank?width=400&height=300')
-  const send = page.getByRole('button', { name: '发送到设备', exact: true })
+  const send = page.getByRole('button', { name: '蓝牙发送', exact: true })
   await send.click()
   const size = page.getByRole('dialog', { name: '切换画板尺寸？' })
   await size.getByRole('button', { name: '保持原画板' }).click()
@@ -781,7 +779,7 @@ test('focus notes on a phone add ruled rows, wrap, preserve overflow and restore
   await expect(page.getByText(/有 \d+ 行超出画布中的文本框/)).toBeVisible()
   await expect(page.getByRole('button', { name: '加一行' })).toBeDisabled()
   await expect(page.locator('.device-bar')).toBeHidden()
-  await page.getByRole('button', { name: '发送到设备', exact: true }).click()
+  await page.getByRole('button', { name: '蓝牙发送', exact: true }).click()
   await expect(page.locator('.device-summary strong')).toHaveText('E2E Fixture')
   const send = page.getByRole('dialog', { name: '发送页面' })
   await expect(send.getByRole('note')).toContainText('设备只会显示预览中可见的内容')
@@ -1036,7 +1034,7 @@ test('static pages exclude runtime controls and block manually pasted device var
   await expect(page.getByRole('button',{name:'插入变量',exact:true})).toHaveCount(0)
   await page.getByRole('textbox',{name:'富文本内容',exact:true}).fill('{{temperature}}')
   await expect(page.getByRole('note')).toContainText('静态页面不能包含动态控件或变量')
-  await expect(page.getByRole('button',{name:'发送到设备',exact:true})).toBeDisabled()
+  await expect(page.getByRole('button',{name:'蓝牙发送',exact:true})).toBeDisabled()
   await page.getByRole('textbox',{name:'富文本内容',exact:true}).fill('普通文字')
   await expect(page.getByRole('note')).toHaveCount(0)
   await savePage(page)
@@ -1074,7 +1072,7 @@ for(const mode of ['dynamic','host-dynamic']) test(`phone creation selects ${mod
   }
   await expect(page.getByRole('button',{name:'选择',exact:true})).toHaveAttribute('aria-pressed','true')
   await expect(page.getByLabel('自由画笔画布')).toHaveCount(0)
-  await expect(page.getByRole('button',{name:'发送到设备',exact:true})).toBeDisabled()
+  await expect(page.getByRole('button',{name:'蓝牙发送',exact:true})).toBeDisabled()
 })
 
 for(const kind of ['calendar','clock']) test(`${kind} cannot send or store a custom dynamic page, even with a connected device`,async({page})=>{
@@ -1087,7 +1085,7 @@ for(const kind of ['calendar','clock']) test(`${kind} cannot send or store a cus
   await expect(page.locator('.device-summary strong')).toHaveText('E2E Fixture')
   await expect(page.locator('.native-template-title span')).toContainText('设备动态页面')
   await expect(page.getByRole('note')).toContainText('定制动态页面暂不支持保存到设备')
-  await expect(page.getByRole('button',{name:'发送到设备',exact:true})).toBeDisabled()
+  await expect(page.getByRole('button',{name:'蓝牙发送',exact:true})).toBeDisabled()
   await expect(page.getByLabel('保存到槽位',{exact:true})).toHaveCount(0)
   await expect(page.getByLabel('发送时保存到设备槽',{exact:true})).toHaveCount(0)
   const before=await page.evaluate(()=>(window as any).__inktagImageCommands.slice())
@@ -1390,7 +1388,7 @@ for (const failure of ['invalid-json', 'invalid-document', 'geometry-mismatch', 
     await expect(page.locator('footer [role="status"]')).toContainText('原稿不会被覆盖')
     await expect(page.getByRole('button', { name: '保存作品', exact: true })).toBeDisabled()
     await expect(page.getByRole('button', { name: '下载 PNG', exact: true })).toBeDisabled()
-    await expect(page.getByRole('button', { name: '发送到设备', exact: true })).toBeDisabled()
+    await expect(page.getByRole('button', { name: '蓝牙发送', exact: true })).toBeDisabled()
     await page.keyboard.press('ControlOrMeta+s')
     await expect(page.getByRole('dialog', { name: '保存作品' })).toHaveCount(0)
     expect(await libraryRecords(page, table)).toEqual(failure === 'missing' ? [] : [record])
@@ -1448,7 +1446,7 @@ test('connected device asks only for page type and uses its screen, ignoring tem
   await expect(page.getByLabel('创作画板')).toBeVisible({ timeout: 15_000 })
   await expect(page.locator('.native-template-title span')).toContainText('400 × 300 · 三色')
   await expect(page.locator('.native-template-title span')).toContainText('静态页面')
-  await expect(page.getByRole('button',{name:'发送到设备',exact:true})).toBeEnabled()
+  await expect(page.getByRole('button',{name:'蓝牙发送',exact:true})).toBeEnabled()
 })
 
 test('storage upgrade retires old editor documents but preserves current pages, assets and device records', async ({ page }) => {
@@ -1626,6 +1624,7 @@ test('compact timetable exposes in-canvas row and column editing without wrappin
 
 test('mobile editor keeps the canvas foremost and opens controls or properties on demand', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => Object.defineProperty(navigator, 'userAgentData', { value: { mobile: true } }))
   await page.goto('/#/create/canvas/schedule-week?width=400&height=300')
   await expect(page.getByLabel('创作画板')).toBeVisible({ timeout: 15_000 })
   const header = page.locator('.leafer-lab > .native-template-header')
@@ -1634,15 +1633,17 @@ test('mobile editor keeps the canvas foremost and opens controls or properties o
   await expect(header.getByRole('textbox', { name: '页面名称' })).toHaveCount(0)
   await expect(header.locator('.native-template-title strong')).toHaveText('一周课表')
   await expect(header.locator('.native-template-title span')).toContainText('400 × 300')
-  await expect(header.getByRole('button', { name: '发送到设备' })).toBeVisible()
-  await expect(header.getByRole('button', { name: '发送到设备' })).toBeEnabled()
+  await expect(header.getByRole('button', { name: '蓝牙发送' })).toBeVisible()
+  await expect(header.getByRole('button', { name: '蓝牙发送' })).toBeEnabled()
+  await expect(header.getByRole('button', { name: 'NFC 发送', exact: true })).toHaveCount(0)
+  await expect(header.getByRole('button', { name: '连接设备', exact: true })).toHaveCount(0)
   await expect(header.getByRole('button', { name: '载入草稿' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '载入草稿' })).toHaveCount(0)
   const headerGeometry = await header.evaluate(element => {
     const back = element.querySelector('a.icon-button')!.getBoundingClientRect()
     const title = element.querySelector('.native-template-title')!.getBoundingClientRect()
     const titleSize = Number.parseFloat(getComputedStyle(element.querySelector('.native-template-title strong')!).fontSize)
-    const send = element.querySelector('button[aria-label="发送到设备"]')!.getBoundingClientRect()
+    const send = element.querySelector('button[aria-label="蓝牙发送"]')!.getBoundingClientRect()
     return { oneRow: [title, send].every(box => Math.abs(box.top + box.height / 2 - back.top - back.height / 2) <= 2), order: back.right <= title.left && title.right <= send.left, fits: element.scrollWidth <= window.innerWidth, backSize: back.width, titleSize, backTitleGap: Math.round(title.left - back.right) }
   })
   expect(headerGeometry).toEqual({ oneRow: true, order: true, fits: true, backSize: 44, titleSize: 16, backTitleGap: 10 })
@@ -1676,7 +1677,7 @@ test('mobile editor keeps the canvas foremost and opens controls or properties o
   await dock.getByRole('button', { name: '打开编辑面板' }).click()
   await expect(properties).toBeVisible()
   await dock.getByRole('tab', { name: '控件与图层' }).click()
-  await controls.getByRole('button', { name: '文字', exact: true }).click()
+  await controls.getByRole('button', { name: '文本框', exact: true }).click()
   await expect(controls).toBeHidden()
   await expect(dock.getByRole('button', { name: '打开编辑面板' })).toBeVisible()
   await dock.getByRole('button', { name: '打开编辑面板' }).click()

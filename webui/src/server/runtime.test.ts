@@ -44,6 +44,16 @@ describe('deployment runtime detection', () => {
     expect(state.capabilities?.serverVersion).toBe('1.0.0')
   })
 
+  it.each(['ink-tag', 'ink-tag-webui-dev'])('skips the server probe on GitHub Pages (%s)', async project => {
+    let requests = 0
+    const state = await detectRuntime(`https://solar2ain.github.io/${project}/#/create`, async () => {
+      requests += 1
+      return jsonResponse({})
+    })
+    expect(state.mode).toBe('static')
+    expect(requests).toBe(0)
+  })
+
   it('falls back to browser storage on a static host', async () => {
     const state = await detectRuntime('https://example.test/ink-tag/#/', async () => new Response('<html />', {
       status: 200,

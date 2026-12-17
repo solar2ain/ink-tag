@@ -279,11 +279,13 @@ describe('InkTag Type 2 volatile NDEF', () => {
   }
 
   it.each([
-    { width: 250, color: 3, validUid: true },
-    { width: 248, color: 3, validUid: true },
-    { width: 250, color: 2, validUid: true },
-    { width: 250, color: 3, validUid: false },
-  ])('checks the live Type 4 target after Type 2 screen recognition ($width, $color, UID $validUid)', async ({ width, color, validUid }) => {
+    { width: 250, color: 3, validUid: true, prepared: false },
+    { width: 248, color: 3, validUid: true, prepared: false },
+    { width: 250, color: 2, validUid: true, prepared: false },
+    { width: 250, color: 3, validUid: false, prepared: false },
+    { width: 248, color: 2, validUid: true, prepared: true },
+    { width: 248, color: 2, validUid: false, prepared: true },
+  ])('checks the live Type 4 target after Type 2 recognition ($width, $color, UID $validUid, prepared $prepared)', async ({ width, color, validUid, prepared }) => {
     const otherUid = Uint8Array.of(4, 2, 3, 4, 5, 6, 7)
     const height = 122
     const describeScreen = (tagUid: Uint8Array, w: number, palette: number) => ok(
@@ -320,11 +322,14 @@ describe('InkTag Type 2 volatile NDEF', () => {
       const { screen } = reading
       if (!screen) throw new Error('Expected Type 2 screen parameters')
       const frame = { width: screen.width, height: screen.height, data: new Uint8ClampedArray(screen.width * screen.height * 4).fill(255) }
-      const sending = useSerialTag(port, { kind: 'image', frame, color: screen.color }, undefined, signal, vi.fn())
+      const prepareFrame = vi.fn(async ({ width, height }: { width: number; height: number }) =>
+        ({ width, height, data: new Uint8ClampedArray(width * height * 4).fill(255) }))
+      const sending = useSerialTag(port, prepared ? { kind: 'image', prepareFrame } : { kind: 'image', frame, color: screen.color },
+        undefined, signal, vi.fn())
       if (!validUid) {
         await expect(sending).rejects.toThrow('未通过 InkTag 身份核对')
         expect(commands).toEqual([0xd1])
-      } else if (width !== frame.width || color !== screen.color) {
+      } else if (!prepared && (width !== frame.width || color !== screen.color)) {
         await expect(sending).resolves.toMatchObject({
           screen: { width, height, color },
           outcome: expect.stringContaining('再次点击「NFC 传图」'),
@@ -333,9 +338,11 @@ describe('InkTag Type 2 volatile NDEF', () => {
       } else {
         await expect(sending).resolves.toMatchObject({ uid: otherUid, tagType: 'Type 4', outcome: expect.stringContaining('9000') })
         expect(commands[0]).toBe(0xd1)
-        expect(commands.slice(1, -1)).toEqual(Array(Math.ceil(Math.ceil(250 / 4) * height / 250)).fill(0xd2))
+        expect(commands.slice(1, -1)).toEqual(Array(Math.ceil(Math.ceil(width / 4) * height / 250)).fill(0xd2))
         expect(commands.at(-1)).toBe(0xd4)
       }
+      if (prepared && validUid) expect(prepareFrame).toHaveBeenCalledExactlyOnceWith({ width, height, color })
+      else expect(prepareFrame).not.toHaveBeenCalled()
     } finally {
       for (const spy of [run, select, setup, isoFrame]) spy.mockRestore()
     }

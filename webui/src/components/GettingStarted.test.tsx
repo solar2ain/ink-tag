@@ -51,7 +51,7 @@ describe('getting started and public links', () => {
     expect(host.querySelectorAll('.guide-figures img')).toHaveLength(2)
     expect(host.textContent).toContain('选择课程表模板')
     expect(host.textContent).toContain('编辑课程并发送')
-    expect(host.textContent).toContain('发送到设备')
+    expect(host.textContent).toContain('蓝牙发送')
     expect(host.textContent).toContain('再点击单元格修改课程和时间')
     expect(host.textContent).not.toContain('发图片')
     expect(Array.from(host.querySelectorAll('.guide-figures img')).map(img => img.getAttribute('src')))

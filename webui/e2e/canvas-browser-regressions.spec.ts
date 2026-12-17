@@ -11,6 +11,43 @@ async function open(page: Page, template: string, mode = 'static') {
   await page.goto(`/#/create/canvas/${template}?width=400&height=300&pageMode=${mode}`)
   await expect(page.getByLabel('创作画板')).toBeVisible({ timeout: 15000 })
 }
+
+for (const width of [1280, 740]) test(`desktop canvas can choose an NFC reader without a BLE connection at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 800 })
+  await page.addInitScript(() => Object.defineProperty(navigator, 'serial', { value: {
+    getPorts: async () => [],
+    requestPort: async () => {
+      document.documentElement.dataset.nfcChooser = 'opened'
+      throw new DOMException('Cancelled', 'NotFoundError')
+    },
+  } }))
+  await open(page, 'blank')
+  const header = page.locator('.native-template-header')
+  const bluetooth = header.getByRole('button', { name: '蓝牙发送', exact: true })
+  const nfc = header.getByRole('button', { name: 'NFC 发送', exact: true })
+  await expect(bluetooth.locator('span')).toBeVisible()
+  await expect(nfc.locator('span')).toBeVisible()
+  const positions = await Promise.all([bluetooth.boundingBox(), nfc.boundingBox()])
+  expect(positions[0]!.x + positions[0]!.width).toBeLessThan(positions[1]!.x)
+  expect(positions[0]!.y).toBe(positions[1]!.y)
+  await expect(header.getByRole('button', { name: '连接设备', exact: true })).toHaveCount(0)
+  await nfc.click()
+  await expect(page.locator('html')).toHaveAttribute('data-nfc-chooser', 'opened')
+  await expect(page.getByRole('dialog', { name: 'NFC 发送' })).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: '发送页面' })).toHaveCount(0)
+  await expect(nfc).toBeEnabled()
+})
+
+test('desktop canvas explains the reader requirement when Web Serial is unavailable', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.addInitScript(() => Object.defineProperty(navigator, 'serial', { value: undefined }))
+  await open(page, 'blank')
+  await page.getByRole('button', { name: 'NFC 发送', exact: true }).click()
+  const operation = page.getByRole('dialog', { name: 'NFC 发送' })
+  await expect(operation.getByRole('alert')).toContainText('Web Serial')
+  await operation.getByRole('button', { name: '关闭', exact: true }).click()
+  await expect(operation).toHaveCount(0)
+})
 async function expectFullWidthActions(actions: Locator) {
   await expect(actions.getByRole('button')).toHaveCount(2)
   const layout = await actions.evaluate(group => {

@@ -57,9 +57,11 @@ export function templateDocument(id: string, requestedWidth?: number, requestedH
   fitRecipeControls(widgets,width,height,recipe,Boolean(compact))
   if (variant !== recipe) shapePhotoLayout(widgets, variant, template.name)
   const { fontFamily, fontSize } = defaultCreationTypography(width, height)
+  const large = Math.max(width, height) > 400 || Math.min(width, height) > 300
   for (const widget of widgets) if (['text','list','todo','table'].includes(widget.kind ?? '')) {
     widget.style.fontFamily = fontFamily
-    widget.style.fontSize = Math.max(1, Math.floor(widget.style.fontSize / fontSize)) * fontSize
+    const pixelSize = Math.max(1, Math.floor(widget.style.fontSize / fontSize)) * fontSize
+    widget.style.fontSize = large ? Math.min(2 * fontSize, pixelSize) : pixelSize
   }
   return { version: 1, width, height, pageMode: 'static', colorMode: 2, footerInset: 0, widgets }
 }

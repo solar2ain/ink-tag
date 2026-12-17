@@ -42,13 +42,17 @@ import { documentKind } from '../../data/documentLibrary'
 import { pageModeLabels, pageModeNotices, staticContentNotice } from '../../data/pageMode'
 import { SaveDocumentDialog, type SaveDocumentChoice } from '../../components/SaveDocumentDialog'
 import { SendCanvasDialog } from '../../components/SendCanvasDialog'
+import { NfcOperationDialog } from '../../components/NfcOperationDialog'
 import { inktagClient } from '../../protocol/client'
 import { useDeviceStore } from '../../store/device'
 import { canvasSizeForScreen } from '../../protocol/screen'
 import { imageCanvasSize } from '../../image/orientation'
+import { adaptFrameToSize } from '../../image/canvasFit'
+import { isMobileDevice } from '../../layout'
+import { useNfcOperation } from '../../nfc/useNfcOperation'
 import { builtInScreenProfiles, findScreenProfileForDevice } from '../../data/screenProfiles'
 import type { ImageSlotContentType } from '../../types'
-import { ArrowLeft, Bluetooth, Type, ImagePlus, Images, Table2, ListTodo, List, Undo2, Redo2, MousePointer2, Hand, Pencil, Eraser, ZoomIn, ZoomOut, Maximize2, Save, Download, Send, LoaderCircle, Eye, CalendarDays, Clock3, QrCode, Minus, ChevronUp, ChevronDown, SquareDashedMousePointer, SlidersHorizontal, Trash2, Shapes, Sticker, Copy, RectangleHorizontal, RectangleVertical } from 'lucide-react'
+import { ArrowLeft, Type, ImagePlus, Images, Table2, ListTodo, List, Undo2, Redo2, MousePointer2, Hand, Pencil, Eraser, ZoomIn, ZoomOut, Maximize2, Save, Download, Nfc, Send, LoaderCircle, Eye, CalendarDays, Clock3, QrCode, Minus, ChevronUp, ChevronDown, SquareDashedMousePointer, SlidersHorizontal, Trash2, Shapes, Sticker, Copy, RectangleHorizontal, RectangleVertical } from 'lucide-react'
 import '../../styles.css'
 import '../../studio.css'
 import './style.css'
@@ -110,6 +114,8 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
   const initialMobilePanel = core.selectedWidgets.length ? 'properties' : lastMobilePanel.current
   const openMobilePanel = (panel = initialMobilePanel) => { lastMobilePanel.current = panel; setMobilePanel(panel) }
   const [sendDialog, setSendDialog] = useState(false)
+  const nfc = useNfcOperation()
+  const showNfcSend = !isMobileDevice(navigator)
   const [effectDialog, setEffectDialog] = useState(false)
   const [editingCell, setEditingCell] = useState<Selection | null>(null)
   const [pointerActive, setPointerActive] = useState(false)
@@ -227,7 +233,7 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
       refresh(n => n + 1)
     }
   }, [core, embedded, outputReady, screenKey, panelColor])
-  const resizePrompt = embedded && outputReady && screenKey && screenKey !== handledScreen && !matchesPanel && !saveDialog && !effectDialog && !sendDialog ? panelSize : null
+  const resizePrompt = embedded && outputReady && screenKey && screenKey !== handledScreen && !matchesPanel && !saveDialog && !effectDialog && !sendDialog && !nfc.operation ? panelSize : null
   const panelPpi = matchesPanel && screen
     ? estimateCreationPpi(screen.width, screen.height, Number(findScreenProfileForDevice(builtInScreenProfiles, screen)?.size))
     : estimateCreationPpi(core.doc.width, core.doc.height)
@@ -462,23 +468,20 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
     setEditingCell(next && core.selection?.id === target.id ? { ...core.selection } : null)
   }
   const openSave = () => { if (outputReady) setSaveDialog(true) }
-  const connectDevice = async () => {
-    if (!navigator.bluetooth) { setNotice('当前浏览器不支持蓝牙连接。'); return }
-    await inktagClient.connect({ onlyInkTag: true })
-    if (useDeviceStore.getState().connection === 'error') setNotice('连接设备失败，请重试。')
-  }
   const openSend = async () => {
-    if (embedded && document.documentElement.classList.contains('mobile-layout')) {
-      if (connectingDevice) return
-      if (connection !== 'connected') {
-        await connectDevice()
-        const status = useDeviceStore.getState().connection
-        if (status !== 'connected' && status !== 'connecting') return
-      }
-      try { await inktagClient.waitForPasswordAuthorization() } catch { return }
-      const current = useDeviceStore.getState()
-      if (current.connection !== 'connected') return
-      if (!current.screen) { setNotice('尚未读取设备屏幕配置，请稍后再试。'); return }
+    if (connectingDevice) return
+    if (connection !== 'connected') {
+      if (!navigator.bluetooth) { setNotice('当前浏览器不支持蓝牙连接。'); return }
+      await inktagClient.connect({ onlyInkTag: true })
+      const status = useDeviceStore.getState().connection
+      if (status === 'error') setNotice('连接设备失败，请重试。')
+      if (status !== 'connected' && status !== 'connecting') return
+    }
+    try { await inktagClient.waitForPasswordAuthorization() } catch { return }
+    const current = useDeviceStore.getState()
+    if (current.connection !== 'connected') return
+    if (!current.screen) { setNotice('尚未读取设备屏幕配置，请稍后再试。'); return }
+    if (embedded) {
       const physical = canvasSizeForScreen(current.screen)
       const target = imageCanvasSize(core.doc.width, core.doc.height, physical)
       if ((core.doc.width !== target.width || core.doc.height !== target.height) &&
@@ -525,6 +528,15 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
       return target
     } finally { bitmap.close() }
   }
+  const sendNfc = () => nfc.run('NFC 发送', {
+    kind: 'image',
+    prepareFrame: async screen => {
+      const canvas = await exportCanvas()
+      const context = canvas.getContext('2d')
+      if (!context) throw new Error('无法读取导出画布')
+      return adaptFrameToSize(context.getImageData(0, 0, canvas.width, canvas.height), screen)
+    },
+  })
   const download = async () => {
     try {
       const target = await exportCanvas()
@@ -697,9 +709,10 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
       <button className="button secondary" aria-label="保存作品" title={outputReady ? '保存为页面或模板' : restoreState === 'failed' ? '原稿读取失败，请返回资源库重试' : '正在准备画板'} disabled={!outputReady} onClick={openSave}><Save /><span>保存</span></button>
       <button className="button secondary" aria-label="下载 PNG" title="下载 PNG" disabled={!outputReady} onClick={() => void download()}><Download /><span>PNG</span></button>
       <button className="button secondary" aria-label="设备效果预览" title="设备效果预览" disabled={!outputReady} onClick={() => setEffectDialog(true)}><Eye /><span>设备效果</span></button>
-      {embedded && connection !== 'connected' && <button className="button secondary canvas-connect" aria-label="连接设备" title="连接设备"
-        disabled={connectingDevice} onClick={() => void connectDevice()}><Bluetooth /></button>}
-      <button className="button primary" aria-label="发送到设备" title={deviceBlockReason || (connectingDevice ? '正在连接设备' : '发送当前画面，无需先保存为页面')} disabled={!deviceReady || connectingDevice} aria-busy={connectingDevice} onClick={() => void openSend()}>{connectingDevice ? <LoaderCircle className="spin" /> : <Send />}<span>发送到设备</span></button>
+      <button className="button primary canvas-ble-send" aria-label="蓝牙发送" title={deviceBlockReason || (connectingDevice ? '正在连接设备' : '通过蓝牙发送当前画面')} disabled={!deviceReady || connectingDevice} aria-busy={connectingDevice} onClick={() => void openSend()}>{connectingDevice ? <LoaderCircle className="spin" /> : <Send />}<span>蓝牙发送</span></button>
+      {showNfcSend && <button className="button secondary canvas-nfc-send" aria-label="NFC 发送"
+        title={deviceBlockReason || '通过 NFC 读卡器直接刷新屏幕'} disabled={!deviceReady || nfc.operation?.busy}
+        onClick={() => void sendNfc()}><Nfc /><span>NFC 发送</span></button>}
     </header>
     {showPageModeNotice && <p className="page-mode-notice" role="note">{pageMode === 'dynamic' ? '仅本机预览，可保存或导出 PNG。暂不支持写入设备。' : pageMode === 'host-dynamic' ? '导出任务后，由在线主机通过蓝牙定时更新。' : deviceBlockReason}</p>}
     <nav className="canvas-view-toolbar lab-toolbar" aria-label="画板工具栏">
@@ -907,5 +920,6 @@ export function Lab({ imageDraft, initialTemplateId = 'calendar-native', initial
       contentType={['schedule', 'todo', 'business', 'wifi'].includes(pageKind) ? pageKind as ImageSlotContentType : 'page'}
       notice={clippedText ? '有文字超出文本框，设备只会显示预览中可见的内容。' : undefined}
       canSend={() => outputReady && canSendDocument(core.doc)} message={setNotice} close={() => setSendDialog(false)} />}
+    {nfc.operation && <NfcOperationDialog operation={nfc.operation} close={nfc.close} />}
   </main>
 }
