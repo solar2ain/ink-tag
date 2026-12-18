@@ -253,7 +253,7 @@ def install(backend, source: Path, receipt: Path, image: bytes, expected_jedec: 
     result = dict(schema='inktag-tlsr-bin-flash-v1', status='BIN-NOT-WRITTEN',
                   imageSha256=sha(image), writtenBytes=None, readbackSha256=None,
                   jedec=expected_jedec.hex().upper(), readbackRequested=output is not None and confirm_readback is None,
-                  wholeChipResetRequested=False, hardwareBootObserved=False,
+                  wholeChipResetRequested=False, hardwareBootObserved=False, stage0ReadbackMatched=False,
                   upperFlashTouched=len(image)>BASE_BYTES, writeRetryAllowed=False,
                   writeTransportError=None)
 
@@ -333,8 +333,20 @@ def install(backend, source: Path, receipt: Path, image: bytes, expected_jedec: 
         save()
         verify = output is not None and (confirm_readback is None or confirm_readback(port, len(image)))
         if not verify:
+            # Even a single corrupted Stage0 byte can prevent both normal boot
+            # and BLE Recovery. Check the complete native bootstrap before reset.
+            stage0 = image[:struct.unpack_from('<I', image, 24)[0] + 4]
+            readback = io.BytesIO()
+            backend.InkTagSetExpectedReadback(stage0)
+            if not backend.FlashReadBlock(port, readback, 0, len(stage0)) or readback.getvalue() != stage0:
+                result['status'] = 'BIN-STAGE0-READBACK-FAILED'
+                save()
+                print('Stage0 readback failed; no startup reset.', flush=True)
+                return False
+            result['stage0ReadbackMatched'] = True
+            save()
             completed = True
-            print(f'BIN-WRITTEN-NOT-VERIFIED: {len(image)} bytes; starting the device without complete readback.', flush=True)
+            print(f'BIN-WRITTEN-NOT-VERIFIED: {len(image)} bytes; Stage0 matched, full readback skipped.', flush=True)
             return True
         result['readbackRequested'] = True
         save()
@@ -346,7 +358,7 @@ def install(backend, source: Path, receipt: Path, image: bytes, expected_jedec: 
         if output.read_bytes() != image:
             return False
         completed = True
-        result.update(status='BIN-READBACK-MATCHED', readbackSha256=sha(image))
+        result.update(status='BIN-READBACK-MATCHED', readbackSha256=sha(image), stage0ReadbackMatched=True)
         save()
         print(f'BIN-READBACK-MATCHED: {len(image)} bytes; SHA256=' + sha(image), flush=True)
         return True

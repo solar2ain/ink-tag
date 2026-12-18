@@ -741,7 +741,9 @@ static const inktag_tlsr_board_profile_t s_hsel3266q =
         INKTAG_HSEL3266Q_VERIFIED_FLASH_WINDOW_BYTES,
         PM_PIN_UP_DOWN_FLOAT, true);
 static const inktag_tlsr_board_profile_t s_hsel3750q =
-    SMALL_Q_PROFILE(INKTAG_HSEL3750Q, 0u, INKTAG_HSEL3750Q_VERIFIED_FLASH_WINDOW_BYTES,
+    SMALL_Q_PROFILE(INKTAG_HSEL3750Q,
+        INKTAG_TLSR_BOARD_OTA_RECOVERY_QUALIFIED,
+        INKTAG_HSEL3750Q_VERIFIED_FLASH_WINDOW_BYTES,
         PM_PIN_UP_DOWN_FLOAT, true);
 static const inktag_tlsr_board_profile_t s_hsel5101200 = {
     .epd_mosi = INKTAG_HSEL5101200_EPD_MOSI_GPIO,

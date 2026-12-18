@@ -1688,7 +1688,7 @@ def main() -> None:
         install_bin(backend,source,receipt,image,expected_flash_jedec,
                     output=post_verify[0] if post_verify else None,progress=_FlashWriteProgress,
                     expected_context_sha=review.get('companion_sha256'),
-                    confirm_readback=(lambda port, size: confirm_post_write_readback(port, size, default=False))
+                    confirm_readback=(lambda port, size: confirm_post_write_readback(port, size, default=True))
                     if ask_readback else None)
     elif post_verify:
         if expected_flash_jedec is None or verify_file or single_pass_read or verify_stride != 1:

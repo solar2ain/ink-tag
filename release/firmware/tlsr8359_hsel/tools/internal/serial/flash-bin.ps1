@@ -2,10 +2,11 @@
 param(
     [Parameter(HelpMessage='Complete512-KiB or qualified1-MiB bin from generate-bin.ps1. Written unchanged at address0. Signed Pro needs only BIN; unsigned Base also requires the matching same-name JSON beside it.')][Alias('Firmware','File')][string]$Bin = '',
     [Parameter(HelpMessage='Required exact CH340 serial port, e.g. COM13.')][string]$Port = '',
-    [Parameter(HelpMessage='Always verify complete readback on the same halted connection. Otherwise interactive runs ask after writing; -NonInteractive defaults to write only.')][switch]$Verify,
+    [Parameter(HelpMessage='Always verify complete readback on the same halted connection. Interactive runs default to complete readback. -NonInteractive without -Verify checks Stage0 before reset.')][switch]$Verify,
     [Parameter(HelpMessage='Confirm replacing identity/calibration, Pro, credentials and data inside the complete bin extent without prompting.')][switch]$Yes,
     [Parameter(HelpMessage='UART/SWS baud; 0 uses the selected board registered write baud. Explicit overrides still require a representable hardware divider.')][ValidateSet(0,460800,576000,921600)][int]$Baud = 0,
-    [Parameter(HelpMessage='Repair mode: capture at921600, use maintained exact-UID/JEDEC checks to prepare a halted24MHz/460800 programming link. Reads no old Flash array; firmware still starts at its normal clock.')][switch]$PrepareClock24,
+    [Parameter(HelpMessage='Repair mode: use exact-UID/JEDEC checks to prepare a halted 24 MHz/460800 programming link. Firmware starts at its normal clock.')][switch]$PrepareClock24,
+    [Parameter(HelpMessage='Initial capture baud for -PrepareClock24. Use 460800 if 921600 capture is unreliable.')][ValidateSet(460800,921600)][int]$CaptureBaud = 921600,
     [Parameter(HelpMessage='Optional supported Flash JEDEC override when the actual part differs from the bin board registration. Actual part/status are still checked.')][ValidatePattern('^$|^(EB6013|EB6014|856013)$')][string]$FlashJedec = '',
     [Parameter(HelpMessage='Initial SWS detection window, in milliseconds.')][ValidateRange(1000,120000)][int]$ActivationMs = 30000,
     [Parameter(HelpMessage='RTS-to-RESET pulse, in milliseconds; requires the physical reset wire.')][ValidateRange(50,2000)][int]$ResetPulseMs = 500,
@@ -80,9 +81,13 @@ try {
         $PrepareClock24 = $true
     }
     if ($PrepareClock24 -and $Baud -ne 460800) { throw '-PrepareClock24 requires -Baud 460800; no device accessed.' }
+    if ($PSBoundParameters.ContainsKey('CaptureBaud') -and !$PrepareClock24) { throw '-CaptureBaud requires -PrepareClock24; no device accessed.' }
     $review | Add-Member -MemberType NoteProperty -Name selected_uart_baud -Value $Baud
     $review | Add-Member -MemberType NoteProperty -Name selected_activation_ms -Value $ActivationMs
     $review | Add-Member -MemberType NoteProperty -Name prepare_clock24 -Value ([bool]$PrepareClock24)
+    $allow32mLink=$review.board -eq 'hs_nebular420' -and !$PSBoundParameters['Baud'] -and !$PSBoundParameters.ContainsKey('CaptureBaud')
+    $initialCaptureBaud=if ($allow32mLink) { 576000 } else { $CaptureBaud }
+    if ($PrepareClock24) { $review | Add-Member -MemberType NoteProperty -Name capture_uart_baud -Value $initialCaptureBaud }
     if ($DryRun) { $review | ConvertTo-Json -Depth 8; exit 0 }
     if (!$FlashJedec) { $FlashJedec=[string]$review.flash_contract.flashJedecId }
     if (!$FlashJedec) { throw 'No registered Flash model; supply the actual supported -FlashJedec. No device accessed.' }
@@ -95,9 +100,9 @@ try {
     Write-InkTagTerminalMessage ($impact -f $review.write_range) -Level WARNING
     $askReadback = !$NonInteractive -and !$PSBoundParameters.ContainsKey('Verify')
     if ($askReadback) {
-        Write-InkTagTerminalMessage (Get-InkTagFlashText 'You can choose complete readback after writing.' '写入完成后可选择是否完整回读。')
+        Write-InkTagTerminalMessage (Get-InkTagFlashText 'Complete readback is selected by default after writing.' '写入后默认执行完整回读，可手动跳过。')
     } elseif ($Verify) { Write-InkTagTerminalMessage 'Write once, then compare the entire bin extent before final reset.' }
-    else { Write-InkTagTerminalMessage 'Write only; no readback. Result will be WRITTEN-NOT-VERIFIED.' -Level WARNING }
+    else { Write-InkTagTerminalMessage 'Only Stage0 will be checked before reset. Result will be WRITTEN-NOT-VERIFIED.' -Level WARNING }
     if (!$Yes) {
         Write-Host ''
         $answer=Read-Host -Prompt (Get-InkTagFlashText 'Continue? [y/N]' '确认继续？[y/N]')
@@ -117,10 +122,8 @@ try {
     $writeActivationMs=$ActivationMs
     if ($PrepareClock24) {
         $uidFile=Join-Path $directory 'programming-link.json'
-        $allow32mLink=$review.board -eq 'hs_nebular420' -and !$PSBoundParameters['Baud']
         Write-InkTagTerminalMessage 'Preparing a stopped UART/SWS link and checking UID/JEDEC. No Factory/Settings/App pre-read or Flash erase/program.'
-        $captureBaud=if ($allow32mLink) { '576000' } else { '921600' }
-        $identifyOptions=@($backend,'--port',$resolvedPort,'--baud',$captureBaud,'--activation-ms',"$ActivationMs",'--reset-pulse-ms',"$ResetPulseMs",'--clock-mhz','0','--samples','3','--uid-output',$uidFile,'--expected-jedec',$FlashJedec.ToUpperInvariant(),'--halted-program-clock24','--hold-cpu')
+        $identifyOptions=@($backend,'--port',$resolvedPort,'--baud',"$initialCaptureBaud",'--activation-ms',"$ActivationMs",'--reset-pulse-ms',"$ResetPulseMs",'--clock-mhz','0','--samples','3','--uid-output',$uidFile,'--expected-jedec',$FlashJedec.ToUpperInvariant(),'--halted-program-clock24','--hold-cpu')
         if ($allow32mLink) { $identifyOptions+='--allow-32m-program-link' }
         if ($RetryDetect) { $identifyOptions+=@('--retry-detect','--detect-timeout',"$DetectTimeoutSeconds") }
         $identifyPreference=$ErrorActionPreference
