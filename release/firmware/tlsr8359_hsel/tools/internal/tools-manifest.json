@@ -4,9 +4,9 @@
   "chip": "tlsr8359",
   "buildTarget": "tlsr8359_hsel",
   "brand": "hsel",
-  "buildId": "private-capture-location-20261130",
+  "buildId": "tlsr-0234-emergency-20261218",
   "toolsVersion": "0.2.2.10",
-  "sourceCommit": "514667530b7911f24a931b50a323c096d98f1fe1",
+  "sourceCommit": "f9f94bcce76282087966fed90d462b87ee9681b5",
   "firmwareIncluded": false,
   "firmware": null,
   "layout": null,
@@ -282,8 +282,8 @@
       "sha256": "935caf0ceaa39c420d503ed94e8d10521eabee9f21e83ff454e052037cf6d024"
     },
     "python/tlsr_bin_flash.py": {
-      "bytes": 23192,
-      "sha256": "cba745fbe989e44a52f9b3437a9a9c12991128bcead50ca49545a83a1e420eaa"
+      "bytes": 23937,
+      "sha256": "8fcd3eb1fd2f7ca7b6c1ebde03f4fd3318f3c8429cc2e8720e3a43497af44b2b"
     },
     "python/tlsr_factory_config.py": {
       "bytes": 3085,
@@ -374,8 +374,8 @@
       "sha256": "c7aabba209430658e2d4d25d74ef901ea17b5f4424a370dca91fe6532344b847"
     },
     "serial/flash-bin.ps1": {
-      "bytes": 15860,
-      "sha256": "101c8fb764cb4bf00fb188acb32365977acd8405a57ed9b83ec3076f392253c7"
+      "bytes": 16367,
+      "sha256": "acac845941781ba85ef660b194892e59e3adc3d5c8b1752383f35dbe2b193c88"
     },
     "serial/flash.ps1": {
       "bytes": 11911,
@@ -434,8 +434,8 @@
       "sha256": "eafec7894c21f44bae8803eed3f34de7b2b42d6c1fe63c3ee834b56439c46201"
     },
     "serial/tlsr825x-early-activate.py": {
-      "bytes": 84266,
-      "sha256": "4c8f1f6b11ebd0a06b1b36477a16fec23222116d75c145e1f91778d02877861f"
+      "bytes": 84265,
+      "sha256": "732364f342a3f2b50934474ea445df0698a9a51a44e28ae2a1de8758614e55be"
     },
     "serial/tlsr825x-flash-identify.py": {
       "bytes": 16457,
