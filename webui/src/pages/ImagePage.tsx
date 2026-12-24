@@ -32,6 +32,7 @@ import { imageCanvasSize } from '../image/orientation'
 import { imageCompareLabel, resolveImagePreviewLayer, type ImagePreviewMode } from '../image/previewMode'
 import { supportsWarmColors } from '../image/warmColors'
 import { paletteForColor } from '../image/processing'
+import { defaultImageContrast } from '../image/inktag_dither.js'
 import { canvasSizeForScreen, colorCode, resolutions } from '../protocol/screen'
 import { useShallow } from 'zustand/react/shallow'
 import { useDeviceStore } from '../store/device'
@@ -104,7 +105,7 @@ export function ImagePage() {
   const [nfcScreen, setNfcScreen] = useState<SerialScreen | null>(imageEditorDraft.nfcScreen)
   const [algorithm, setAlgorithm] = useState<ImageAlgorithm>(() => algorithmGroups.some(group => group.options.some(([id]) => id === imageEditorDraft.algorithm)) ? imageEditorDraft.algorithm : 'auto')
   const [preset, setPreset] = useState<(typeof processingPresets)[number][0]>(imageEditorDraft.preset)
-  const [contrast, setContrast] = useState(imageEditorDraft.contrast)
+  const [contrastOverride, setContrastOverride] = useState(imageEditorDraft.contrastOverride)
   const [brightness, setBrightness] = useState(imageEditorDraft.brightness)
   const [strength, setStrength] = useState(imageEditorDraft.strength)
   const [heavyInk, setHeavyInk] = useState(imageEditorDraft.heavyInk)
@@ -170,6 +171,7 @@ export function ImagePage() {
     const size = source && !nfcScreen ? imageCanvasSize(source.naturalWidth,source.naturalHeight,screenTarget) : screenTarget
     return {...(canvasTurned ? {width:size.height,height:size.width} : size),color:screenTarget.color}
   }, [source,screenTarget,canvasTurned,nfcScreen])
+  const contrast = contrastOverride ?? defaultImageContrast(preset, target.color)
   const palette = paletteForColor(target.color)
   const mode = colorModes.find(item => item.value === target.color)?.value
   const label = useMemo(() => caption?.text ? captionWidget(caption, target.width, target.height, mode) : undefined,
@@ -351,10 +353,10 @@ export function ImagePage() {
   useEffect(() => {
     Object.assign(imageEditorDraft, {
       caption, source, sourceUrl: sourceUrl.current, fileName, targetResolution, simulatedColor, nfcScreen,
-      algorithm, preset, brightness, contrast, strength, heavyInk, warmColors, rotationOffset, canvasTurned, fitMode, imageScale,
+      algorithm, preset, brightness, contrastOverride, strength, heavyInk, warmColors, rotationOffset, canvasTurned, fitMode, imageScale,
       pan: { ...pan }, workspacePan: { ...workspacePan }, previewZoom, previewMode,
     })
-  }, [caption, algorithm, brightness, canvasTurned, contrast, fileName, fitMode, heavyInk, imageScale, nfcScreen, pan, preset, previewMode, previewZoom, rotationOffset, simulatedColor, source, strength, targetResolution, warmColors, workspacePan])
+  }, [caption, algorithm, brightness, canvasTurned, contrastOverride, fileName, fitMode, heavyInk, imageScale, nfcScreen, pan, preset, previewMode, previewZoom, rotationOffset, simulatedColor, source, strength, targetResolution, warmColors, workspacePan])
 
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
@@ -629,7 +631,7 @@ export function ImagePage() {
               <label>抖动算法<select value={algorithm} onChange={(event) => { const next = event.target.value as ImageAlgorithm; setAlgorithm(next); if (!usesDirectStrength(next)) setStrength((value) => Math.min(value, 1)) }}>{algorithmGroups.map((group) => <optgroup key={group.label} label={group.label}>{group.options.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</optgroup>)}</select></label>
             </div>
             <ImageSlider label="亮度" name="图片亮度" value={brightness} display={`${brightness > 0 ? '+' : ''}${brightness}%`} min={-100} max={100} step={1} onChange={setBrightness} />
-            <ImageSlider label="对比度" value={contrast} display={contrast.toFixed(1)} min={.5} max={2} step={.1} onChange={setContrast} />
+            <ImageSlider label="对比度" value={contrast} display={contrast.toFixed(1)} min={.5} max={2} step={.1} onChange={setContrastOverride} />
             <ImageSlider label="抖动强度" value={strength} display={directStrength ? strength.toFixed(1) : `${Math.round(strength * 100)}%`} min={0} max={directStrength ? 5 : 1} step={directStrength ? .1 : .05} disabled={algorithm === 'none'} onChange={setStrength} />
             <div className="image-ink-modes">
               <label className="setting-check"><input type="checkbox" checked={heavyInk} onChange={(event) => setHeavyInk(event.target.checked)} />重色模式</label>

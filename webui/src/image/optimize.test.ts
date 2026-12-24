@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { algorithmGroups, calibratedPalette, directPreviewFrame, mixDitherStrength, restoreUncoveredPixels, usesDirectStrength } from './optimize'
+import { algorithmGroups, calibratedPalette, directPreviewFrame, mixDitherStrength, processingPresets, restoreUncoveredPixels, usesDirectStrength } from './optimize'
 import { legacyDitherFrame } from './dither'
 import { paletteForColor } from './processing'
 import { imageDefaults } from './defaults'
+import { defaultImageContrast } from './inktag_dither.js'
 import { imageEditorDraft } from './editorDraft'
 
 describe('calibrated image pipeline', () => {
@@ -16,8 +17,11 @@ describe('calibrated image pipeline', () => {
     expect(directPreviewFrame(frame, { ...defaults, algorithm: 'sierra3' })).toBeNull()
   })
   it('uses the visually reviewed photo defaults without reducing the algorithm choices', () => {
-    expect(imageDefaults).toEqual({ contrast: 1.1, strength: .8 })
-    expect(imageEditorDraft).toMatchObject({ ...imageDefaults, algorithm: 'auto', heavyInk: false })
+    expect(imageDefaults).toEqual({ strength: .8 })
+    expect(imageEditorDraft).toMatchObject({ ...imageDefaults, algorithm: 'auto', preset: 'auto', contrastOverride: null, heavyInk: false })
+    expect(processingPresets[0]).toEqual(['auto', 'InkTag 调色（默认）'])
+    expect([1, 2, 3, 4, 5, 10].map(color => defaultImageContrast('auto', color))).toEqual([1, 1.4, 1.4, 1, 1, 1])
+    expect([2, 3].map(color => defaultImageContrast('balanced', color))).toEqual([1, 1])
     const ids = algorithmGroups.flatMap(group => group.options.map(([id]) => id))
     expect(ids).toHaveLength(16)
     expect(new Set(ids).size).toBe(16)

@@ -140,6 +140,36 @@ function visitHilbert(width, height, visitor) {
   visit(0, 0, side, 0, 0, side, depth)
 }
 
+const FOUR_COLOR_PHOTO_CONTRAST = 1.1
+
+function defaultImageContrast(preset, color) {
+  return preset === 'auto' && (color === 2 || color === 3) ? 1.4 : 1
+}
+
+function prepareFourColorPhoto(image) {
+  validate(image)
+  const unit = value => Math.max(0, Math.min(1, value))
+  for (let offset = 0; offset < image.data.length; offset += 4) {
+    if (image.data[offset + 3] === 0) continue
+    const r = image.data[offset], g = image.data[offset + 1], b = image.data[offset + 2]
+    const warmth = Math.min(unit((r - b - 14) / 48), unit((r - g - 4) / 26), unit((g - b + 8) / 20))
+    if (warmth === 0) continue
+    const light = .2126 * r + .7152 * g + .0722 * b
+    // Protect shadows, near-white paper and colors already close to a pigment.
+    const headroom = Math.min(unit((light - 42) / 48), unit((248 - light) / 38), unit((b - 36) / 66))
+    const amount = .82 * (warmth * headroom)
+    const redLift = (255 - r) * .55 * amount
+    const blueReduction = b * .44 * amount
+    const huePosition = unit((g - b) / (r - b))
+    image.data[offset] = r + redLift
+    // Keep the middle channel near the source hue as the warm color gets stronger.
+    image.data[offset + 1] = g + .43 * (huePosition * redLift
+      - (1 - huePosition) * blueReduction)
+    image.data[offset + 2] = b - blueReduction
+  }
+  return image
+}
+
 function adjustBrightness(image, amount = 0) {
   validate(image)
   if (!Number.isFinite(amount) || amount < -100 || amount > 100) throw new RangeError('Invalid brightness')
@@ -153,6 +183,7 @@ function adjustBrightness(image, amount = 0) {
 function adjustContrast(image, factor) {
   validate(image)
   if (!Number.isFinite(factor) || factor < 0) throw new RangeError('Invalid contrast')
+  if (factor === 1) return image
   for (let i = 0; i < image.data.length; i += 4)
     for (let c = 0; c < 3; c++) image.data[i + c] = clip(128 + (image.data[i + c] - 128) * factor)
   return image
@@ -245,4 +276,4 @@ function ditherImage(image, algorithm, strength, mode, options = {}) {
   return finish()
 }
 
-export { adjustBrightness, adjustContrast, ditherImage }
+export { FOUR_COLOR_PHOTO_CONTRAST, adjustBrightness, adjustContrast, defaultImageContrast, ditherImage, prepareFourColorPhoto }

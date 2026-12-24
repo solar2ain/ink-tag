@@ -1,6 +1,5 @@
-import type { ProcessingPresetName } from 'epdoptimize'
 import type { ImageFitMode } from './crop'
-import type { ImageAlgorithm } from './optimize'
+import type { ImageAlgorithm, ImageProcessingPreset } from './optimize'
 import type { ImagePreviewMode } from './previewMode'
 import { imageDefaults } from './defaults'
 import type { SerialScreen } from '../nfc/serialTag'
@@ -14,8 +13,8 @@ export interface ImageEditorDraft {
   simulatedColor: number
   nfcScreen: SerialScreen | null
   algorithm: ImageAlgorithm
-  preset: ProcessingPresetName
-  contrast: number
+  preset: ImageProcessingPreset
+  contrastOverride: number | null
   brightness: number
   strength: number
   heavyInk: boolean
@@ -40,8 +39,8 @@ export const imageEditorDraft: ImageEditorDraft = {
   simulatedColor: 2,
   nfcScreen: null,
   algorithm: 'auto',
-  preset: 'balanced',
-  contrast: imageDefaults.contrast,
+  preset: 'auto',
+  contrastOverride: null,
   brightness: 0,
   strength: imageDefaults.strength,
   heavyInk: false,
