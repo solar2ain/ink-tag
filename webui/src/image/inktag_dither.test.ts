@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { adjustContrast, ditherImage } from './inktag_dither.js'
+import { adjustContrast, ditherImage, prepareFourColorPhoto } from './inktag_dither.js'
+
+it('lifts muted warm shades without tinting protected pixels', () => {
+  const protectedPixels = [
+    137, 137, 138, 255,
+    48, 95, 142, 255,
+    245, 242, 239, 255,
+    33, 22, 21, 255,
+    220, 48, 38, 255,
+    216, 151, 136, 0,
+  ]
+  const frame = { width: 7, height: 1, data: new Uint8ClampedArray([216, 151, 136, 255, ...protectedPixels]) }
+  prepareFourColorPhoto(frame)
+  expect(frame.data[0]).toBeGreaterThan(216)
+  expect(frame.data[2]).toBeLessThan(136)
+  expect(frame.data[3]).toBe(255)
+  expect([...frame.data.subarray(4)]).toEqual(protectedPixels)
+})
 
 const modes = ['blackWhiteColor', 'threeColor', 'fourColor', 'gray4Color', 'sixColor']
 const algorithms = ['none', 'floydSteinberg', 'atkinson', 'stucki', 'jarvis', 'burkes',

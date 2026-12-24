@@ -14,8 +14,8 @@ function renderCoolSwatch(color: number, rgb: readonly number[]) {
   const rgba = [...rgb, 255]
   for (let offset = 0; offset < frame.data.length; offset += 4) frame.data.set(rgba, offset)
   remapCoolColors(frame.data, color)
-  return directPreviewFrame(legacyAdjustFrame(frame, imageDefaults.contrast), {
-    algorithm: 'auto', preset: 'balanced', color, contrast: imageDefaults.contrast, strength: imageDefaults.strength, heavyInk: false,
+  return directPreviewFrame(legacyAdjustFrame(frame, 1), {
+    algorithm: 'auto', preset: 'balanced', color, contrast: 1, strength: imageDefaults.strength, heavyInk: false,
   })!.data
 }
 

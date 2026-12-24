@@ -1,6 +1,7 @@
 import { tintPreviewWhite, inkPreviewWhiteRgb } from '../../../packages/inktag-client-core/src/paper-preview'
 import { applyImageAdjustments, ditherImage, replaceColors, type CanvasLike, type DitherImageOptions, type PaletteColorEntry, type ProcessingPresetName } from 'epdoptimize'
 import { legacyAdjustFrame, legacyDitherFrame, previewFrameToNative, supportsLegacyPalette, type LegacyImageAlgorithm } from './dither'
+import { FOUR_COLOR_PHOTO_CONTRAST, prepareFourColorPhoto } from './inktag_dither.js'
 import { paletteForColor } from './processing'
 import { remapCoolColors } from './warmColors'
 import type { RgbaFrame } from '../protocol/screen'
@@ -34,7 +35,10 @@ export const algorithmGroups = [
   },
 ] as const satisfies ReadonlyArray<{ label: string; options: ReadonlyArray<readonly [ImageAlgorithm, string]> }>
 
-export const processingPresets: Array<readonly [ProcessingPresetName, string]> = [
+export type ImageProcessingPreset = 'auto' | ProcessingPresetName
+
+export const processingPresets: Array<readonly [ImageProcessingPreset, string]> = [
+  ['auto', 'InkTag 调色（默认）'],
   ['balanced', '不处理'], ['dynamic', '动态照片'], ['vivid', '鲜明插画'], ['soft', '柔和渐变'],
   ['grayscale', '灰阶照片'], ['restore', '旧照片修复'], ['posterScan', '纸张与海报'],
 ]
@@ -63,7 +67,7 @@ function algorithmOptions(algorithm: ImageAlgorithm): Partial<DitherImageOptions
 
 export interface OptimizeOptions {
   algorithm: ImageAlgorithm
-  preset: ProcessingPresetName
+  preset: ImageProcessingPreset
   contrast: number
   brightness?: number
   heavyInk: boolean
@@ -162,7 +166,7 @@ export async function optimizeCanvas(
   const adjusted = createCanvas()
   adjusted.width = source.width
   adjusted.height = source.height
-  if (options.preset === 'balanced') {
+  if (options.preset === 'auto' || options.preset === 'balanced') {
     adjusted.getContext('2d')!.drawImage(source, 0, 0)
   } else {
     await applyImageAdjustments(engineCanvas(source), engineCanvas(adjusted), {
@@ -173,8 +177,11 @@ export async function optimizeCanvas(
   }
   const adjustedContext = adjusted.getContext('2d', { willReadFrequently: true })!
   const adjustedImage = adjustedContext.getImageData(0, 0, adjusted.width, adjusted.height)
+  const useFourColorTone = options.preset === 'auto' && options.color === 3
+  if (useFourColorTone) prepareFourColorPhoto(adjustedImage)
   if (options.warmColors) remapCoolColors(adjustedImage.data, options.color)
-  const contrastedFrame = legacyAdjustFrame(adjustedImage, options.contrast, options.brightness ?? 0)
+  const contrast = useFourColorTone ? options.contrast * FOUR_COLOR_PHOTO_CONTRAST : options.contrast
+  const contrastedFrame = legacyAdjustFrame(adjustedImage, contrast, options.brightness ?? 0)
   putFrame(adjusted, contrastedFrame)
   restoreUncoveredCanvas(coverageMask, adjusted, [255, 255, 255])
   if (adjustedOutput) {
